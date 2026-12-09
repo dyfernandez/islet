@@ -1,0 +1,17 @@
+[Unit]
+Description=Ilha: ilha dinâmica para o KDE Plasma
+Documentation=https://github.com/dyfernandez/ilha
+# Sobe junto com a área de trabalho do Plasma e cai junto com a sessão.
+PartOf=graphical-session.target
+After=plasma-workspace.target
+# Sem Wayland não há o que mostrar.
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+ExecStart=@CMAKE_INSTALL_FULL_BINDIR@/ilha
+# Se cair (ou subir cedo demais, antes do Wayland estar pronto), tenta de novo.
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=plasma-workspace.target

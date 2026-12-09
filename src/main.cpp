@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include <QCommandLineParser>
+#include <QDBusConnection>
+#include <QGuiApplication>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QProcess>
+#include <QScreen>
+#include <QQmlApplicationEngine>
+#include <QQuickWindow>
+
+#include <LayerShellQt/Window>
+
+namespace {
+
+// Pergunta ao KDE qual é o monitor principal (o de menor número de prioridade
+// entre os ligados). No Wayland o Qt não sabe isso sozinho. Devolve "" se o
+// kscreen-doctor não existir ou falhar; aí a ilha usa o monitor padrão do Qt.
+QString kdePrimaryOutputName()
+{
+    QProcess process;
+    process.start(QStringLiteral("kscreen-doctor"), {QStringLiteral("-j")});
+    if (!process.waitForFinished(2000)) {
+        process.kill();
+        return {};
+    }
+
+    const QJsonDocument doc = QJsonDocument::fromJson(process.readAllStandardOutput());
+    QString best;
+    int bestPriority = INT_MAX;
+    for (const QJsonValue &value : doc.object().value(QLatin1String("outputs")).toArray()) {
+        const QJsonObject output = value.toObject();
+        if (!output.value(QLatin1String("enabled")).toBool())
+            continue;
+        const int priority = output.value(QLatin1String("priority")).toInt(INT_MAX);
+        if (priority < bestPriority) {
+            bestPriority = priority;
+            best = output.value(QLatin1String("name")).toString();
+        }
+    }
+    return best;
+}
+
+} // namespace
+
+int main(int argc, char *argv[])
+{
+    QGuiApplication app(argc, argv);
+    app.setApplicationName(QStringLiteral("ilha"));
+    // Sem isto, fechar a janela (ou escondê-la) encerraria o programa.
+    app.setQuitOnLastWindowClosed(false);
+
+    if (app.platformName() != QLatin1String("wayland")) {
+        qCritical("ilha: só funciona em sessão Wayland (plataforma atual: %s)",
+                  qPrintable(app.platformName()));
+        return 1;
+    }
+
+    // --screen NOME força o monitor (nomes: kscreen-doctor -o). Sem a opção, a ilha
+    // usa o monitor principal do KDE.
+    QCommandLineParser parser;
+    parser.setApplicationDescription(QStringLiteral("Ilha dinâmica para o KDE Plasma"));
+    parser.addHelpOption();
+    QCommandLineOption screenOption(QStringLiteral("screen"),
+                                    QStringLiteral("Monitor onde a ilha aparece (ex.: HDMI-A-1). "
+                                                   "Sem isto, usa o monitor principal do KDE."),
+                                    QStringLiteral("nome"));
+    parser.addOption(screenOption);
+    parser.process(app);
+
+    QScreen *targetScreen = nullptr;
+    if (!parser.isSet(screenOption)) {
+        const QString primary = kdePrimaryOutputName();
+        for (QScreen *screen : app.screens()) {
+            if (screen->name() == primary)
+                targetScreen = screen;
+        }
+        // Se não achou, segue sem escolher: o Qt usa o monitor dele.
+    } else {
+        const QString wanted = parser.value(screenOption);
+        for (QScreen *screen : app.screens()) {
+            if (screen->name() == wanted)
+                targetScreen = screen;
+        }
+        if (!targetScreen) {
+            QStringList names;
+            for (QScreen *screen : app.screens())
+                names << screen->name();
+            qCritical("ilha: monitor '%s' não encontrado. Disponíveis: %s", qPrintable(wanted),
+                      qPrintable(names.join(QStringLiteral(", "))));
+            return 1;
+        }
+    }
+
+    // Só uma ilha por sessão: uma segunda cópia (por exemplo, rodada à mão com o
+    // serviço ligado) sai em silêncio em vez de mostrar duas pílulas.
+    if (!QDBusConnection::sessionBus().registerService(QStringLiteral("org.ilha.Ilha"))) {
+        qWarning("ilha: já existe outra instância rodando; saindo.");
+        return 0;
+    }
+
+    QQmlApplicationEngine engine;
+    engine.loadFromModule("Ilha", "Main");
+    if (engine.rootObjects().isEmpty())
+        return 1;
+
+    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
+    if (!window) {
+        qCritical("ilha: o item raiz do QML não é uma janela");
+        return 1;
+    }
+
+    // Transforma a janela em uma camada flutuante colada no topo, no centro.
+    // "Layer-shell" é o protocolo do Wayland que deixa uma janela flutuar sobre
+    // tudo, sem borda e sem roubar o foco (como barras e painéis). Precisa ser
+    // configurado antes de mostrar a janela.
+    auto *layer = LayerShellQt::Window::get(window);
+    layer->setScope(QStringLiteral("ilha"));
+    if (targetScreen) {
+        // O layer-shell tem a própria noção de monitor; a do QWindow não basta.
+        window->setScreen(targetScreen);
+        layer->setScreen(targetScreen);
+    }
+    layer->setLayer(LayerShellQt::Window::LayerOverlay);             // acima das janelas
+    layer->setAnchors(LayerShellQt::Window::Anchors(LayerShellQt::Window::AnchorTop));
+    layer->setMargins(QMargins(0, 6, 0, 0));                         // 6 px de folga no topo
+    layer->setExclusiveZone(-1);                                     // não empurra outras janelas
+    layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
+
+    window->show();
+    return app.exec();
+}
