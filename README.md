@@ -2,66 +2,69 @@
 
 > *Interactive Status Layer for Events and Tracks.*
 
-Uma "ilha dinâmica" para o **KDE Plasma (Wayland)**: uma pílula flutuante no topo
-da tela que junta o que está acontecendo no computador e no celular. Fica pequena
-quando está tudo calmo e se expande quando algo pede atenção.
+A "dynamic island" for **KDE Plasma (Wayland)**: a floating pill at the top of the screen
+that gathers what is happening on your computer and your phone. It stays small when
+everything is calm and expands when something needs your attention.
 
-**Status: fase 1 (protótipo).** Hoje ela mostra o player de mídia atual: capa em forma de
-disco (gira enquanto toca), título, artista, tempo, progresso, controles e volume do player.
-O resto está no roteiro abaixo.
+**Status: phase 1 (prototype).** Right now it shows the current media player: a cover
+shaped like a spinning disc (it rotates while playing), title, artist, time, progress,
+controls and the player's volume. Everything else is on the roadmap below.
 
-## Como se comporta
+## Behavior
 
-- **Aparece quando algo toca** e some depois de 2 minutos pausado. Players que já estavam
-  pausados quando a ilha abriu não aparecem até alguém dar play.
-- Faixa nova: abre sozinha por 4 segundos. **Mouse em cima por 1 segundo expande**; clique
-  alterna; ao tirar o mouse, recolhe em 1 segundo.
-- Vários players: vale o que está tocando (o que começou por último); se ninguém toca, fica o
-  que já estava na tela.
-- Aparece no monitor principal do KDE. `--screen NOME` força outro (nomes: `kscreen-doctor -o`).
-- Se o player não manda título (acontece com o Elisa em arquivos de rede), usa o nome do arquivo.
+- **Shows up when something is playing** and hides after 2 minutes of being paused. Players
+  that were already paused when Islet started stay hidden until someone hits play.
+- New track: it opens by itself for 4 seconds. **Hovering for 1 second expands it**; a click
+  toggles it; moving the mouse away collapses it after 1 second.
+- Several players: the one that is playing wins (the one that started last). If nothing is
+  playing, the one already on screen stays.
+- It appears on the KDE primary monitor. `--screen NAME` forces another one (names:
+  `kscreen-doctor -o`).
+- If a player does not send a title (this happens with Elisa on network files), the file
+  name is used instead.
 
-## Roteiro
+## Roadmap
 
-- [x] **1. Mídia** (MPRIS): qualquer player que siga o padrão (Spotify, navegadores, mpv, VLC...)
-- [ ] 2. Notificações do desktop
-- [ ] 3. Celular Android via KDE Connect (notificações, bateria, ligações)
-- [ ] 4. Prioridade entre eventos (ligação > mensagem > música), timer, volume, polimento
-- [x] Monitor principal automático, e autostart por serviço do systemd
-- [ ] Comportamento com vídeo em tela cheia (ainda não testado)
-- [ ] Empacotamento (RPM / Flatpak)
+- [x] **1. Media** (MPRIS): any player that follows the standard (Spotify, browsers, mpv, VLC...)
+- [ ] 2. Desktop notifications
+- [ ] 3. Android phone through KDE Connect (notifications, battery, calls)
+- [ ] 4. Priority between events (call > message > music), timer, volume, polish
+- [x] Automatic primary monitor, and autostart through a systemd service
+- [ ] Behavior with fullscreen video (not tested yet)
+- [ ] Packaging (RPM / Flatpak)
 
-## Como funciona
+## How it works
 
 ```
-players MPRIS ─┐
-notificações ──┼─► núcleo (C++/Qt, D-Bus) ─► pílula (QML, layer-shell)
+MPRIS players ─┐
+notifications ─┼─► core (C++/Qt, D-Bus) ─► pill (QML, layer-shell)
 KDE Connect ───┘
 ```
 
-- **Núcleo** em C++ com Qt 6: conversa com o D-Bus de sessão e decide o que mostrar.
-- **Interface** em QML: a pílula e suas animações.
-- **Janela** via `layer-shell` (Wayland): flutua sobre as outras, sem borda e sem roubar foco.
-  Só a área da pílula aceita cliques; o resto da janela deixa o clique passar.
+- **Core** in C++ with Qt 6: talks to the session D-Bus and decides what to show.
+- **Interface** in QML: the pill and its animations.
+- **Window** through `layer-shell` (Wayland): floats above other windows, borderless, and
+  never steals focus. Only the pill area accepts clicks; the rest of the window lets
+  clicks pass through.
 
-## Compilar e instalar
+## Build and install
 
-Testado no Fedora KDE com Plasma 6 e Qt 6.11.
+Tested on Fedora KDE with Plasma 6 and Qt 6.11.
 
 ```bash
 sudo dnf install gcc-c++ cmake ninja-build qt6-qtbase-devel qt6-qtdeclarative-devel \
                  qt6-qtwayland-devel layer-shell-qt-devel
 cmake -B build -G Ninja -DCMAKE_INSTALL_PREFIX="$HOME/.local"
 cmake --build build
-./build/islet                      # rodar sem instalar
+./build/islet                      # run without installing
 ```
 
-Só funciona em sessão **Wayland**.
+It only works in a **Wayland** session.
 
-### Subir sozinha no login
+### Start automatically at login
 
-O prefixo acima precisa ser passado **na configuração** (`cmake -B build`), porque o caminho do
-programa é gravado dentro do arquivo do serviço.
+The install prefix above must be given **at configure time** (`cmake -B build`), because the
+program path is written into the service file.
 
 ```bash
 cmake --install build
@@ -69,32 +72,32 @@ systemctl --user daemon-reload
 systemctl --user enable --now islet.service
 ```
 
-Para ver o que ela está fazendo: `journalctl --user -u islet.service`. Depois de recompilar,
-rode `cmake --install build` e `systemctl --user restart islet.service`.
+To see what it is doing: `journalctl --user -u islet.service`. After rebuilding, run
+`cmake --install build` and `systemctl --user restart islet.service`.
 
-### Testar sem música de verdade
+### Testing without real music
 
 ```bash
 sudo dnf install python3-dbus-next
-python3 tools/fake_player.py /caminho/para/uma/capa.png   # player MPRIS falso
+python3 tools/fake_player.py /path/to/a/cover.png   # fake MPRIS player
 ```
 
-## Aviso sobre o uso de IA
+## Notice about the use of AI
 
-**Este projeto foi escrito com ajuda substancial de IA** (Claude, da Anthropic). O autor
-concebeu a ideia, definiu o escopo e dirige o desenvolvimento, mas **a maior parte do código
-foi gerada por IA**, e o autor ainda está aprendendo C++.
+**This project was written with substantial help from AI** (Claude, by Anthropic). The
+author came up with the idea, defined the scope and directs the development, but **most of
+the code was generated by AI**, and the author is still learning C++.
 
-O que isso significa na prática:
+What this means in practice:
 
-- O código pode ter erros, escolhas questionáveis ou trechos que parecem certos e não são.
-  Leia antes de confiar, principalmente em qualquer coisa que toque em notificações pessoais.
-- Cada fase passa por revisão antes de ser dada como pronta, mas **revisão não é garantia**.
-- Relatos de problema e pull requests são bem-vindos. Se você achar algo estranho, abra uma issue.
+- The code may contain bugs, questionable choices, or parts that look right and are not.
+  Read it before trusting it, especially anything that touches personal notifications.
+- Each phase goes through review before it is called done, but **review is not a guarantee**.
+- Bug reports and pull requests are welcome. If you find something odd, open an issue.
 
-Publicamos isso de forma explícita porque achamos que quem usa ou contribui merece saber
-como o código foi feito.
+We state this explicitly because we believe people who use or contribute to a project
+deserve to know how its code was made.
 
-## Licença
+## License
 
-GPL-3.0-or-later. Veja [LICENSE](LICENSE).
+GPL-3.0-or-later. See [LICENSE](LICENSE).
