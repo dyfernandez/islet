@@ -157,7 +157,7 @@ Window {
                 source: mpris.artUrl
             }
 
-            Text {
+            MarqueeText {
                 anchors.left: smallArt.right
                 anchors.leftMargin: 10
                 anchors.right: bars.left
@@ -165,8 +165,8 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 text: mpris.title
                 color: "white"
-                font.pixelSize: 13
-                elide: Text.ElideRight
+                pixelSize: 13
+                active: !root.expanded
             }
 
             // Barrinhas que dançam enquanto toca.
@@ -232,13 +232,13 @@ Window {
                 anchors.topMargin: 16
                 spacing: 2
 
-                Text {
+                MarqueeText {
                     width: parent.width
                     text: mpris.title
                     color: "white"
-                    font.pixelSize: 16
-                    font.bold: true
-                    elide: Text.ElideRight
+                    pixelSize: 16
+                    bold: true
+                    active: root.expanded
                 }
                 Text {
                     width: parent.width
