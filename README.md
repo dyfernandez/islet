@@ -1,6 +1,6 @@
-# Ilha
+# Islet
 
-> Nome provisório.
+> *Interactive Status Layer for Events and Tracks.*
 
 Uma "ilha dinâmica" para o **KDE Plasma (Wayland)**: uma pílula flutuante no topo
 da tela que junta o que está acontecendo no computador e no celular. Fica pequena
@@ -53,7 +53,7 @@ sudo dnf install gcc-c++ cmake ninja-build qt6-qtbase-devel qt6-qtdeclarative-de
                  qt6-qtwayland-devel layer-shell-qt-devel
 cmake -B build -G Ninja -DCMAKE_INSTALL_PREFIX="$HOME/.local"
 cmake --build build
-./build/ilha                      # rodar sem instalar
+./build/islet                      # rodar sem instalar
 ```
 
 Só funciona em sessão **Wayland**.
@@ -66,11 +66,11 @@ programa é gravado dentro do arquivo do serviço.
 ```bash
 cmake --install build
 systemctl --user daemon-reload
-systemctl --user enable --now ilha.service
+systemctl --user enable --now islet.service
 ```
 
-Para ver o que ela está fazendo: `journalctl --user -u ilha.service`. Depois de recompilar,
-rode `cmake --install build` e `systemctl --user restart ilha.service`.
+Para ver o que ela está fazendo: `journalctl --user -u islet.service`. Depois de recompilar,
+rode `cmake --install build` e `systemctl --user restart islet.service`.
 
 ### Testar sem música de verdade
 

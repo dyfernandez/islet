@@ -1,6 +1,6 @@
 [Unit]
-Description=Ilha: ilha dinâmica para o KDE Plasma
-Documentation=https://github.com/dyfernandez/ilha
+Description=Islet: dynamic island for KDE Plasma
+Documentation=https://github.com/dyfernandez/islet
 # Sobe junto com a área de trabalho do Plasma e cai junto com a sessão.
 PartOf=graphical-session.target
 After=plasma-workspace.target
@@ -8,7 +8,7 @@ After=plasma-workspace.target
 ConditionEnvironment=WAYLAND_DISPLAY
 
 [Service]
-ExecStart=@CMAKE_INSTALL_FULL_BINDIR@/ilha
+ExecStart=@CMAKE_INSTALL_FULL_BINDIR@/islet
 # Se cair (ou subir cedo demais, antes do Wayland estar pronto), tenta de novo.
 Restart=on-failure
 RestartSec=3

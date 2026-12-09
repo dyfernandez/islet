@@ -48,12 +48,12 @@ QString kdePrimaryOutputName()
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ilha"));
+    app.setApplicationName(QStringLiteral("islet"));
     // Sem isto, fechar a janela (ou escondê-la) encerraria o programa.
     app.setQuitOnLastWindowClosed(false);
 
     if (app.platformName() != QLatin1String("wayland")) {
-        qCritical("ilha: só funciona em sessão Wayland (plataforma atual: %s)",
+        qCritical("islet: só funciona em sessão Wayland (plataforma atual: %s)",
                   qPrintable(app.platformName()));
         return 1;
     }
@@ -61,7 +61,7 @@ int main(int argc, char *argv[])
     // --screen NOME força o monitor (nomes: kscreen-doctor -o). Sem a opção, a ilha
     // usa o monitor principal do KDE.
     QCommandLineParser parser;
-    parser.setApplicationDescription(QStringLiteral("Ilha dinâmica para o KDE Plasma"));
+    parser.setApplicationDescription(QStringLiteral("Dynamic island for KDE Plasma"));
     parser.addHelpOption();
     QCommandLineOption screenOption(QStringLiteral("screen"),
                                     QStringLiteral("Monitor onde a ilha aparece (ex.: HDMI-A-1). "
@@ -88,7 +88,7 @@ int main(int argc, char *argv[])
             QStringList names;
             for (QScreen *screen : app.screens())
                 names << screen->name();
-            qCritical("ilha: monitor '%s' não encontrado. Disponíveis: %s", qPrintable(wanted),
+            qCritical("islet: monitor '%s' não encontrado. Disponíveis: %s", qPrintable(wanted),
                       qPrintable(names.join(QStringLiteral(", "))));
             return 1;
         }
@@ -96,19 +96,19 @@ int main(int argc, char *argv[])
 
     // Só uma ilha por sessão: uma segunda cópia (por exemplo, rodada à mão com o
     // serviço ligado) sai em silêncio em vez de mostrar duas pílulas.
-    if (!QDBusConnection::sessionBus().registerService(QStringLiteral("org.ilha.Ilha"))) {
-        qWarning("ilha: já existe outra instância rodando; saindo.");
+    if (!QDBusConnection::sessionBus().registerService(QStringLiteral("org.islet.Islet"))) {
+        qWarning("islet: já existe outra instância rodando; saindo.");
         return 0;
     }
 
     QQmlApplicationEngine engine;
-    engine.loadFromModule("Ilha", "Main");
+    engine.loadFromModule("Islet", "Main");
     if (engine.rootObjects().isEmpty())
         return 1;
 
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
     if (!window) {
-        qCritical("ilha: o item raiz do QML não é uma janela");
+        qCritical("islet: o item raiz do QML não é uma janela");
         return 1;
     }
 
@@ -117,7 +117,7 @@ int main(int argc, char *argv[])
     // tudo, sem borda e sem roubar o foco (como barras e painéis). Precisa ser
     // configurado antes de mostrar a janela.
     auto *layer = LayerShellQt::Window::get(window);
-    layer->setScope(QStringLiteral("ilha"));
+    layer->setScope(QStringLiteral("islet"));
     if (targetScreen) {
         // O layer-shell tem a própria noção de monitor; a do QWindow não basta.
         window->setScreen(targetScreen);

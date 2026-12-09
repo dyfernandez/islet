@@ -5,7 +5,7 @@
 
 import QtQuick
 import QtQuick.Window
-import Ilha
+import Islet
 
 Window {
     id: root
