@@ -123,7 +123,7 @@ int main(int argc, char *argv[])
         window->setScreen(targetScreen);
         layer->setScreen(targetScreen);
     }
-    layer->setLayer(LayerShellQt::Window::LayerOverlay);             // acima das janelas
+    layer->setLayer(LayerShellQt::Window::LayerTop);                 // acima das janelas, abaixo da tela cheia
     layer->setAnchors(LayerShellQt::Window::Anchors(LayerShellQt::Window::AnchorTop));
     layer->setMargins(QMargins(0, 6, 0, 0));                         // 6 px de folga no topo
     layer->setExclusiveZone(-1);                                     // não empurra outras janelas
