@@ -125,12 +125,16 @@ void NotificationMonitor::handleLine(const QByteArray &line)
 
     if (title.isEmpty() && body.isEmpty())
         return;
-    // As do celular repassadas pelo KDE Connect chegam por um caminho melhor (direto do
-    // daemon dele, com opção de responder): aqui seriam duplicadas.
-    if (hints.value(QLatin1String("x-kde-eventId")).toObject().value(QLatin1String("data")).toString()
-            == QLatin1String("notification")
-        && hints.value(QLatin1String("desktop-entry")).toObject().value(QLatin1String("data")).toString()
-            == QLatin1String("org.kde.kdeconnect.daemon"))
+    // As do celular e as de chamada que o KDE Connect cria chegam por um caminho melhor
+    // (direto do daemon dele): aqui seriam duplicadas.
+    const QString eventId = hints.value(QLatin1String("x-kde-eventId")).toObject()
+                                .value(QLatin1String("data")).toString();
+    const bool fromKdeConnect = hints.value(QLatin1String("desktop-entry")).toObject()
+                                    .value(QLatin1String("data")).toString()
+        == QLatin1String("org.kde.kdeconnect.daemon");
+    if (fromKdeConnect
+        && (eventId == QLatin1String("notification") || eventId == QLatin1String("callReceived")
+            || eventId == QLatin1String("missedCall") || eventId == QLatin1String("talking")))
         return;
 
     // Navegadores informam o site de origem; é mais útil que o nome do navegador.

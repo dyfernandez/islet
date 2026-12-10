@@ -60,6 +60,19 @@ chat messages from the island**.
 - A reply is sent for real, as you. Islet never sends anything by itself: only text you type
   and confirm.
 
+### Calls
+
+- When the phone rings, the island opens with **who is calling** (the contact name and the
+  number, or "Unknown number" when it is hidden) and stays while it rings. A call goes in
+  front of any notification, which waits in the queue.
+- When it stops ringing without being answered, it becomes a **"Missed call"** entry in the
+  recent list and the bell counter.
+- **You cannot answer or reject from the island.** KDE Connect only reports the call; it has
+  no way to control it (and Android does not allow a remote app to).
+- It uses the KDE Connect **telephony** plugin (needs the phone and contacts permissions on
+  the phone). The Android Phone app's own notifications for calls are hidden, so a call is not
+  shown twice. Only the phone line is covered: WhatsApp calls arrive as normal notifications.
+
 ## Roadmap
 
 - [x] **1. Media** (MPRIS): any player that follows the standard (Spotify, browsers, mpv, VLC...)

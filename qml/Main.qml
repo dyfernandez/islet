@@ -123,6 +123,42 @@ Window {
                              reply: canReply ? { device: device, id: id } : null,
                              phoneId: device + "/" + id }, silent)
         onRemoved: (device, id) => root.phoneRemoved(device + "/" + id)
+        onCall: (device, event, number, name) => root.handleCall(event, number, name)
+    }
+
+    // ---- Chamadas da linha do celular ---------------------------------------
+    // Tocando: o cartão fica na ilha até a chamada mudar de estado (a de agora passa à
+    // frente de qualquer notificação, que espera na fila). Perdida: vira uma
+    // notificação comum, que fica no histórico e no sino. Atender/recusar não dá: o
+    // KDE Connect só avisa, não controla a chamada.
+    readonly property int callRingingMs: 45000   // rede de segurança se o aviso de fim não vier
+
+    function endCall() {
+        if (currentNotif !== null && currentNotif.kind === "call")
+            dismissNotif()
+    }
+
+    function handleCall(event, number, name) {
+        // O celular manda "unknown number" quando o número vem oculto; e, sem contato, o
+        // nome vem igual ao número. Mostra cada informação uma vez só.
+        const unknown = t => t === "" || t.toLowerCase() === "unknown number"
+        const who = !unknown(name) ? name : !unknown(number) ? number : "Número desconhecido"
+        const detail = (!unknown(name) && !unknown(number) && name !== number) ? number : ""
+        if (event === "callReceived") {
+            endCall()
+            if (replyTarget !== null) closeReply()
+            // a notificação que estava aparecendo volta pro começo da fila
+            if (currentNotif !== null) notifQueue = [currentNotif].concat(notifQueue)
+            currentNotif = { kind: "call", app: "Chamada recebida", icon: "", title: who, body: detail,
+                             reply: null, phoneId: "", time: Date.now() }
+            notifTimer.interval = callRingingMs
+            notifTimer.restart()
+        } else if (event === "missedCall") {
+            endCall()
+            pushNotif({ app: "Chamada perdida", icon: "", title: who, body: detail, kind: "missed" }, false)
+        } else {
+            endCall()   // atendida ou encerrada: parou de tocar
+        }
     }
 
     // O celular limpou a notificação (você leu lá, ou respondeu): some daqui também.
@@ -253,7 +289,7 @@ Window {
     Timer {
         id: notifTimer
         // Com o mouse em cima, continua lendo: só passa quando o mouse sai.
-        onTriggered: if (hover.hovered || root.replyTarget !== null) restart(); else root.dismissNotif()
+        onTriggered: if ((hover.hovered && !(root.currentNotif && root.currentNotif.kind === "call")) || root.replyTarget !== null) restart(); else root.dismissNotif()
     }
 
     Timer {
@@ -519,8 +555,10 @@ Window {
                 // Reserva enquanto não há ícone (ou ele não existe no tema).
                 Text {
                     anchors.centerIn: parent
-                    text: "🔔"
-                    font.pixelSize: 24
+                    // Chamadas: telefone verde (o emoji 📞 sai cinza e some no fundo preto).
+                    text: root.currentNotif && root.currentNotif.kind ? "✆" : "🔔"
+                    color: "#4ade80"
+                    font.pixelSize: root.currentNotif && root.currentNotif.kind ? 30 : 24
                     visible: notifIcon.status !== Image.Ready
                 }
                 Image {
@@ -833,8 +871,9 @@ Window {
 
                             Text {
                                 anchors.centerIn: parent
-                                text: "🔔"
-                                font.pixelSize: 11
+                                text: row.modelData.kind ? "✆" : "🔔"
+                                color: "#4ade80"
+                                font.pixelSize: row.modelData.kind ? 14 : 11
                                 visible: rowIcon.status !== Image.Ready
                             }
                             Image {
@@ -895,7 +934,9 @@ Window {
                             textFormat: Text.PlainText
                             maximumLineCount: 1
                             // "Título · corpo" numa linha só.
-                            text: row.modelData.title + (row.modelData.body !== "" ? "  ·  " + row.modelData.body : "")
+                            // Chamada perdida: diz o que é ("Chamada perdida · Mãe · número").
+                            text: (row.modelData.kind ? row.modelData.app + "  ·  " : "")
+                                  + row.modelData.title + (row.modelData.body !== "" ? "  ·  " + row.modelData.body : "")
                             color: "#d0d0d6"
                             font.pixelSize: 12
                             elide: Text.ElideRight

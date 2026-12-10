@@ -91,11 +91,18 @@ KdeConnectDeviceWatcher::KdeConnectDeviceWatcher(KdeConnectBridge *bridge, const
                 SLOT(notificationUpdated(QString)));
     bus.connect(kService, path, kPluginIface, QStringLiteral("notificationRemoved"), this,
                 SLOT(notificationRemoved(QString)));
+    bus.connect(kService, QStringLiteral("/modules/kdeconnect/devices/%1/telephony").arg(device),
+                QStringLiteral("org.kde.kdeconnect.device.telephony"), QStringLiteral("callReceived"), this,
+                SLOT(callReceived(QString, QString, QString)));
 }
 
 void KdeConnectDeviceWatcher::notificationPosted(const QString &id) { m_bridge->load(m_device, id); }
 void KdeConnectDeviceWatcher::notificationUpdated(const QString &id) { m_bridge->load(m_device, id); }
 void KdeConnectDeviceWatcher::notificationRemoved(const QString &id) { emit m_bridge->removed(m_device, id); }
+void KdeConnectDeviceWatcher::callReceived(const QString &event, const QString &number, const QString &name)
+{
+    emit m_bridge->call(m_device, event, number, name);
+}
 
 KdeConnectBridge::KdeConnectBridge(QObject *parent)
     : QObject(parent)
@@ -175,6 +182,15 @@ void KdeConnectBridge::load(const QString &device, const QString &id, bool initi
                 // Silenciosas (prioridade baixa no Android) e vazias ficam de fora.
                 if (p.value(QStringLiteral("silent")).toBool() || (title.isEmpty() && text.isEmpty()))
                     return;
+                // O app de telefone do Android avisa de cada chamada; a ilha já mostra as
+                // chamadas pelo plugin de telefonia (cartão e "chamada perdida"), sem repetir.
+                // O internalId tem a forma "usuário|pacote|id|tag|uid".
+                const QString package = p.value(QStringLiteral("internalId")).toString()
+                                            .section(QLatin1Char('|'), 1, 1);
+                static const QRegularExpression dialer(QStringLiteral(R"(\.(dialer|incallui|telecom)\b|^com\.android\.phone$)"));
+                if (!canReply && dialer.match(package).hasMatch())
+                    return;
+
                 // O "resumo" do app (título igual ao nome do app, sem resposta) só repete
                 // as conversas, tipo "12 mensagens de 2 conversas".
                 if (!canReply && title == app)

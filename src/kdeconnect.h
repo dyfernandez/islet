@@ -29,6 +29,9 @@ signals:
     void posted(const QString &device, const QString &id, const QString &app, const QString &icon,
                 const QString &title, const QString &text, bool canReply, bool silent);
     void removed(const QString &device, const QString &id);
+    // Chamada da linha do celular. event: "callReceived" (tocando), "missedCall" (perdida);
+    // qualquer outro (ex.: atendida) quer dizer que parou de tocar. name pode vir vazio.
+    void call(const QString &device, const QString &event, const QString &number, const QString &name);
 
 private slots:
     void refreshDevices();
@@ -53,6 +56,7 @@ public slots:
     void notificationPosted(const QString &id);
     void notificationUpdated(const QString &id);
     void notificationRemoved(const QString &id);
+    void callReceived(const QString &event, const QString &number, const QString &name);
 
 private:
     KdeConnectBridge *m_bridge;
