@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Escuta as notificações do desktop (org.freedesktop.Notifications.Notify) sem
+// tomar o lugar do Plasma: ele continua dono do serviço, com histórico e Não
+// Perturbe; o Islet só recebe uma cópia de cada chamada.
+//
+// Como o Qt D-Bus só entrega "sinais" (não chamadas de método) a quem escuta,
+// usamos o `busctl monitor` do systemd, que já é requisito do serviço do Islet.
+// Cada chamada chega como uma linha de JSON.
+
+#pragma once
+
+#include <QObject>
+#include <QProcess>
+#include <QQuickImageProvider>
+#include <QString>
+#include <QTimer>
+#include <QtQml/qqmlregistration.h>
+
+class NotificationMonitor : public QObject
+{
+    Q_OBJECT
+    QML_NAMED_ELEMENT(Notifications)
+
+public:
+    explicit NotificationMonitor(QObject *parent = nullptr);
+    ~NotificationMonitor() override;
+
+signals:
+    // icon já vem pronto para usar em Image.source (pode ser vazio).
+    void received(const QString &app, const QString &icon, const QString &title, const QString &body);
+
+private slots:
+    void start();
+    void onReadyRead();
+
+private:
+    void handleLine(const QByteArray &line);
+    bool doNotDisturb() const;
+
+    QProcess m_process;
+    QTimer m_restartTimer;
+    QByteArray m_buffer;
+    bool m_quitting = false;
+};
+
+// Entrega ícones do tema do sistema para o QML: image://icon/<nome>.
+class IconProvider : public QQuickImageProvider
+{
+public:
+    IconProvider();
+    QImage requestImage(const QString &id, QSize *size, const QSize &requestedSize) override;
+};

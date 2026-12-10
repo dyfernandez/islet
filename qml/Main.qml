@@ -12,7 +12,7 @@ Window {
 
     // Espaço máximo que a pílula pode ocupar.
     width: 480
-    height: 150
+    height: 320
     color: "transparent"
     flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus
     // O main.cpp configura o layer-shell e só então mostra a janela.
@@ -53,7 +53,7 @@ Window {
 
     // Quando verdadeiro, a barra de volume ocupa o lugar dos botões.
     property bool volumeMode: false
-    onExpandedChanged: if (!expanded) volumeMode = false
+    onExpandedChanged: if (!expanded) { volumeMode = false; historyOpen = false }
     property string lastTitle: ""
 
     Mpris {
@@ -69,6 +69,86 @@ Window {
                 collapseTimer.interval = 4000   // espiar: fica 4 s se ninguém mexer
                 collapseTimer.restart()
             }
+        }
+    }
+
+    // ---- Notificações do desktop ----------------------------------------
+    // Uma por vez; as que chegam enquanto outra aparece esperam na fila.
+    property var currentNotif: null          // { app, icon, title, body } ou null
+    readonly property bool notifying: currentNotif !== null
+    property var notifQueue: []
+    readonly property int maxQueued: 5
+
+    Notifications {
+        onReceived: (app, icon, title, body) => root.pushNotif({ app: app, icon: icon, title: title, body: body })
+    }
+
+    // Recentes: aparecem num cartão embaixo do player expandido, pra não se perder
+    // uma notificação que passou enquanto você olhava outra coisa.
+    property var notifHistory: []            // a mais nova primeiro
+    readonly property int maxHistory: 5
+    readonly property int historyMinutes: 30
+
+    function pruneHistory() {
+        const limit = Date.now() - historyMinutes * 60 * 1000
+        notifHistory = notifHistory.filter(n => n.time > limit)
+    }
+
+    // Lista aberta: mostra todas as recentes (até maxHistory) em vez de só a mais nova.
+    property bool historyOpen: false
+    readonly property int visibleHistoryRows: historyOpen ? notifHistory.length : Math.min(1, notifHistory.length)
+    onNotifHistoryChanged: if (notifHistory.length <= 1) historyOpen = false
+
+    function removeHistoryAt(index) {
+        notifHistory = notifHistory.filter((_, i) => i !== index)
+    }
+
+    Timer {
+        interval: 60000
+        repeat: true
+        running: root.notifHistory.length > 0
+        onTriggered: root.pruneHistory()
+    }
+
+    function pushNotif(n) {
+        n.time = Date.now()
+        notifHistory = [n].concat(notifHistory).slice(0, maxHistory)
+        pruneHistory()
+        if (!notifying) {
+            showNotif(n)
+        } else if (notifQueue.length < maxQueued) {
+            notifQueue = notifQueue.concat([n])
+        }   // fila cheia: descarta a mais nova (as antigas continuam no histórico do Plasma)
+    }
+
+    function showNotif(n) {
+        currentNotif = n
+        // 5 s, mais um pouco se o texto for longo (até +4 s).
+        const extra = Math.min(4000, Math.max(0, (n.title + n.body).length - 60) * 40)
+        notifTimer.interval = 5000 + extra
+        notifTimer.restart()
+    }
+
+    function dismissNotif() {
+        notifTimer.stop()
+        currentNotif = null
+        if (notifQueue.length > 0)
+            nextNotifTimer.restart()   // pequena pausa: a pílula encolhe e já abre a próxima
+    }
+
+    Timer {
+        id: notifTimer
+        // Com o mouse em cima, continua lendo: só passa quando o mouse sai.
+        onTriggered: if (hover.hovered) restart(); else root.dismissNotif()
+    }
+
+    Timer {
+        id: nextNotifTimer
+        interval: 450
+        onTriggered: {
+            const next = root.notifQueue[0]
+            root.notifQueue = root.notifQueue.slice(1)
+            root.showNotif(next)
         }
     }
 
@@ -91,9 +171,10 @@ Window {
 
         x: (root.width - width) / 2
         y: 0
-        width: !mpris.hasPlayer ? 0 : root.expanded ? 420 : 230
-        height: !mpris.hasPlayer ? 0 : root.expanded ? 128 : 38
-        radius: root.expanded ? 30 : height / 2
+        width: root.notifying ? 420 : !mpris.hasPlayer ? 0 : root.expanded ? 420 : 230
+        height: root.notifying ? 92 : !mpris.hasPlayer ? 0
+                : root.expanded ? 128 + (root.visibleHistoryRows > 0 ? 8 + root.visibleHistoryRows * 34 : 0) : 38
+        radius: root.notifying || root.expanded ? 30 : height / 2
         color: "black"
         border.width: 1
         border.color: "#22ffffff"
@@ -140,7 +221,7 @@ Window {
         // ---- Visual compacto -------------------------------------------
         Item {
             anchors.fill: parent
-            opacity: root.expanded ? 0 : 1
+            opacity: root.expanded || root.notifying ? 0 : 1
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
 
@@ -157,10 +238,41 @@ Window {
                 source: mpris.artUrl
             }
 
+            // Sino vermelho com a quantidade de notificações recentes (some quando não há).
+            Rectangle {
+                id: bellBadge
+                visible: root.notifHistory.length > 0
+                anchors.right: bars.left
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                height: 18
+                width: bellRow.implicitWidth + 12
+                radius: 9
+                color: "#e5484d"
+
+                Row {
+                    id: bellRow
+                    anchors.centerIn: parent
+                    spacing: 2
+                    Text {
+                        text: "🔔"
+                        font.pixelSize: 9
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        text: root.notifHistory.length
+                        color: "white"
+                        font.pixelSize: 11
+                        font.bold: true
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+            }
+
             MarqueeText {
                 anchors.left: smallArt.right
                 anchors.leftMargin: 10
-                anchors.right: bars.left
+                anchors.right: bellBadge.visible ? bellBadge.left : bars.left
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
                 text: mpris.title
@@ -202,10 +314,89 @@ Window {
             }
         }
 
+        // ---- Visual de notificação --------------------------------------
+        Item {
+            anchors.fill: parent
+            opacity: root.notifying ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 220 } }
+
+            // Clique em qualquer lugar dispensa a notificação.
+            MouseArea {
+                anchors.fill: parent
+                onClicked: root.dismissNotif()
+            }
+
+            Rectangle {
+                id: notifIconBox
+                width: 48
+                height: 48
+                radius: 12
+                color: "#2a2a2e"
+                anchors.left: parent.left
+                anchors.leftMargin: 18
+                anchors.verticalCenter: parent.verticalCenter
+
+                // Reserva enquanto não há ícone (ou ele não existe no tema).
+                Text {
+                    anchors.centerIn: parent
+                    text: "🔔"
+                    font.pixelSize: 24
+                    visible: notifIcon.status !== Image.Ready
+                }
+                Image {
+                    id: notifIcon
+                    anchors.fill: parent
+                    anchors.margins: 4
+                    source: root.currentNotif ? root.currentNotif.icon : ""
+                    sourceSize: Qt.size(96, 96)
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: false   // ícone do tema: tem que carregar na thread principal
+                }
+            }
+
+            Column {
+                anchors.left: notifIconBox.right
+                anchors.leftMargin: 14
+                anchors.right: parent.right
+                anchors.rightMargin: 20
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 2
+
+                Text {
+                    width: parent.width
+                    text: root.currentNotif ? root.currentNotif.app : ""
+                    visible: text !== ""
+                    color: "#a0a0a8"
+                    font.pixelSize: 11
+                    elide: Text.ElideRight
+                }
+                Text {
+                    width: parent.width
+                    text: root.currentNotif ? root.currentNotif.title : ""
+                    visible: text !== ""
+                    color: "white"
+                    font.pixelSize: 15
+                    font.bold: true
+                    elide: Text.ElideRight
+                }
+                Text {
+                    width: parent.width
+                    text: root.currentNotif ? root.currentNotif.body : ""
+                    visible: text !== ""
+                    color: "#d0d0d6"
+                    font.pixelSize: 13
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                }
+            }
+        }
+
         // ---- Visual expandido ------------------------------------------
         Item {
             anchors.fill: parent
-            opacity: root.expanded ? 1 : 0
+            opacity: root.expanded && !root.notifying ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 220 } }
 
@@ -423,6 +614,97 @@ Window {
                     }
                     onPressed: mouse => setFrom(mouse.x)
                     onPositionChanged: mouse => { if (pressed) setFrom(mouse.x) }
+                }
+            }
+
+            // Notificações recentes: fechado mostra só a mais nova, com "+N" para as
+            // outras; um clique abre a lista (até 5). Clicar numa linha a dispensa e as
+            // de baixo sobem.
+            Column {
+                id: notifList
+                anchors.left: parent.left
+                anchors.leftMargin: 16
+                anchors.right: parent.right
+                anchors.rightMargin: 16
+                y: 132
+                spacing: 4
+
+                Repeater {
+                    model: root.notifHistory
+
+                    Rectangle {
+                        id: row
+                        required property var modelData
+                        required property int index
+                        visible: root.historyOpen || index === 0
+                        width: notifList.width
+                        height: 30
+                        radius: 15
+                        color: "#1c1c20"
+
+                        Rectangle {
+                            id: rowIconBox
+                            width: 20
+                            height: 20
+                            radius: 5
+                            color: "#2a2a2e"
+                            anchors.left: parent.left
+                            anchors.leftMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "🔔"
+                                font.pixelSize: 11
+                                visible: rowIcon.status !== Image.Ready
+                            }
+                            Image {
+                                id: rowIcon
+                                anchors.fill: parent
+                                anchors.margins: 1
+                                source: row.modelData.icon
+                                sourceSize: Qt.size(40, 40)
+                                fillMode: Image.PreserveAspectFit
+                                asynchronous: false   // ícone do tema: tem que carregar na thread principal
+                            }
+                        }
+
+                        Text {
+                            id: rowBadge
+                            anchors.right: parent.right
+                            anchors.rightMargin: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            // Fechado: "+N" na primeira linha. Aberto: um "x" para dispensar.
+                            visible: root.historyOpen || (row.index === 0 && root.notifHistory.length > 1)
+                            text: root.historyOpen ? "✕" : "+" + (root.notifHistory.length - 1)
+                            color: "#a0a0a8"
+                            font.pixelSize: 11
+                        }
+
+                        Text {
+                            anchors.left: rowIconBox.right
+                            anchors.leftMargin: 8
+                            anchors.right: rowBadge.visible ? rowBadge.left : parent.right
+                            anchors.rightMargin: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            textFormat: Text.PlainText
+                            // "Título · corpo" numa linha só.
+                            text: row.modelData.title + (row.modelData.body !== "" ? "  ·  " + row.modelData.body : "")
+                            color: "#d0d0d6"
+                            font.pixelSize: 12
+                            elide: Text.ElideRight
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: {
+                                if (!root.historyOpen && root.notifHistory.length > 1)
+                                    root.historyOpen = true
+                                else
+                                    root.removeHistoryAt(row.index)
+                            }
+                        }
+                    }
                 }
             }
         }

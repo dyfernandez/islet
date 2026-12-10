@@ -23,7 +23,7 @@ qt_add_qml_module(islet
     URI Islet
     VERSION 1.0
     QML_FILES qml/Main.qml qml/ArtImage.qml qml/VolumeIcon.qml qml/MarqueeText.qml
-    SOURCES src/mpris.cpp src/mpris.h src/inputmask.h
+    SOURCES src/mpris.cpp src/mpris.h src/inputmask.h src/notifications.cpp src/notifications.h
 )
 
 target_include_directories(islet PRIVATE src)

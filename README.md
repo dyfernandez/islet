@@ -6,9 +6,9 @@ A "dynamic island" for **KDE Plasma (Wayland)**: a floating pill at the top of t
 that gathers what is happening on your computer and your phone. It stays small when
 everything is calm and expands when something needs your attention.
 
-**Status: phase 1 (prototype).** Right now it shows the current media player: a cover
-shaped like a spinning disc (it rotates while playing), title, artist, time, progress,
-controls and the player's volume. Everything else is on the roadmap below.
+**Status: phase 2 (prototype).** It shows the current media player (a cover shaped like a
+spinning disc, scrolling title, artist, time, progress, controls and volume) and the
+desktop notifications. The phone is on the roadmap below.
 
 ## Behavior
 
@@ -22,11 +22,28 @@ controls and the player's volume. Everything else is on the roadmap below.
   `kscreen-doctor -o`).
 - If a player does not send a title (this happens with Elisa on network files), the file
   name is used instead.
+- A title that does not fit scrolls in a loop (only while it is visible, so it costs no CPU
+  when paused or collapsed).
+
+### Notifications
+
+- Each desktop notification opens the island for about 5 seconds (a bit longer for long
+  text; it stays open while the mouse is over it) with the app icon, name, title and body.
+  Several in a row wait in a queue. A click dismisses it.
+- Low-urgency notifications are ignored, and so are the ones Plasma suppresses with
+  **Do Not Disturb** (this check is written but still untested).
+- Browsers: web notifications (for example a WhatsApp web app) show the site name, not the
+  browser's.
+- The most recent ones (up to 5, for 30 minutes) stay under the player when it is expanded,
+  as a one-line card with a `+N` badge. Clicking it opens the list; clicking a line
+  dismisses it. When collapsed, a red bell with a counter shows up next to the bars.
+- Islet **only listens**: Plasma still owns the notification service (history, popups and
+  Do Not Disturb are untouched), so you still get Plasma's own popup too.
 
 ## Roadmap
 
 - [x] **1. Media** (MPRIS): any player that follows the standard (Spotify, browsers, mpv, VLC...)
-- [ ] 2. Desktop notifications
+- [x] **2. Desktop notifications** (listens to `org.freedesktop.Notifications`)
 - [ ] 3. Android phone through KDE Connect (notifications, battery, calls)
 - [ ] 4. Priority between events (call > message > music), timer, volume, polish
 - [x] Automatic primary monitor, and autostart through a systemd service
@@ -59,7 +76,8 @@ cmake --build build
 ./build/islet                      # run without installing
 ```
 
-It only works in a **Wayland** session.
+It only works in a **Wayland** session. Notifications are read through `busctl` (part of
+systemd), which must be installed.
 
 ### Start automatically at login
 

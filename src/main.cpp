@@ -13,6 +13,8 @@
 
 #include <LayerShellQt/Window>
 
+#include "notifications.h"
+
 namespace {
 
 // Pergunta ao KDE qual é o monitor principal (o de menor número de prioridade
@@ -102,6 +104,7 @@ int main(int argc, char *argv[])
     }
 
     QQmlApplicationEngine engine;
+    engine.addImageProvider(QStringLiteral("icon"), new IconProvider);   // o engine passa a ser o dono
     engine.loadFromModule("Islet", "Main");
     if (engine.rootObjects().isEmpty())
         return 1;
