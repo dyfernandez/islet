@@ -48,6 +48,16 @@ Window {
         const two = n => (n < 10 ? "0" : "") + n
         return h > 0 ? h + ":" + two(m) + ":" + two(sec) : m + ":" + two(sec)
     }
+    // 300000 -> "5 min"; 90000 -> "1 min 30 s"; 5400000 -> "1 h 30 min"
+    function fmtDuration(ms) {
+        const total = Math.round(ms / 1000)
+        const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), sec = total % 60
+        const parts = []
+        if (h) parts.push(h + " h")
+        if (m) parts.push(m + " min")
+        if (sec) parts.push(sec + " s")
+        return parts.join(" ")
+    }
     function closeCustomTimer() {
         customTimerOpen = false
         layerControl.setKeyboardFocus(false)
@@ -68,7 +78,7 @@ Window {
         clockDate = Qt.locale("pt_BR").toString(d, "ddd, d MMM")
     }
     function openHome() {
-        if (notifying) return
+        if (notifying || timerAlert) return
         expanded = false
         homeOpen = true
         // Aberto por comando com o mouse longe: fecha sozinho em 5 s. Com o mouse em cima,
@@ -173,7 +183,7 @@ Window {
                 root.lastTitle = title
                 // Espiar é o evento de menor prioridade: não abre por cima de um aviso,
                 // de uma chamada ou de uma resposta em andamento.
-                if (!root.notifying && !root.homeOpen && root.replyTarget === null) {
+                if (!root.notifying && !root.homeOpen && !root.timerAlert && root.replyTarget === null) {
                     root.expanded = true
                     collapseTimer.interval = 4000   // espiar: fica 4 s se ninguém mexer
                     collapseTimer.restart()
@@ -579,7 +589,7 @@ Window {
         Timer {
             id: expandTimer
             interval: 1000
-            onTriggered: if (hover.hovered) root.expanded = true
+            onTriggered: if (hover.hovered && !root.timerAlert) root.expanded = true
         }
 
         // Clique em qualquer lugar da pílula alterna entre compacta e expandida.
@@ -589,7 +599,7 @@ Window {
             // Com o mouse em cima, o timer não corre; ao sair, o HoverHandler cuida.
             onClicked: {
                 if (pill.restOnly) root.openHome()
-                else if (!root.homeOpen) root.expanded = !root.expanded
+                else if (!root.homeOpen && !root.timerAlert) root.expanded = !root.expanded
             }
         }
 
@@ -684,7 +694,7 @@ Window {
                 }
                 Text {
                     width: parent.width
-                    text: countdown.label !== "" ? countdown.label : root.fmtRemaining(countdown.durationMs).replace(/^0:/, "") + " ("+ Math.round(countdown.durationMs / 60000) + " min)"
+                    text: countdown.label !== "" ? countdown.label : "Timer de " + root.fmtDuration(countdown.durationMs)
                     color: Theme.textSecondary
                     font.pixelSize: 12
                     elide: Text.ElideRight
@@ -722,7 +732,7 @@ Window {
             y: 52 + (root.homeShowsNow ? 60 : 0)
             width: parent.width - 32
             height: 32
-            opacity: root.homeOpen && !root.notifying && config.homeTimers ? 1 : 0
+            opacity: root.homeOpen && !root.notifying && !root.timerAlert && config.homeTimers ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: root.dur(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 
@@ -856,7 +866,7 @@ Window {
         Item {
             id: homePane
             anchors.fill: parent
-            opacity: root.homeOpen && !root.notifying ? 1 : 0
+            opacity: root.homeOpen && !root.notifying && !root.timerAlert ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: root.dur(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 
@@ -1250,7 +1260,7 @@ Window {
         // ---- Visual expandido ------------------------------------------
         Item {
             anchors.fill: parent
-            opacity: root.expanded && !root.notifying && !root.homeOpen ? 1 : 0
+            opacity: root.expanded && !root.notifying && !root.homeOpen && !root.timerAlert ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: root.dur(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 
