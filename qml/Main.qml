@@ -21,7 +21,15 @@ Window {
     // Só a área da pílula aceita cliques; o resto da janela deixa passar.
     InputMask {
         window: root
-        rect: Qt.rect(pill.x, pill.y, pill.width, pill.height)
+        // Escondida (ou sumindo), a pílula não pega mais cliques.
+        rect: pill.present ? Qt.rect(pill.x, pill.y, pill.width, pill.height) : Qt.rect(0, 0, 0, 0)
+    }
+
+    // Duração de uma animação, respeitando a velocidade do Plasma (0 = instantâneo) e o
+    // movimento reduzido (só um fade curto).
+    function dur(ms) {
+        if (config.motionScale <= 0) return 0
+        return config.reduceMotion ? 120 : Math.round(ms * config.motionScale)
     }
 
     property bool expanded: false
@@ -39,7 +47,7 @@ Window {
     Timer {
         interval: 40
         repeat: true
-        running: mpris.playing
+        running: mpris.playing && !config.reduceMotion   // movimento reduzido: disco e barras param
         property double last: 0
         onRunningChanged: last = Date.now()
         onTriggered: {
@@ -386,11 +394,14 @@ Window {
         // Sem player, a ilha só aparece se houver notificação guardada: um sino com o
         // contador (e, aberta, só a lista).
         readonly property bool bellOnly: !mpris.hasPlayer && root.notifHistory.length > 0
+        // Presente = tem algo a mostrar. Ausente, a pílula mantém o tamanho compacto e some
+        // por fade e escala (não encolhe até zero).
+        readonly property bool present: root.notifying || mpris.hasPlayer || bellOnly
         width: root.notifying ? 420
-               : !(mpris.hasPlayer || bellOnly) ? 0
+               : !present ? 230
                : root.expanded ? 420 : bellOnly ? 78 : 230
         height: root.notifying ? 92 + root.replyExtra
-                : !(mpris.hasPlayer || bellOnly) ? 0
+                : !present ? 38
                 : root.expanded
                   ? (bellOnly ? 20 + root.visibleHistoryRows * 34 - 4 + root.replyExtra
                               : 128 + (root.visibleHistoryRows > 0 ? 8 + root.visibleHistoryRows * 34 : 0) + root.replyExtra)
@@ -400,11 +411,31 @@ Window {
         border.width: 1
         border.color: Theme.hairline
         clip: true
-        visible: width > 1
 
-        Behavior on width  { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
-        Behavior on height { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
-        Behavior on radius { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+        // Entrada: nasce da borda de cima (escala 0,6 a 1 com fade). Saída: o mesmo caminho de
+        // volta, mais curta. Com movimento reduzido, só o fade.
+        transformOrigin: Item.Top
+        opacity: present ? 1 : 0
+        scale: present || config.reduceMotion ? 1 : 0.6
+        visible: opacity > 0
+        Behavior on opacity {
+            NumberAnimation {
+                duration: root.dur(pill.present ? Theme.enterMs : Theme.exitMs)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.easeOut
+            }
+        }
+        Behavior on scale {
+            NumberAnimation {
+                duration: root.dur(pill.present ? Theme.enterMs : Theme.exitMs)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.easeOut
+            }
+        }
+
+        Behavior on width  { NumberAnimation { duration: root.dur(Theme.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+        Behavior on height { NumberAnimation { duration: root.dur(Theme.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+        Behavior on radius { NumberAnimation { duration: root.dur(Theme.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 
         // Mouse dentro por 1 s: expande. Mouse dentro: não recolhe.
         // Mouse fora: espera 1 s e recolhe.
@@ -467,7 +498,7 @@ Window {
             anchors.fill: parent
             opacity: root.expanded || root.notifying || !mpris.hasPlayer ? 0 : 1
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 180 } }
+            Behavior on opacity { NumberAnimation { duration: root.dur(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 
             ArtImage {
                 id: smallArt
@@ -551,7 +582,7 @@ Window {
                                 : 4
                         Behavior on height {
                             enabled: !mpris.playing
-                            NumberAnimation { duration: 200 }
+                            NumberAnimation { duration: root.dur(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
                         }
                     }
                 }
@@ -566,7 +597,7 @@ Window {
             height: 92
             opacity: root.notifying ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 220 } }
+            Behavior on opacity { NumberAnimation { duration: root.dur(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 
             // Mensagem que aceita resposta: clicar abre o campo; só o ✕ dispensa.
             // As outras notificações continuam sumindo com um clique.
@@ -708,7 +739,7 @@ Window {
             anchors.fill: parent
             opacity: root.expanded && !root.notifying ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 220 } }
+            Behavior on opacity { NumberAnimation { duration: root.dur(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 
             Item {
                 id: mediaPane
@@ -857,7 +888,7 @@ Window {
                 y: 90
                 opacity: root.volumeMode ? 0 : 1
                 visible: opacity > 0
-                Behavior on opacity { NumberAnimation { duration: 150 } }
+                Behavior on opacity { NumberAnimation { duration: root.dur(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
                 height: 30
                 spacing: 28
                 // Centraliza o conjunto na coluna.
@@ -918,7 +949,7 @@ Window {
                 height: 30
                 opacity: root.volumeMode ? 1 : 0
                 visible: opacity > 0
-                Behavior on opacity { NumberAnimation { duration: 150 } }
+                Behavior on opacity { NumberAnimation { duration: root.dur(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 
                 readonly property real value: Math.max(0, mpris.volume)
 

@@ -21,6 +21,11 @@ class Config : public QObject
     Q_PROPERTY(QStringList ignoredApps READ ignoredApps WRITE setIgnoredApps NOTIFY changed)
     Q_PROPERTY(QStringList ignoredTitles READ ignoredTitles WRITE setIgnoredTitles NOTIFY changed)
     Q_PROPERTY(QString filePath READ filePath CONSTANT)
+    // Velocidade das animações do Plasma (Configurações do Sistema > Animações; 0 = sem animação).
+    Q_PROPERTY(qreal motionScale READ motionScale CONSTANT)
+    // Movimento reduzido: o Plasma sem animações, ou [Motion] Reduce=true no islet.conf.
+    // Lidos ao iniciar; mudar exige reiniciar a ilha.
+    Q_PROPERTY(bool reduceMotion READ reduceMotion CONSTANT)
 public:
     explicit Config(QObject *parent = nullptr);
 
@@ -29,6 +34,8 @@ public:
     QStringList ignoredTitles();
     void setIgnoredTitles(const QStringList &titles);
     QString filePath() const;
+    qreal motionScale() const { return m_motionScale; }
+    bool reduceMotion() const { return m_reduceMotion; }
 
     Q_INVOKABLE bool isIgnored(const QString &app, const QString &title);
     // Relê o arquivo (o painel chama ao abrir, caso ele tenha sido editado à mão).
@@ -42,4 +49,6 @@ private:
     void writeList(const QString &key, const QStringList &items);
 
     QSettings m_settings;
+    qreal m_motionScale = 1.0;
+    bool m_reduceMotion = false;
 };

@@ -3,6 +3,7 @@
 #include "config.h"
 
 #include <QStandardPaths>
+#include <algorithm>
 
 namespace {
 const QString kApps = QStringLiteral("Filter/IgnoredApps");
@@ -16,6 +17,21 @@ Config::Config(QObject *parent)
                      + QStringLiteral("/islet/islet.conf"),
                  QSettings::IniFormat)
 {
+    // O Plasma guarda a velocidade das animações em kdeglobals ([KDE] AnimationDurationFactor).
+    QSettings kde(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
+                      + QStringLiteral("/kdeglobals"),
+                  QSettings::IniFormat);
+    bool ok = false;
+    const qreal factor = kde.value(QStringLiteral("KDE/AnimationDurationFactor"), 1.0).toReal(&ok);
+    m_motionScale = ok ? std::clamp(factor, 0.0, 10.0) : 1.0;
+    // Só para desenvolver: ISLET_MOTION_SCALE=8 roda as animações 8 vezes mais lentas.
+    if (qEnvironmentVariableIsSet("ISLET_MOTION_SCALE")) {
+        bool envOk = false;
+        const qreal env = qEnvironmentVariable("ISLET_MOTION_SCALE").toDouble(&envOk);
+        if (envOk)
+            m_motionScale = std::clamp(env, 0.0, 20.0);
+    }
+    m_reduceMotion = m_motionScale <= 0.0 || m_settings.value(QStringLiteral("Motion/Reduce"), false).toBool();
 }
 
 QString Config::filePath() const

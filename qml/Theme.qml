@@ -22,4 +22,12 @@ QtObject {
     readonly property color green: "#30D158"     // música, bateria ok
     readonly property color red: "#FF453A"       // chamada, crítico, bateria baixa
     readonly property color blue: "#0A84FF"      // resposta, seleção
+
+    // Movimento (ver design/sistema.md). ease-out forte para entrar, sair e crescer:
+    // começa rápido, que é quando a pessoa está olhando. Nunca ease-in na interface.
+    readonly property var easeOut: [0.23, 1, 0.32, 1, 1, 1]
+    readonly property int enterMs: 280
+    readonly property int exitMs: 200
+    readonly property int morphMs: 280
+    readonly property int fadeMs: 180
 }
