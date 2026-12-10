@@ -12,7 +12,7 @@ Window {
 
     // Espaço máximo que a pílula pode ocupar.
     width: 480
-    height: 380
+    height: 520
     color: "transparent"
     flags: Qt.FramelessWindowHint
     // O main.cpp configura o layer-shell e só então mostra a janela.
@@ -98,7 +98,10 @@ Window {
     // Lista aberta: mostra todas as recentes (até maxHistory) em vez de só a mais nova.
     property bool historyOpen: false
     readonly property int visibleHistoryRows: historyOpen ? notifHistory.length : Math.min(1, notifHistory.length)
-    onNotifHistoryChanged: if (notifHistory.length <= 1) historyOpen = false
+    onNotifHistoryChanged: {
+        if (notifHistory.length <= 1) historyOpen = false
+        if (notifHistory.length === 0 && !mpris.hasPlayer && replyTarget === null) expanded = false
+    }
 
     function removeHistoryAt(index) {
         notifHistory = notifHistory.filter((_, i) => i !== index)
@@ -114,7 +117,8 @@ Window {
     // ---- Responder (mensagens do celular via KDE Connect) -------------------
     property var replyTarget: null           // a notificação que está sendo respondida
     property bool replySent: false           // mostra "Enviado" um instante
-    readonly property int replyExtra: replyTarget !== null ? 52 : 0
+    // Campo de resposta (52) + a mensagem inteira em cima dele (altura variável, com folga).
+    readonly property int replyExtra: replyTarget !== null ? 52 + replyPreview.height + 10 : 0
 
     KdeConnect {
         id: kdeconnect
@@ -321,9 +325,18 @@ Window {
 
         x: (root.width - width) / 2
         y: 0
-        width: root.notifying ? 420 : !mpris.hasPlayer ? 0 : root.expanded ? 420 : 230
-        height: root.notifying ? 92 + root.replyExtra : !mpris.hasPlayer ? 0
-                : root.expanded ? 128 + (root.visibleHistoryRows > 0 ? 8 + root.visibleHistoryRows * 34 : 0) + root.replyExtra : 38
+        // Sem player, a ilha só aparece se houver notificação guardada: um sino com o
+        // contador (e, aberta, só a lista).
+        readonly property bool bellOnly: !mpris.hasPlayer && root.notifHistory.length > 0
+        width: root.notifying ? 420
+               : !(mpris.hasPlayer || bellOnly) ? 0
+               : root.expanded ? 420 : bellOnly ? 78 : 230
+        height: root.notifying ? 92 + root.replyExtra
+                : !(mpris.hasPlayer || bellOnly) ? 0
+                : root.expanded
+                  ? (bellOnly ? 20 + root.visibleHistoryRows * 34 - 4 + root.replyExtra
+                              : 128 + (root.visibleHistoryRows > 0 ? 8 + root.visibleHistoryRows * 34 : 0) + root.replyExtra)
+                  : 38
         radius: root.notifying || root.expanded ? 30 : height / 2
         color: "black"
         border.width: 1
@@ -368,10 +381,33 @@ Window {
             onClicked: root.expanded = !root.expanded
         }
 
+        // ---- Só o sino (sem player, com notificações guardadas) ----------
+        Rectangle {
+            visible: pill.bellOnly && !root.expanded && !root.notifying
+            anchors.centerIn: parent
+            height: 22
+            width: soloRow.implicitWidth + 16
+            radius: 11
+            color: "#e5484d"
+            Row {
+                id: soloRow
+                anchors.centerIn: parent
+                spacing: 3
+                Text { text: "🔔"; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
+                Text {
+                    text: root.notifHistory.length
+                    color: "white"
+                    font.pixelSize: 13
+                    font.bold: true
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+        }
+
         // ---- Visual compacto -------------------------------------------
         Item {
             anchors.fill: parent
-            opacity: root.expanded || root.notifying ? 0 : 1
+            opacity: root.expanded || root.notifying || !mpris.hasPlayer ? 0 : 1
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
 
@@ -617,6 +653,11 @@ Window {
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 220 } }
 
+            Item {
+                id: mediaPane
+                anchors.fill: parent
+                visible: mpris.hasPlayer
+
             ArtImage {
                 id: bigArt
                 width: 96
@@ -834,6 +875,8 @@ Window {
                 }
             }
 
+            }
+
             // Notificações recentes: fechado mostra só a mais nova, com "+N" para as
             // outras; um clique abre a lista (até 5). Clicar numa linha a dispensa e as
             // de baixo sobem.
@@ -843,7 +886,7 @@ Window {
                 anchors.leftMargin: 16
                 anchors.right: parent.right
                 anchors.rightMargin: 16
-                y: 132
+                y: mpris.hasPlayer ? 132 : 10
                 spacing: 4
 
                 Repeater {
@@ -954,6 +997,55 @@ Window {
                             }
                         }
                     }
+                }
+            }
+        }
+
+        // ---- Mensagem inteira que está sendo respondida -------------------
+        // A linha da lista corta o texto com "…"; aqui dá pra ler tudo antes de responder.
+        // Mensagem muito grande rola com a roda do mouse.
+        Flickable {
+            id: replyPreview
+            visible: root.replyTarget !== null
+            anchors.left: parent.left
+            anchors.leftMargin: 20
+            anchors.right: parent.right
+            anchors.rightMargin: 20
+            anchors.bottom: replyBar.top
+            anchors.bottomMargin: 10
+            height: root.replyTarget !== null ? Math.min(previewColumn.implicitHeight + 6, 190) : 0
+            contentWidth: width
+            contentHeight: previewColumn.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            topMargin: 4
+            bottomMargin: 2
+            // Cada resposta nova começa lendo do topo da mensagem.
+            Connections {
+                target: root
+                function onReplyTargetChanged() { replyPreview.contentY = -replyPreview.topMargin }
+            }
+
+            Column {
+                id: previewColumn
+                width: replyPreview.width
+                spacing: 2
+
+                Text {
+                    width: parent.width
+                    text: root.replyTarget ? root.replyTarget.title : ""
+                    color: "#a0a0a8"
+                    font.pixelSize: 12
+                    font.bold: true
+                    elide: Text.ElideRight
+                }
+                Text {
+                    width: parent.width
+                    text: root.replyTarget ? root.replyTarget.body : ""
+                    color: "#e4e4ea"
+                    font.pixelSize: 14
+                    wrapMode: Text.Wrap
+                    textFormat: Text.PlainText
                 }
             }
         }

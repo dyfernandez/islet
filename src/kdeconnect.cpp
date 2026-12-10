@@ -36,7 +36,7 @@ QString notifPath(const QString &device, const QString &id)
 // O KDE Connect põe a contagem no título ("Grupo (9 messages)"); a ilha não precisa dela.
 QString cleanTitle(const QString &title)
 {
-    static const QRegularExpression count(QStringLiteral(R"(\s*\(\d+\s[^)]*\)\s*$)"));
+    static const QRegularExpression count(QStringLiteral(R"(\s*\(\d+(\s[^)]*)?\)\s*$)"));
     return QString(title).remove(count).trimmed();
 }
 

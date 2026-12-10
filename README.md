@@ -38,6 +38,9 @@ chat messages from the island**.
 - The most recent ones (up to 5, for 30 minutes) stay under the player when it is expanded,
   as a one-line card with a `+N` badge. Clicking it opens the list; clicking a line
   dismisses it. When collapsed, a red bell with a counter shows up next to the bars.
+- With **no player**, the island is hidden unless there are saved notifications: then a small
+  pill with the bell and the counter stays on screen, and hovering opens just the list. So a
+  notification that came with Do Not Disturb on (or while you were away) never goes unnoticed.
 - Islet **only listens**: Plasma still owns the notification service (history, popups and
   Do Not Disturb are untouched), so you still get Plasma's own popup too.
 
@@ -50,6 +53,8 @@ chat messages from the island**.
   another window) cancels. Only the **✕** dismisses a message you can reply to.
 - Only while the field is open does the island ask for keyboard focus; the rest of the time
   it never takes the keyboard.
+- Opening a reply shows the **whole message** above the text field (scrollable when long), since
+  the list line cuts it with "...".
 - Several messages of one chat collapse into the last one (with the sender's name in groups).
   The same message arriving from the phone and from a browser is shown once.
 - Notifications already on the phone when Islet starts only go to the recent list, they do
