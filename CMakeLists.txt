@@ -19,13 +19,38 @@ set_source_files_properties(qml/ArtImage.qml PROPERTIES QT_RESOURCE_ALIAS ArtIma
 set_source_files_properties(qml/VolumeIcon.qml PROPERTIES QT_RESOURCE_ALIAS VolumeIcon.qml)
 set_source_files_properties(qml/MarqueeText.qml PROPERTIES QT_RESOURCE_ALIAS MarqueeText.qml)
 set_source_files_properties(qml/ListEditor.qml PROPERTIES QT_RESOURCE_ALIAS ListEditor.qml)
+set_source_files_properties(qml/Icon.qml PROPERTIES QT_RESOURCE_ALIAS Icon.qml)
+set_source_files_properties(qml/Theme.qml PROPERTIES QT_RESOURCE_ALIAS Theme.qml QT_QML_SINGLETON_TYPE TRUE)
 set_source_files_properties(qml/SettingsWindow.qml PROPERTIES QT_RESOURCE_ALIAS SettingsWindow.qml)
 
 qt_add_qml_module(islet
     URI Islet
     VERSION 1.0
-    QML_FILES qml/Main.qml qml/ArtImage.qml qml/VolumeIcon.qml qml/MarqueeText.qml qml/ListEditor.qml qml/SettingsWindow.qml
-    SOURCES src/mpris.cpp src/mpris.h src/inputmask.h src/notifications.cpp src/notifications.h src/kdeconnect.cpp src/kdeconnect.h src/config.cpp src/config.h
+    QML_FILES qml/Main.qml qml/ArtImage.qml qml/VolumeIcon.qml qml/MarqueeText.qml qml/ListEditor.qml qml/SettingsWindow.qml qml/Icon.qml qml/Theme.qml
+    SOURCES src/mpris.cpp src/mpris.h src/inputmask.h src/notifications.cpp src/notifications.h src/kdeconnect.cpp src/kdeconnect.h src/config.cpp src/config.h src/glyphs.cpp src/glyphs.h
+)
+
+# Ícones Phosphor (MIT) embutidos no executável: ficam em :/icons/<nome>.svg.
+qt_add_resources(islet icons
+    PREFIX /icons
+    BASE assets/icons
+    FILES
+    assets/icons/arrow-bend-up-left-bold.svg
+    assets/icons/arrow-up-bold.svg
+    assets/icons/battery-charging.svg
+    assets/icons/battery-low.svg
+    assets/icons/battery-warning.svg
+    assets/icons/bell-fill.svg
+    assets/icons/bell.svg
+    assets/icons/device-mobile.svg
+    assets/icons/gear.svg
+    assets/icons/lightning-fill.svg
+    assets/icons/pause-fill.svg
+    assets/icons/phone-incoming-fill.svg
+    assets/icons/play-fill.svg
+    assets/icons/skip-back-fill.svg
+    assets/icons/skip-forward-fill.svg
+    assets/icons/x-bold.svg
 )
 
 target_include_directories(islet PRIVATE src)

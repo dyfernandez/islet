@@ -18,6 +18,7 @@
 #include <LayerShellQt/Window>
 
 #include "config.h"
+#include "glyphs.h"
 #include "notifications.h"
 
 namespace {
@@ -186,6 +187,7 @@ int main(int argc, char *argv[])
                                                  QDBusConnection::ExportAllInvokables);
     engine.rootContext()->setContextProperty(QStringLiteral("layerControl"), &layerControl);
     engine.addImageProvider(QStringLiteral("icon"), new IconProvider);   // o engine passa a ser o dono
+    engine.addImageProvider(QStringLiteral("glyph"), new GlyphProvider);
     engine.loadFromModule("Islet", "Main");
     if (engine.rootObjects().isEmpty())
         return 1;

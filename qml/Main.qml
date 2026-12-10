@@ -396,9 +396,9 @@ Window {
                               : 128 + (root.visibleHistoryRows > 0 ? 8 + root.visibleHistoryRows * 34 : 0) + root.replyExtra)
                   : 38
         radius: root.notifying || root.expanded ? 30 : height / 2
-        color: "black"
+        color: Theme.surface
         border.width: 1
-        border.color: "#22ffffff"
+        border.color: Theme.hairline
         clip: true
         visible: width > 1
 
@@ -446,12 +446,12 @@ Window {
             height: 22
             width: soloRow.implicitWidth + 16
             radius: 11
-            color: "#e5484d"
+            color: Theme.red
             Row {
                 id: soloRow
                 anchors.centerIn: parent
                 spacing: 3
-                Text { text: "🔔"; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
+                Icon { name: "bell-fill"; size: 13; anchors.verticalCenter: parent.verticalCenter }
                 Text {
                     text: root.notifHistory.length
                     color: "white"
@@ -492,21 +492,21 @@ Window {
                 height: 18
                 width: bellRow.implicitWidth + 12
                 radius: 9
-                color: "#e5484d"
+                color: Theme.red
 
                 Row {
                     id: bellRow
                     anchors.centerIn: parent
                     spacing: 2
-                    Text {
-                        text: "🔔"
-                        font.pixelSize: 9
+                    Icon {
+                        name: "bell-fill"
+                        size: 11
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Text {
                         text: root.notifHistory.length
                         color: "white"
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         font.bold: true
                         anchors.verticalCenter: parent.verticalCenter
                     }
@@ -541,7 +541,7 @@ Window {
                         required property int index
                         width: 3
                         radius: 1.5
-                        color: "#1ed760"
+                        color: Theme.green
                         anchors.verticalCenter: parent.verticalCenter
 
                         // Cada barra tem um ritmo um pouco diferente (ciclo de 0,56 s + 0,14 s por barra).
@@ -588,17 +588,17 @@ Window {
                 width: 28
                 height: 28
                 radius: 14
-                color: "#2a2a2e"
+                color: Theme.fill
                 anchors.right: parent.right
                 anchors.rightMargin: 14
                 anchors.top: parent.top
                 anchors.topMargin: 52
                 z: 2
-                Text {
+                Icon {
                     anchors.centerIn: parent
-                    text: "✕"
-                    color: "#c0c0c8"
-                    font.pixelSize: 12
+                    name: "x-bold"
+                    tint: Theme.textSecondary
+                    size: 12
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -618,17 +618,16 @@ Window {
                 width: 28
                 height: 28
                 radius: 14
-                color: "#2a2a2e"
+                color: Theme.fill
                 anchors.right: parent.right
                 anchors.rightMargin: 14
                 anchors.top: parent.top
                 anchors.topMargin: 10
                 z: 2
-                Text {
+                Icon {
                     anchors.centerIn: parent
-                    text: "↩"
-                    color: "white"
-                    font.pixelSize: 15
+                    name: "arrow-bend-up-left-bold"
+                    size: 15
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -641,19 +640,18 @@ Window {
                 width: 48
                 height: 48
                 radius: 12
-                color: "#2a2a2e"
+                color: Theme.fill
                 anchors.left: parent.left
                 anchors.leftMargin: 18
                 anchors.verticalCenter: parent.verticalCenter
 
                 // Reserva enquanto não há ícone (ou ele não existe no tema).
-                Text {
+                Icon {
                     anchors.centerIn: parent
-                    // Chamadas: telefone verde (o emoji 📞 sai cinza e some no fundo preto).
-                    text: root.currentNotif && root.currentNotif.kind === "battery" ? "🔋"
-                          : root.currentNotif && root.currentNotif.kind ? "✆" : "🔔"
-                    color: "#4ade80"
-                    font.pixelSize: root.currentNotif && root.currentNotif.kind ? 30 : 24
+                    readonly property string kind: root.currentNotif && root.currentNotif.kind ? root.currentNotif.kind : ""
+                    name: kind === "battery" ? "battery-warning" : kind ? "phone-incoming-fill" : "bell-fill"
+                    tint: kind ? Theme.red : Theme.text
+                    size: kind ? 28 : 24
                     visible: notifIcon.status !== Image.Ready
                 }
                 Image {
@@ -679,8 +677,8 @@ Window {
                     width: parent.width
                     text: root.currentNotif ? root.currentNotif.app : ""
                     visible: text !== ""
-                    color: "#a0a0a8"
-                    font.pixelSize: 11
+                    color: Theme.textSecondary
+                    font.pixelSize: 12
                     elide: Text.ElideRight
                 }
                 Text {
@@ -696,7 +694,7 @@ Window {
                     width: parent.width
                     text: root.currentNotif ? root.currentNotif.body : ""
                     visible: text !== ""
-                    color: "#d0d0d6"
+                    color: Theme.text
                     font.pixelSize: 13
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
@@ -717,35 +715,52 @@ Window {
                 anchors.fill: parent
                 visible: mpris.hasPlayer
 
-                // Bateria do celular (só se o KDE Connect informou).
-                // Engrenagem: abre o painel de configurações.
-                Text {
-                    id: gearButton
+                // Linha de status: bateria do celular (só se o KDE Connect informou) e engrenagem,
+                // no mesmo alinhamento. A engrenagem abre o painel de configurações.
+                Row {
+                    id: statusRow
                     anchors.right: parent.right
                     anchors.rightMargin: 16
-                    y: 19
-                    text: "⚙"
-                    color: gearArea.containsMouse ? "white" : Qt.alpha("white", 0.55)
-                    font.pixelSize: 15
-                    MouseArea {
-                        id: gearArea
-                        anchors.fill: parent
-                        anchors.margins: -6
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: settings.open()
-                    }
-                }
+                    y: 16
+                    height: 24
+                    spacing: 10
 
-                Text {
-                    id: batteryChip
-                    visible: root.phoneCharge >= 0
-                    anchors.right: gearButton.left
-                    anchors.rightMargin: 10
-                    y: 21
-                    text: "📱 " + root.phoneCharge + "%" + (root.phoneCharging ? " ⚡" : "")
-                    color: root.phoneCharge <= 15 && !root.phoneCharging ? "#ff6b6b" : Qt.alpha("white", 0.65)
-                    font.pixelSize: 11
+                    Row {
+                        id: batteryChip
+                        visible: root.phoneCharge >= 0
+                        spacing: 4
+                        anchors.verticalCenter: parent.verticalCenter
+                        readonly property bool low: root.phoneCharge <= 15 && !root.phoneCharging
+                        readonly property color tone: low ? Theme.red : Theme.textSecondary
+                        Icon {
+                            name: root.phoneCharging ? "battery-charging" : batteryChip.low ? "battery-warning" : "device-mobile"
+                            tint: batteryChip.tone
+                            size: 16
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            text: root.phoneCharge + "%"
+                            color: batteryChip.tone
+                            font.pixelSize: 13
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+
+                    Icon {
+                        id: gearButton
+                        name: "gear"
+                        size: 18
+                        tint: gearArea.containsMouse ? Theme.text : Theme.textSecondary
+                        anchors.verticalCenter: parent.verticalCenter
+                        MouseArea {
+                            id: gearArea
+                            anchors.fill: parent
+                            anchors.margins: -6
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: settings.open()
+                        }
+                    }
                 }
 
             ArtImage {
@@ -766,7 +781,7 @@ Window {
                 anchors.left: bigArt.right
                 anchors.leftMargin: 16
                 anchors.right: parent.right
-                anchors.rightMargin: batteryChip.visible ? 92 : 20   // o selo da bateria fica à direita do título
+                anchors.rightMargin: statusRow.width + 28   // a linha de status fica à direita do título
                 anchors.top: parent.top
                 anchors.topMargin: 16
                 spacing: 2
@@ -783,7 +798,7 @@ Window {
                     width: parent.width
                     text: mpris.artist
                     visible: text !== ""   // sem artista, a linha some (o Column fecha o espaço)
-                    color: "#a0a0a8"
+                    color: Theme.textSecondary
                     font.pixelSize: 13
                     elide: Text.ElideRight
                 }
@@ -799,7 +814,7 @@ Window {
                 y: 62
                 height: 4
                 radius: 2
-                color: "#33ffffff"
+                color: Theme.track
 
                 Rectangle {
                     width: track.width * mpris.progress
@@ -817,8 +832,8 @@ Window {
             Text {
                 anchors.left: track.left
                 y: 70
-                color: "#a0a0a8"
-                font.pixelSize: 11
+                color: Theme.textSecondary
+                font.pixelSize: 12
                 font.features: { "tnum": 1 }   // dígitos de mesma largura: o texto não "dança"
                 visible: mpris.positionSeconds > 0 || mpris.lengthSeconds > 0
                 text: root.formatTime(mpris.positionSeconds)
@@ -826,8 +841,8 @@ Window {
             Text {
                 anchors.right: track.right
                 y: 70
-                color: "#a0a0a8"
-                font.pixelSize: 11
+                color: Theme.textSecondary
+                font.pixelSize: 12
                 font.features: { "tnum": 1 }
                 visible: mpris.lengthSeconds > 0
                 text: root.formatTime(mpris.lengthSeconds)
@@ -849,24 +864,22 @@ Window {
                 leftPadding: (width - (3 * 30 + 2 * 28)) / 2
 
                 Repeater {
-                    model: [
-                        { glyph: "⏮", action: "previous" },
-                        { glyph: "", action: "playPause" },
-                        { glyph: "⏭", action: "next" }
-                    ]
-                    Text {
-                        required property var modelData
+                    model: ["previous", "playPause", "next"]
+                    Item {
+                        required property string modelData
                         width: 30
                         height: 30
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                        color: "white"
-                        font.pixelSize: 22
-                        text: modelData.action === "playPause" ? (mpris.playing ? "⏸" : "▶") : modelData.glyph
 
+                        Icon {
+                            anchors.centerIn: parent
+                            size: parent.modelData === "playPause" ? 30 : 24
+                            name: parent.modelData === "previous" ? "skip-back-fill"
+                                  : parent.modelData === "next" ? "skip-forward-fill"
+                                  : mpris.playing ? "pause-fill" : "play-fill"
+                        }
                         MouseArea {
                             anchors.fill: parent
-                            onClicked: mpris[modelData.action]()
+                            onClicked: mpris[parent.modelData]()
                         }
                     }
                 }
@@ -886,7 +899,7 @@ Window {
                 VolumeIcon {
                     anchors.centerIn: parent
                     level: mpris.volume
-                    color: root.volumeMode ? "#1ed760" : "white"
+                    color: root.volumeMode ? Theme.green : "white"
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -917,7 +930,7 @@ Window {
                     anchors.verticalCenter: parent.verticalCenter
                     height: 4
                     radius: 2
-                    color: "#33ffffff"
+                    color: Theme.track
 
                     Rectangle {
                         width: volumeTrack.width * volumeRow.value
@@ -941,7 +954,7 @@ Window {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 34
                     horizontalAlignment: Text.AlignRight
-                    color: "#a0a0a8"
+                    color: Theme.textSecondary
                     font.pixelSize: 12
                     font.features: { "tnum": 1 }
                     text: Math.round(volumeRow.value * 100) + "%"
@@ -990,23 +1003,24 @@ Window {
                         width: notifList.width
                         height: 30
                         radius: 15
-                        color: "#1c1c20"
+                        color: Theme.fill
 
                         Rectangle {
                             id: rowIconBox
                             width: 20
                             height: 20
                             radius: 5
-                            color: "#2a2a2e"
+                            color: Theme.fill
                             anchors.left: parent.left
                             anchors.leftMargin: 8
                             anchors.verticalCenter: parent.verticalCenter
 
-                            Text {
+                            Icon {
                                 anchors.centerIn: parent
-                                text: row.modelData.kind === "battery" ? "🔋" : row.modelData.kind ? "✆" : "🔔"
-                                color: "#4ade80"
-                                font.pixelSize: row.modelData.kind ? 14 : 11
+                                name: row.modelData.kind === "battery" ? "battery-warning"
+                                      : row.modelData.kind ? "phone-incoming-fill" : "bell-fill"
+                                tint: row.modelData.kind ? Theme.red : Theme.text
+                                size: 14
                                 visible: rowIcon.status !== Image.Ready
                             }
                             Image {
@@ -1020,15 +1034,14 @@ Window {
                             }
                         }
 
-                        Text {
+                        Icon {
                             id: rowReply
                             visible: row.modelData.reply !== null && root.replyTarget === null
                             anchors.right: rowBadge.visible ? rowBadge.left : parent.right
                             anchors.rightMargin: 10
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "↩"
-                            color: "white"
-                            font.pixelSize: 14
+                            name: "arrow-bend-up-left-bold"
+                            size: 14
                             z: 2
                             MouseArea {
                                 anchors.fill: parent
@@ -1037,7 +1050,7 @@ Window {
                             }
                         }
 
-                        Text {
+                        Item {
                             id: rowBadge
                             anchors.right: parent.right
                             anchors.rightMargin: 12
@@ -1046,10 +1059,24 @@ Window {
                             // ou quando só há uma notificação.
                             readonly property bool isClose: root.historyOpen || root.notifHistory.length === 1
                             visible: isClose || (row.index === 0 && root.notifHistory.length > 1)
-                            text: isClose ? "✕" : "+" + (root.notifHistory.length - 1)
-                            color: "#a0a0a8"
-                            font.pixelSize: 11
+                            width: isClose ? 12 : badgeText.implicitWidth
+                            height: 16
                             z: 2
+                            Text {
+                                id: badgeText
+                                visible: !rowBadge.isClose
+                                anchors.centerIn: parent
+                                text: "+" + (root.notifHistory.length - 1)
+                                color: Theme.textSecondary
+                                font.pixelSize: 12
+                            }
+                            Icon {
+                                visible: rowBadge.isClose
+                                anchors.centerIn: parent
+                                name: "x-bold"
+                                tint: Theme.textSecondary
+                                size: 12
+                            }
                             MouseArea {
                                 anchors.fill: parent
                                 anchors.margins: -8
@@ -1070,7 +1097,7 @@ Window {
                             // Chamada perdida: diz o que é ("Chamada perdida · Mãe · número").
                             text: (row.modelData.kind ? row.modelData.app + "  ·  " : "")
                                   + row.modelData.title + (row.modelData.body !== "" ? "  ·  " + row.modelData.body : "")
-                            color: "#d0d0d6"
+                            color: Theme.text
                             font.pixelSize: 12
                             elide: Text.ElideRight
                         }
@@ -1124,7 +1151,7 @@ Window {
                 Text {
                     width: parent.width
                     text: root.replyTarget ? root.replyTarget.title : ""
-                    color: "#a0a0a8"
+                    color: Theme.textSecondary
                     font.pixelSize: 12
                     font.bold: true
                     elide: Text.ElideRight
@@ -1132,7 +1159,7 @@ Window {
                 Text {
                     width: parent.width
                     text: root.replyTarget ? root.replyTarget.body : ""
-                    color: "#e4e4ea"
+                    color: Theme.text
                     font.pixelSize: 14
                     wrapMode: Text.Wrap
                     textFormat: Text.PlainText
@@ -1152,9 +1179,9 @@ Window {
             anchors.bottomMargin: 12
             height: 34
             radius: 17
-            color: "#1c1c20"
+            color: Theme.fill
             border.width: 1
-            border.color: replyInput.activeFocus ? "#5a5a66" : "#2a2a2e"
+            border.color: replyInput.activeFocus ? Theme.blue : Theme.hairline
 
             Text {
                 id: replyHint
@@ -1163,7 +1190,7 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: replyInput.text === "" && !root.replySent
                 text: root.replyTarget ? "Responder a " + root.replyTarget.title + "…" : ""
-                color: "#8a8a92"
+                color: Theme.textSecondary
                 font.pixelSize: 13
                 width: parent.width - 60
                 elide: Text.ElideRight
@@ -1202,7 +1229,7 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.replySent
                 text: "Enviado ✓"
-                color: "#7ee787"
+                color: Theme.green
                 font.pixelSize: 13
             }
 
@@ -1215,12 +1242,12 @@ Window {
                 anchors.right: parent.right
                 anchors.rightMargin: 4
                 anchors.verticalCenter: parent.verticalCenter
-                color: replyInput.text.trim() !== "" ? "white" : "#2a2a2e"
-                Text {
+                color: replyInput.text.trim() !== "" ? Theme.blue : Theme.fill
+                Icon {
                     anchors.centerIn: parent
-                    text: "➤"
-                    font.pixelSize: 12
-                    color: replyInput.text.trim() !== "" ? "black" : "#6a6a72"
+                    name: "arrow-up-bold"
+                    size: 14
+                    tint: replyInput.text.trim() !== "" ? Theme.text : Theme.textSecondary
                 }
                 MouseArea {
                     anchors.fill: parent

@@ -161,6 +161,10 @@ cmake --build build
 It only works in a **Wayland** session. Notifications are read through `busctl` (part of
 systemd), which must be installed.
 
+The icons are [Phosphor](https://phosphoricons.com) (MIT, license in `assets/icons/`), embedded in the
+executable and drawn through Qt's SVG image plugin (`qt6-qtsvg` at run time, installed with Plasma).
+Colors and sizes are described in `design/sistema.md`.
+
 ### Start automatically at login
 
 The install prefix above must be given **at configure time** (`cmake -B build`), because the

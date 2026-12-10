@@ -62,14 +62,14 @@ ColumnLayout {
                 font.pixelSize: 13
                 elide: Text.ElideRight
             }
-            Text {
+            Icon {
                 id: removeButton
                 anchors.right: parent.right
                 anchors.rightMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
-                text: "✕"
-                color: removeArea.containsMouse ? "#ff6b6b" : Qt.alpha("white", 0.5)
-                font.pixelSize: 13
+                name: "x-bold"
+                tint: removeArea.containsMouse ? Theme.red : Theme.textSecondary
+                size: 12
                 MouseArea {
                     id: removeArea
                     anchors.fill: parent
