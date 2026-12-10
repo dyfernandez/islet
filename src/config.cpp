@@ -2,6 +2,7 @@
 
 #include "config.h"
 
+#include <QProcess>
 #include <QStandardPaths>
 #include <algorithm>
 
@@ -17,6 +18,16 @@ Config::Config(QObject *parent)
                      + QStringLiteral("/islet/islet.conf"),
                  QSettings::IniFormat)
 {
+    // Iniciar com a sessão: só existe se o serviço foi instalado (cmake --install).
+    // is-enabled devolve 0 quando ligado e 1 quando desligado; "not-found" é outro caso.
+    QProcess probe;
+    probe.start(QStringLiteral("systemctl"), {QStringLiteral("--user"), QStringLiteral("is-enabled"), QStringLiteral("islet.service")});
+    if (probe.waitForFinished(3000)) {
+        const QString out = QString::fromUtf8(probe.readAllStandardOutput()).trimmed();
+        m_autostartAvailable = !out.isEmpty() && out != QLatin1String("not-found");
+        m_autostart = out == QLatin1String("enabled");
+    }
+
     // O Plasma guarda a velocidade das animações em kdeglobals ([KDE] AnimationDurationFactor).
     QSettings kde(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
                       + QStringLiteral("/kdeglobals"),
@@ -112,4 +123,17 @@ bool Config::isIgnored(const QString &app, const QString &title)
             return true;
     }
     return false;
+}
+
+void Config::setAutostart(bool on)
+{
+    if (!m_autostartAvailable || on == m_autostart)
+        return;
+    // Sem --now: o que muda é o próximo login. A ilha que está rodando não é tocada.
+    QProcess run;
+    run.start(QStringLiteral("systemctl"), {QStringLiteral("--user"), on ? QStringLiteral("enable") : QStringLiteral("disable"),
+                                            QStringLiteral("islet.service")});
+    if (run.waitForFinished(5000) && run.exitCode() == 0)
+        m_autostart = on;
+    emit autostartChanged();   // também quando falhou: o interruptor volta ao valor real
 }

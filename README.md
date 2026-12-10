@@ -93,12 +93,14 @@ data: `python3 tools/fake_player.py cover.png` (a fake player; needs `python3-db
 
 The settings panel chooses how the Home opens (active edge, resting pill or command only),
 which parts it shows, and which apps or titles to ignore. Everything is saved in
-`~/.config/islet/islet.conf` (sections `[Home]`, `[Filter]` and `[Motion]`), described in
+`~/.config/islet/islet.conf` (sections `[Home]`, `[Filter]`, `[Motion]` and `[Display]`), described in
 [docs/behavior.md](docs/behavior.md).
 
 ## Start at login
 
-(Use the same `-DCMAKE_INSTALL_PREFIX` as in the build above.)
+(Use the same `-DCMAKE_INSTALL_PREFIX` as in the build above.) Once the service is installed,
+the settings panel has a **Start with the session** switch that does the `enable` and `disable` for
+you.
 
 ```bash
 cmake --install build
@@ -149,7 +151,7 @@ queue, Home, timer, filter and settings work, and the author uses them every day
 (Fedora KDE, one phone). It was tried with one phone and one machine, so expect surprises elsewhere (other
 players, other phones, multiple monitors) and please report what you see.
 
-- [ ] Behavior with fullscreen video (not tested yet)
+- [ ] Fullscreen: works over a fullscreen window (option in the settings); not tried with a real video player or a game
 - [ ] Packaging (RPM / Flatpak)
 - [ ] Answer and reject phone calls from the island (needs Bluetooth; KDE Connect cannot do it)
 - [ ] English interface and translations

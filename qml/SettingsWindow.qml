@@ -120,6 +120,36 @@ Window {
 
             Item { Layout.preferredHeight: 2 }
 
+            // ---- Seção: geral ---------------------------------------------
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: 24
+                Layout.rightMargin: 24
+                spacing: 10
+
+                Text { text: "Geral"; color: Theme.text; font.pixelSize: 18; font.weight: Font.DemiBold }
+                Toggle {
+                    label: "Mostrar sobre vídeos e jogos em tela cheia"
+                    on: config.overFullscreen
+                    onFlipped: v => config.overFullscreen = v
+                }
+                Toggle {
+                    label: "Iniciar com a sessão"
+                    enabled: config.autostartAvailable
+                    opacity: enabled ? 1 : 0.5
+                    on: config.autostart
+                    onFlipped: v => config.autostart = v
+                }
+                Text {
+                    visible: !config.autostartAvailable
+                    Layout.fillWidth: true
+                    text: "O serviço não está instalado (rode cmake --install para ligar isto)."
+                    color: Theme.textSecondary
+                    font.pixelSize: 12
+                    wrapMode: Text.Wrap
+                }
+            }
+
             // ---- Seção: o início ------------------------------------------
             ColumnLayout {
                 Layout.fillWidth: true

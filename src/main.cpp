@@ -240,7 +240,14 @@ int main(int argc, char *argv[])
         window->setScreen(targetScreen);
         layer->setScreen(targetScreen);
     }
-    layer->setLayer(LayerShellQt::Window::LayerTop);                 // acima das janelas, abaixo da tela cheia
+    // Top fica acima das janelas, mas abaixo de tela cheia; Overlay fica acima de tudo.
+    // Vale também em tempo de execução: o painel de configurações pode trocar.
+    auto applyLayer = [layer, &config] {
+        layer->setLayer(config.overFullscreen() ? LayerShellQt::Window::LayerOverlay
+                                                : LayerShellQt::Window::LayerTop);
+    };
+    applyLayer();
+    QObject::connect(&config, &Config::changed, &app, applyLayer);
     layer->setAnchors(LayerShellQt::Window::Anchors(LayerShellQt::Window::AnchorTop));
     layer->setMargins(QMargins(0, 0, 0, 0));                         // colada no topo: a pílula tem 6 px de folga por dentro, e a borda ativa precisa do pixel 0
     layer->setExclusiveZone(-1);                                     // não empurra outras janelas

@@ -25,6 +25,11 @@ class Config : public QObject
     Q_PROPERTY(QString homeTrigger READ homeTrigger WRITE setHomeTrigger NOTIFY changed)
     Q_PROPERTY(bool homeClock READ homeClock WRITE setHomeClock NOTIFY changed)
     Q_PROPERTY(bool homeBattery READ homeBattery WRITE setHomeBattery NOTIFY changed)
+    // Mostrar a ilha por cima de janelas em tela cheia (camada Overlay em vez de Top).
+    Q_PROPERTY(bool overFullscreen READ overFullscreen WRITE setOverFullscreen NOTIFY changed)
+    // Iniciar com a sessão: liga e desliga o serviço de usuário islet.service.
+    Q_PROPERTY(bool autostartAvailable READ autostartAvailable CONSTANT)
+    Q_PROPERTY(bool autostart READ autostart WRITE setAutostart NOTIFY autostartChanged)
     Q_PROPERTY(bool homeTimers READ homeTimers WRITE setHomeTimers NOTIFY changed)
     Q_PROPERTY(bool homeNowPlaying READ homeNowPlaying WRITE setHomeNowPlaying NOTIFY changed)
     // Velocidade das animações do Plasma (Configurações do Sistema > Animações; 0 = sem animação).
@@ -46,6 +51,11 @@ public:
     void setHomeClock(bool on) { writeBool(QStringLiteral("Home/Clock"), on); }
     bool homeBattery() { return readBool(QStringLiteral("Home/Battery"), true); }
     void setHomeBattery(bool on) { writeBool(QStringLiteral("Home/Battery"), on); }
+    bool overFullscreen() { return readBool(QStringLiteral("Display/OverFullscreen"), true); }
+    void setOverFullscreen(bool on) { writeBool(QStringLiteral("Display/OverFullscreen"), on); }
+    bool autostartAvailable() const { return m_autostartAvailable; }
+    bool autostart() const { return m_autostart; }
+    void setAutostart(bool on);
     bool homeTimers() { return readBool(QStringLiteral("Home/Timers"), true); }
     void setHomeTimers(bool on) { writeBool(QStringLiteral("Home/Timers"), on); }
     bool homeNowPlaying() { return readBool(QStringLiteral("Home/NowPlaying"), true); }
@@ -59,6 +69,7 @@ public:
 
 signals:
     void changed();
+    void autostartChanged();
 
 private:
     QStringList readList(const QString &key);
@@ -68,5 +79,7 @@ private:
 
     QSettings m_settings;
     qreal m_motionScale = 1.0;
+    bool m_autostartAvailable = false;
+    bool m_autostart = false;
     bool m_reduceMotion = false;
 };

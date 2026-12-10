@@ -605,7 +605,7 @@ Window {
 
         // ---- Só o sino (sem player, com notificações guardadas) ----------
         Rectangle {
-            visible: pill.bellOnly && !root.expanded && !root.notifying && !root.homeOpen
+            visible: pill.bellOnly && !root.expanded && !root.notifying && !root.homeOpen && !countdown.active && !root.timerAlert
             anchors.centerIn: parent
             height: 22
             width: soloRow.implicitWidth + 16

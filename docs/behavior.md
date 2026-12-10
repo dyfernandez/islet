@@ -140,3 +140,11 @@ IgnoredTitles=Updating sensors
 - It applies to desktop and phone notifications, and ignored ones do not enter the history or
   the bell counter. Calls and the battery warning are never filtered.
 - The file is read again on every notification, so there is no need to restart Islet.
+
+## Fullscreen
+
+By default the island is drawn above fullscreen windows too (the layer-shell *overlay* layer),
+so a timer, a call or the Home (mouse at the top edge) still show over a video. Turn it off in the
+settings (**Show over fullscreen videos and games**, `OverFullscreen=false` under `[Display]`)
+and the island stays below fullscreen windows. Tested with a fullscreen window; not yet with a
+real video player or game.
