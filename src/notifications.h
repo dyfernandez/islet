@@ -28,7 +28,9 @@ public:
 
 signals:
     // icon já vem pronto para usar em Image.source (pode ser vazio).
-    void received(const QString &app, const QString &icon, const QString &title, const QString &body);
+    // silent=true com o Não Perturbe ligado: guarda no histórico, mas não abre a ilha.
+    void received(const QString &app, const QString &icon, const QString &title, const QString &body,
+                  bool silent);
 
 private slots:
     void start();

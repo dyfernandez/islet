@@ -30,8 +30,8 @@ desktop notifications. The phone is on the roadmap below.
 - Each desktop notification opens the island for about 5 seconds (a bit longer for long
   text; it stays open while the mouse is over it) with the app icon, name, title and body.
   Several in a row wait in a queue. A click dismisses it.
-- Low-urgency notifications are ignored, and so are the ones Plasma suppresses with
-  **Do Not Disturb** (this check is written but still untested).
+- Low-urgency notifications are ignored. With **Do Not Disturb** on, the island does not
+  open, but the notification still goes to the recent list and the bell counter.
 - Browsers: web notifications (for example a WhatsApp web app) show the site name, not the
   browser's.
 - The most recent ones (up to 5, for 30 minutes) stay under the player when it is expanded,

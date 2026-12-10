@@ -97,7 +97,7 @@ void NotificationMonitor::onReadyRead()
         m_buffer.clear();
 }
 
-// Pergunta ao Plasma se o Não Perturbe está ligado. Se não souber, mostra.
+// Pergunta ao Plasma se o Não Perturbe está ligado. Se não souber, considera desligado.
 bool NotificationMonitor::doNotDisturb() const
 {
     QDBusInterface iface(QStringLiteral("org.freedesktop.Notifications"),
@@ -140,8 +140,6 @@ void NotificationMonitor::handleLine(const QByteArray &line)
                             .value(QLatin1String("data")).toInt(1);
     if (urgency == kLowUrgency)
         return;
-    if (doNotDisturb())
-        return;
 
     // Ícone: o campo app_icon; senão a dica image-path; senão o desktop-entry.
     QString icon = args[2].toString();
@@ -150,7 +148,7 @@ void NotificationMonitor::handleLine(const QByteArray &line)
     if (icon.isEmpty())
         icon = hints.value(QLatin1String("desktop-entry")).toObject().value(QLatin1String("data")).toString();
 
-    emit received(app, iconSource(icon), title, body);
+    emit received(app, iconSource(icon), title, body, doNotDisturb());
 }
 
 IconProvider::IconProvider()

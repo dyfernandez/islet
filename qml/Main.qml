@@ -80,7 +80,8 @@ Window {
     readonly property int maxQueued: 5
 
     Notifications {
-        onReceived: (app, icon, title, body) => root.pushNotif({ app: app, icon: icon, title: title, body: body })
+        onReceived: (app, icon, title, body, silent) =>
+            root.pushNotif({ app: app, icon: icon, title: title, body: body }, silent)
     }
 
     // Recentes: aparecem num cartão embaixo do player expandido, pra não se perder
@@ -110,10 +111,13 @@ Window {
         onTriggered: root.pruneHistory()
     }
 
-    function pushNotif(n) {
+    // silent (Não Perturbe): entra no histórico e no contador do sino, sem abrir a ilha.
+    function pushNotif(n, silent) {
         n.time = Date.now()
         notifHistory = [n].concat(notifHistory).slice(0, maxHistory)
         pruneHistory()
+        if (silent)
+            return
         if (!notifying) {
             showNotif(n)
         } else if (notifQueue.length < maxQueued) {
