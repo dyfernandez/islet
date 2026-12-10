@@ -294,6 +294,9 @@ Window {
 
     // silent (Não Perturbe): entra no histórico e no contador do sino, sem abrir a ilha.
     function pushNotif(n, silent) {
+        // Apps e títulos que o usuário pediu para ignorar (~/.config/islet/islet.conf).
+        if (config.isIgnored(n.app, n.title))
+            return
         n.time = Date.now()
         if (n.reply === undefined) n.reply = null
         if (n.phoneId === undefined) n.phoneId = ""
@@ -715,11 +718,30 @@ Window {
                 visible: mpris.hasPlayer
 
                 // Bateria do celular (só se o KDE Connect informou).
+                // Engrenagem: abre o painel de configurações.
+                Text {
+                    id: gearButton
+                    anchors.right: parent.right
+                    anchors.rightMargin: 16
+                    y: 19
+                    text: "⚙"
+                    color: gearArea.containsMouse ? "white" : Qt.alpha("white", 0.55)
+                    font.pixelSize: 15
+                    MouseArea {
+                        id: gearArea
+                        anchors.fill: parent
+                        anchors.margins: -6
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: settings.open()
+                    }
+                }
+
                 Text {
                     id: batteryChip
                     visible: root.phoneCharge >= 0
-                    anchors.right: parent.right
-                    anchors.rightMargin: 20
+                    anchors.right: gearButton.left
+                    anchors.rightMargin: 10
                     y: 21
                     text: "📱 " + root.phoneCharge + "%" + (root.phoneCharging ? " ⚡" : "")
                     color: root.phoneCharge <= 15 && !root.phoneCharging ? "#ff6b6b" : Qt.alpha("white", 0.65)
@@ -1160,7 +1182,12 @@ Window {
                 selectionColor: "#44ffffff"
                 clip: true
                 onAccepted: root.sendReplyText(text)
-                Keys.onEscapePressed: root.closeReply()
+                Keys.onEscapePressed: {
+                    // Esc fecha o campo e já recolhe a ilha (sem esperar os temporizadores).
+                    root.closeReply()
+                    root.dismissNotif()
+                    root.expanded = false
+                }
                 onTextChanged: replyIdleTimer.restart()
                 // limpa o campo a cada resposta nova
                 Connections {

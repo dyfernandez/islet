@@ -18,12 +18,14 @@ set_source_files_properties(qml/Main.qml PROPERTIES QT_RESOURCE_ALIAS Main.qml)
 set_source_files_properties(qml/ArtImage.qml PROPERTIES QT_RESOURCE_ALIAS ArtImage.qml)
 set_source_files_properties(qml/VolumeIcon.qml PROPERTIES QT_RESOURCE_ALIAS VolumeIcon.qml)
 set_source_files_properties(qml/MarqueeText.qml PROPERTIES QT_RESOURCE_ALIAS MarqueeText.qml)
+set_source_files_properties(qml/ListEditor.qml PROPERTIES QT_RESOURCE_ALIAS ListEditor.qml)
+set_source_files_properties(qml/SettingsWindow.qml PROPERTIES QT_RESOURCE_ALIAS SettingsWindow.qml)
 
 qt_add_qml_module(islet
     URI Islet
     VERSION 1.0
-    QML_FILES qml/Main.qml qml/ArtImage.qml qml/VolumeIcon.qml qml/MarqueeText.qml
-    SOURCES src/mpris.cpp src/mpris.h src/inputmask.h src/notifications.cpp src/notifications.h src/kdeconnect.cpp src/kdeconnect.h
+    QML_FILES qml/Main.qml qml/ArtImage.qml qml/VolumeIcon.qml qml/MarqueeText.qml qml/ListEditor.qml qml/SettingsWindow.qml
+    SOURCES src/mpris.cpp src/mpris.h src/inputmask.h src/notifications.cpp src/notifications.h src/kdeconnect.cpp src/kdeconnect.h src/config.cpp src/config.h
 )
 
 target_include_directories(islet PRIVATE src)

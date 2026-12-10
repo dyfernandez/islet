@@ -103,6 +103,24 @@ the newest of those) is dropped. Dropped ones still go to the recent list.
   the phone). The Android Phone app's own notifications for calls are hidden, so a call is not
   shown twice. Only the phone line is covered: WhatsApp calls arrive as normal notifications.
 
+### Ignoring apps and titles
+
+Some apps are noisy (for example the Home Assistant companion app on the phone posts
+"Updating sensors" all the time). Create `~/.config/islet/islet.conf`:
+
+```ini
+[Filter]
+IgnoredApps=Home Assistant, Another App
+IgnoredTitles=Updating sensors
+```
+
+- `IgnoredApps` matches the whole app name (as shown on the island); `IgnoredTitles` matches
+  any part of the title. Case does not matter. Separate several entries with commas.
+- It applies to desktop and phone notifications, and ignored ones do not enter the history or
+  the bell counter. Calls and the battery warning are never filtered.
+- The file is read again on every notification, so there is no need to restart Islet.
+- While the reply field is open, **Esc** closes it and collapses the island.
+
 ## Roadmap
 
 - [x] **1. Media** (MPRIS): any player that follows the standard (Spotify, browsers, mpv, VLC...)

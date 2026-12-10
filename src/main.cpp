@@ -10,11 +10,13 @@
 #include <QScreen>
 #include <QTimer>
 #include <QQmlApplicationEngine>
+#include <QQmlComponent>
 #include <QQmlContext>
 #include <QQuickWindow>
 
 #include <LayerShellQt/Window>
 
+#include "config.h"
 #include "notifications.h"
 
 namespace {
@@ -64,6 +66,39 @@ public:
 
 private:
     LayerShellQt::Window *m_layer = nullptr;
+};
+
+// Abre o painel de configurações (uma janela normal, criada na primeira vez que
+// alguém clica na engrenagem).
+class SettingsLauncher : public QObject
+{
+    Q_OBJECT
+public:
+    SettingsLauncher(QQmlEngine *engine, Config *config)
+        : m_engine(engine), m_config(config) {}
+    ~SettingsLauncher() override { delete m_window; }
+
+    Q_INVOKABLE void open()
+    {
+        if (!m_window) {
+            QQmlComponent component(m_engine, QStringLiteral("Islet"), QStringLiteral("SettingsWindow"));
+            m_window = qobject_cast<QQuickWindow *>(component.create());
+            if (!m_window) {
+                qWarning("islet: não consegui criar o painel de configurações: %s",
+                         qPrintable(component.errorString()));
+                return;
+            }
+        }
+        m_config->reload();   // pode ter sido editado à mão
+        m_window->show();
+        m_window->raise();
+        m_window->requestActivate();
+    }
+
+private:
+    QQmlEngine *m_engine;
+    Config *m_config;
+    QQuickWindow *m_window = nullptr;
 };
 
 } // namespace
@@ -125,6 +160,10 @@ int main(int argc, char *argv[])
 
     QQmlApplicationEngine engine;
     LayerControl layerControl;
+    Config config;
+    engine.rootContext()->setContextProperty(QStringLiteral("config"), &config);
+    SettingsLauncher settings(&engine, &config);
+    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
     engine.rootContext()->setContextProperty(QStringLiteral("layerControl"), &layerControl);
     engine.addImageProvider(QStringLiteral("icon"), new IconProvider);   // o engine passa a ser o dono
     engine.loadFromModule("Islet", "Main");
