@@ -16,6 +16,7 @@ namespace {
 
 // Urgência segundo a especificação: 0 baixa, 1 normal, 2 crítica.
 constexpr int kLowUrgency = 0;
+constexpr int kCriticalUrgency = 2;
 
 // Texto de notificação pode trazer um HTML simples (<b>, <i>, <a>). A ilha mostra
 // texto puro, então tiramos as marcas.
@@ -195,7 +196,7 @@ void NotificationMonitor::handleLine(const QByteArray &line)
     if (icon.isEmpty())
         icon = hints.value(QLatin1String("desktop-entry")).toObject().value(QLatin1String("data")).toString();
 
-    emit received(app, iconSource(icon), title, body, islet::doNotDisturb());
+    emit received(app, iconSource(icon), title, body, islet::doNotDisturb(), urgency == kCriticalUrgency);
 }
 
 IconProvider::IconProvider()

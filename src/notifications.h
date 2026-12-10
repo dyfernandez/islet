@@ -34,8 +34,9 @@ public:
 signals:
     // icon já vem pronto para usar em Image.source (pode ser vazio).
     // silent=true com o Não Perturbe ligado: guarda no histórico, mas não abre a ilha.
+    // critical: o app marcou como urgente (urgência crítica).
     void received(const QString &app, const QString &icon, const QString &title, const QString &body,
-                  bool silent);
+                  bool silent, bool critical);
     // O KDE Connect fechou o aviso de "chamada recebida": a chamada parou de tocar (foi
     // atendida, recusada ou caiu). O celular não manda um aviso próprio disso.
     void callStopped();

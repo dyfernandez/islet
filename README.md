@@ -73,6 +73,21 @@ chat messages from the island**.
   (only when not charging). It re-arms after the phone is charged back above 30%.
 - Starting Islet with the battery already low does not raise an alert, it only records the level.
 
+### Priority
+
+When several things want the island at once, the order is:
+
+1. an **incoming call** (it cuts in front of whatever is showing);
+2. a **chat message you can reply to**, and **missed calls**;
+3. **low battery** and notifications the app marked as **critical**;
+4. any other notification;
+5. the "peek" when a new track starts, which never opens over a notification, a call or a
+   reply in progress.
+
+Nothing interrupts what is already on screen except a call. Waiting items go by level, and by
+arrival order within the same level. The queue holds 5: when it is full the lowest level (and
+the newest of those) is dropped. Dropped ones still go to the recent list.
+
 ### Calls
 
 - When the phone rings, the island opens with **who is calling** (the contact name and the
@@ -93,7 +108,8 @@ chat messages from the island**.
 - [x] **1. Media** (MPRIS): any player that follows the standard (Spotify, browsers, mpv, VLC...)
 - [x] **2. Desktop notifications** (listens to `org.freedesktop.Notifications`)
 - [x] **3. Android phone through KDE Connect**: notifications, with replies to chats (battery and calls: not yet)
-- [ ] 4. Priority between events (call > message > music), timer, volume, polish
+- [x] **4a. Priority between events**: call > message > battery/critical > normal notification
+- [ ] 4b. Timer, and a few polish items
 - [x] Automatic primary monitor, and autostart through a systemd service
 - [ ] Behavior with fullscreen video (not tested yet)
 - [ ] Packaging (RPM / Flatpak)

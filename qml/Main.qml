@@ -65,9 +65,13 @@ Window {
             } else if (title !== root.lastTitle) {
                 // Faixa nova: abre um instante para mostrar o que começou.
                 root.lastTitle = title
-                root.expanded = true
-                collapseTimer.interval = 4000   // espiar: fica 4 s se ninguém mexer
-                collapseTimer.restart()
+                // Espiar é o evento de menor prioridade: não abre por cima de um aviso,
+                // de uma chamada ou de uma resposta em andamento.
+                if (!root.notifying && root.replyTarget === null) {
+                    root.expanded = true
+                    collapseTimer.interval = 4000   // espiar: fica 4 s se ninguém mexer
+                    collapseTimer.restart()
+                }
             }
         }
     }
@@ -79,11 +83,36 @@ Window {
     property var notifQueue: []
     readonly property int maxQueued: 5
 
+    // ---- Prioridade --------------------------------------------------------
+    // Quem espera na fila passa na frente por nível; dentro do mesmo nível vale a ordem
+    // de chegada. Ninguém interrompe o que já está na tela (só a chamada, que fura).
+    //   5 chamada tocando  >  4 mensagem que dá pra responder e chamada perdida
+    //   >  3 bateria baixa e aviso crítico  >  2 notificação comum
+    // (e, abaixo de tudo, o "espiar" da música, que nem entra na fila.)
+    function priorityOf(n) {
+        if (n.kind === "call") return 5
+        if (n.reply !== null && n.reply !== undefined) return 4
+        if (n.kind === "missed") return 4
+        if (n.kind === "battery" || n.critical === true) return 3
+        return 2
+    }
+
+    function enqueue(n) {
+        const p = priorityOf(n)
+        const q = notifQueue.slice()
+        let at = q.findIndex(x => priorityOf(x) < p)
+        if (at < 0) at = q.length
+        q.splice(at, 0, n)
+        if (q.length > maxQueued)
+            q.pop()   // fila cheia: sai a de menor prioridade (e, entre iguais, a mais nova)
+        notifQueue = q
+    }
+
     Notifications {
         // O toque acabou (atendeu, recusou ou caiu): tira o cartão de chamada.
         onCallStopped: root.endCall()
-        onReceived: (app, icon, title, body, silent) =>
-            root.pushNotif({ app: app, icon: icon, title: title, body: body }, silent)
+        onReceived: (app, icon, title, body, silent, critical) =>
+            root.pushNotif({ app: app, icon: icon, title: title, body: body, critical: critical }, silent)
     }
 
     // Recentes: aparecem num cartão embaixo do player expandido, pra não se perder
@@ -178,7 +207,7 @@ Window {
             endCall()
             if (replyTarget !== null) closeReply()
             // a notificação que estava aparecendo volta pro começo da fila
-            if (currentNotif !== null) notifQueue = [currentNotif].concat(notifQueue)
+            if (currentNotif !== null) enqueue(currentNotif)
             currentNotif = { kind: "call", app: "Chamada recebida", icon: "", title: who, body: detail,
                              reply: null, phoneId: "", time: Date.now() }
             notifTimer.interval = callRingingMs
@@ -296,9 +325,9 @@ Window {
             return
         if (!notifying) {
             showNotif(n)
-        } else if (notifQueue.length < maxQueued) {
-            notifQueue = notifQueue.concat([n])
-        }   // fila cheia: descarta a mais nova (as antigas continuam no histórico do Plasma)
+        } else {
+            enqueue(n)   // as que ficarem de fora continuam no histórico
+        }
     }
 
     function showNotif(n) {
