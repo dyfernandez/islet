@@ -2,6 +2,7 @@
 
 #include <QCommandLineParser>
 #include <QDBusConnection>
+#include <QDBusInterface>
 #include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -73,6 +74,8 @@ private:
 class SettingsLauncher : public QObject
 {
     Q_OBJECT
+    // Exposto no D-Bus para o `islet --settings` pedir à ilha que já roda para abrir o painel.
+    Q_CLASSINFO("D-Bus Interface", "org.islet.Islet")
 public:
     SettingsLauncher(QQmlEngine *engine, Config *config)
         : m_engine(engine), m_config(config) {}
@@ -107,6 +110,8 @@ int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("islet"));
+    // Liga as janelas do Islet à entrada do menu (org.islet.Islet.desktop).
+    app.setDesktopFileName(QStringLiteral("org.islet.Islet"));
     // Sem isto, fechar a janela (ou escondê-la) encerraria o programa.
     app.setQuitOnLastWindowClosed(false);
 
@@ -126,6 +131,9 @@ int main(int argc, char *argv[])
                                                    "Sem isto, usa o monitor principal do KDE."),
                                     QStringLiteral("nome"));
     parser.addOption(screenOption);
+    QCommandLineOption settingsOption(QStringLiteral("settings"),
+                                      QStringLiteral("Abre o painel de configurações (e inicia a ilha, se ela não estiver rodando)."));
+    parser.addOption(settingsOption);
     parser.process(app);
 
     // Escolhe o monitor: o forçado por --screen ou o principal do KDE. Roda no
@@ -140,6 +148,16 @@ int main(int argc, char *argv[])
         }
         return nullptr;   // sem escolha: o Qt usa o monitor dele
     };
+
+    // `islet --settings` com a ilha já rodando: só pede a ela que abra o painel.
+    if (parser.isSet(settingsOption)) {
+        QDBusInterface running(QStringLiteral("org.islet.Islet"), QStringLiteral("/Islet"),
+                               QStringLiteral("org.islet.Islet"), QDBusConnection::sessionBus());
+        if (running.isValid()) {
+            running.call(QStringLiteral("open"));
+            return 0;
+        }
+    }
 
     QScreen *targetScreen = pickScreen();
     if (forced && !targetScreen) {
@@ -164,6 +182,8 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("config"), &config);
     SettingsLauncher settings(&engine, &config);
     engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
+    QDBusConnection::sessionBus().registerObject(QStringLiteral("/Islet"), &settings,
+                                                 QDBusConnection::ExportAllInvokables);
     engine.rootContext()->setContextProperty(QStringLiteral("layerControl"), &layerControl);
     engine.addImageProvider(QStringLiteral("icon"), new IconProvider);   // o engine passa a ser o dono
     engine.loadFromModule("Islet", "Main");
@@ -195,6 +215,8 @@ int main(int argc, char *argv[])
     layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
 
     window->show();
+    if (parser.isSet(settingsOption))
+        settings.open();
 
     // Ao bloquear a tela (ou o monitor apagar/reconectar) o Plasma pode ficar sem
     // nenhuma saída por um instante; o Qt cria uma tela fantasma e a janela da ilha

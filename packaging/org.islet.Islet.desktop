@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Islet Settings
+Name[pt_BR]=Configurações do Islet
+Comment=Settings for the Islet dynamic island
+Comment[pt_BR]=Configurações da ilha dinâmica Islet
+Exec=islet --settings
+Icon=configure
+Terminal=false
+Categories=Settings;Qt;KDE;
+Keywords=islet;island;notifications;
+StartupNotify=false

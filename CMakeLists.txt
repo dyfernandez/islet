@@ -32,6 +32,7 @@ target_include_directories(islet PRIVATE src)
 target_link_libraries(islet PRIVATE Qt6::Quick Qt6::DBus LayerShellQt::Interface)
 
 install(TARGETS islet RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES packaging/org.islet.Islet.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 
 # Serviço de usuário do systemd (autostart). O caminho do programa é preenchido
 # conforme o prefixo de instalação (/usr, ~/.local...).
