@@ -1319,15 +1319,15 @@ Window {
 
             ArtImage {
                 id: bigArt
-                width: 96
-                height: 96
-                radius: 48
+                width: 104
+                height: 104
+                radius: 52
                 disc: true
                 rotation: root.discAngle
                 anchors.left: parent.left
-                anchors.leftMargin: 16
+                anchors.leftMargin: 12
                 anchors.top: parent.top
-                anchors.topMargin: 16
+                anchors.topMargin: 12
                 source: mpris.artUrl
             }
 
@@ -1366,14 +1366,14 @@ Window {
                 anchors.right: parent.right
                 anchors.rightMargin: 20
                 y: 62
-                height: 4
-                radius: 2
+                height: 5
+                radius: 2.5
                 color: Theme.track
 
                 Rectangle {
                     width: track.width * mpris.progress
                     height: parent.height
-                    radius: 2
+                    radius: 2.5
                     color: "white"
                     // Só anima com a pílula aberta: uma animação escondida ainda mantém a tela
                     // redesenhando e custava ~3 pontos de CPU com a pílula compacta.
@@ -1385,7 +1385,7 @@ Window {
             // player informa; alguns (como páginas web) não informam.
             Text {
                 anchors.left: track.left
-                y: 70
+                y: 71
                 color: Theme.textSecondary
                 font.pixelSize: 12
                 font.features: { "tnum": 1 }   // dígitos de mesma largura: o texto não "dança"
@@ -1394,12 +1394,13 @@ Window {
             }
             Text {
                 anchors.right: track.right
-                y: 70
+                y: 71
                 color: Theme.textSecondary
                 font.pixelSize: 12
                 font.features: { "tnum": 1 }
                 visible: mpris.lengthSeconds > 0
-                text: root.formatTime(mpris.lengthSeconds)
+                // Tempo que falta (como no iPhone); se a posição passar do total, mostra zero.
+                text: "\u2212" + root.formatTime(Math.max(0, mpris.lengthSeconds - mpris.positionSeconds))
             }
 
             // Botões: anterior, tocar/pausar, próxima.
