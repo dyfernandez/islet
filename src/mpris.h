@@ -99,6 +99,7 @@ private slots:
     void onNameOwnerChanged(const QString &name, const QString &oldOwner, const QString &newOwner);
 
 private:
+    void scanPlayers();
     void addPlayer(const QString &service);
     void removePlayer(const QString &service);
     // force=true avisa o QML mesmo que o player atual seja o mesmo (os dados dele mudaram).
@@ -107,4 +108,5 @@ private:
     QHash<QString, MprisPlayer *> m_players;
     MprisPlayer *m_current = nullptr;
     QTimer m_positionTimer;
+    QTimer m_scanTimer;
 };

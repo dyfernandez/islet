@@ -10,6 +10,8 @@
 #include <QDBusPendingReply>
 #include <QDBusVariant>
 #include <QDateTime>
+#include <QDebug>
+#include <QSet>
 #include <QFileInfo>
 #include <QUrl>
 #include <QtMath>
@@ -203,18 +205,12 @@ MprisController::MprisController(QObject *parent)
                 QStringLiteral("org.freedesktop.DBus"), QStringLiteral("NameOwnerChanged"), this,
                 SLOT(onNameOwnerChanged(QString, QString, QString)));
 
-    // Players que já estavam abertos.
-    auto *watcher = new QDBusPendingCallWatcher(bus.interface()->asyncCall(QStringLiteral("ListNames")), this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
-        const QDBusPendingReply<QStringList> reply = *w;
-        if (!reply.isError()) {
-            for (const QString &name : reply.value()) {
-                if (name.startsWith(kPrefix))
-                    addPlayer(name);
-            }
-        }
-        w->deleteLater();
-    });
+    // Players que já estavam abertos, e uma conferência periódica: se o sinal
+    // NameOwnerChanged falhar ou chegar fora de ordem, a ilha se corrige sozinha.
+    scanPlayers();
+    m_scanTimer.setInterval(15000);
+    connect(&m_scanTimer, &QTimer::timeout, this, &MprisController::scanPlayers);
+    m_scanTimer.start();
 
     // O MPRIS não avisa quando a posição muda, então perguntamos 1x por segundo
     // (só enquanto algo está tocando).
@@ -272,8 +268,43 @@ void MprisController::onNameOwnerChanged(const QString &name, const QString &old
         addPlayer(name);
 }
 
+// Compara os players do barramento com os que conhecemos: inclui os que faltam,
+// tira os que sumiram e pede de novo as propriedades dos que ficaram.
+void MprisController::scanPlayers()
+{
+    auto *watcher = new QDBusPendingCallWatcher(
+        QDBusConnection::sessionBus().interface()->asyncCall(QStringLiteral("ListNames")), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+        const QDBusPendingReply<QStringList> reply = *w;
+        w->deleteLater();
+        if (reply.isError())
+            return;
+        QSet<QString> present;
+        for (const QString &name : reply.value()) {
+            if (name.startsWith(kPrefix))
+                present.insert(name);
+        }
+        for (const QString &name : present) {
+            if (!m_players.contains(name)) {
+                qInfo().noquote() << "mpris: player encontrado na conferência:" << name;
+                addPlayer(name);
+            } else {
+                m_players.value(name)->refresh();
+            }
+        }
+        const QStringList known = m_players.keys();
+        for (const QString &name : known) {
+            if (!present.contains(name)) {
+                qInfo().noquote() << "mpris: player sumiu sem aviso:" << name;
+                removePlayer(name);
+            }
+        }
+    });
+}
+
 void MprisController::addPlayer(const QString &service)
 {
+    qInfo().noquote() << "mpris: player entrou:" << service;
     if (m_players.contains(service))
         return;
 
@@ -297,6 +328,7 @@ void MprisController::removePlayer(const QString &service)
     MprisPlayer *player = m_players.take(service);
     if (!player)
         return;
+    qInfo().noquote() << "mpris: player saiu:" << service;
     if (player == m_current)
         m_current = nullptr; // não deixar ponteiro para um objeto que vai ser apagado
     player->deleteLater();
