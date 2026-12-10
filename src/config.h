@@ -36,7 +36,12 @@ class Config : public QObject
     Q_PROPERTY(qreal motionScale READ motionScale CONSTANT)
     // Movimento reduzido: o Plasma sem animações, ou [Motion] Reduce=true no islet.conf.
     // Lidos ao iniciar; mudar exige reiniciar a ilha.
-    Q_PROPERTY(bool reduceMotion READ reduceMotion CONSTANT)
+    Q_PROPERTY(bool reduceMotion READ reduceMotion NOTIFY changed)
+    // A escolha do usuário (interruptor do painel); reduceMotion também fica ligado se o
+    // Plasma estiver com as animações desligadas.
+    Q_PROPERTY(bool reduceMotionSetting READ reduceMotionSetting WRITE setReduceMotionSetting NOTIFY changed)
+    // Monitor escolhido no painel ("" = o principal do KDE).
+    Q_PROPERTY(QString screenChoice READ screenChoice WRITE setScreenChoice NOTIFY changed)
 public:
     explicit Config(QObject *parent = nullptr);
 
@@ -56,6 +61,12 @@ public:
     bool autostartAvailable() const { return m_autostartAvailable; }
     bool autostart() const { return m_autostart; }
     void setAutostart(bool on);
+    bool reduceMotionSetting() { return readBool(QStringLiteral("Motion/Reduce"), false); }
+    void setReduceMotionSetting(bool on);
+    QString screenChoice() { return m_settings.value(QStringLiteral("Display/Screen")).toString(); }
+    void setScreenChoice(const QString &name);
+    // Nomes dos monitores ligados agora, para o painel.
+    Q_INVOKABLE QStringList screenNames() const;
     bool homeTimers() { return readBool(QStringLiteral("Home/Timers"), true); }
     void setHomeTimers(bool on) { writeBool(QStringLiteral("Home/Timers"), on); }
     bool homeNowPlaying() { return readBool(QStringLiteral("Home/NowPlaying"), true); }
@@ -70,6 +81,7 @@ public:
 signals:
     void changed();
     void autostartChanged();
+    void screenChoiceChanged();   // só este move a janela
 
 private:
     QStringList readList(const QString &key);

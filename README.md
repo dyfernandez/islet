@@ -91,6 +91,10 @@ data: `python3 tools/fake_player.py cover.png` (a fake player; needs `python3-db
 | `islet --settings` | Opens the settings panel (also in the app menu as *Islet Settings*, or the gear on the island). |
 | `islet --screen HDMI-A-1` | Forces a monitor. By default it follows the KDE primary one. |
 
+Almost everything above also has a button in the settings panel, so you never have to type a
+command to try it: start with the session, show over fullscreen windows, reduce motion, pick the
+monitor, and a **Test** section (open the Home, send a test notification, start a 10 s timer).
+
 The settings panel chooses how the Home opens (active edge, resting pill or command only),
 which parts it shows, and which apps or titles to ignore. Everything is saved in
 `~/.config/islet/islet.conf` (sections `[Home]`, `[Filter]`, `[Motion]` and `[Display]`), described in

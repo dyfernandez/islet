@@ -7,7 +7,10 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QDBusMessage>
 #include <QProcess>
+#include <QSettings>
+#include <QStandardPaths>
 #include <QScreen>
 #include <QTimer>
 #include <QQmlApplicationEngine>
@@ -86,6 +89,17 @@ public:
     // `islet --timer 10m "massa"`: começa um timer. Devolve false se a duração não for entendida.
     Q_INVOKABLE bool startTimer(const QString &spec, const QString &label) { return m_countdown->start(spec, label); }
 
+    // Botões da seção "Testar" do painel.
+    Q_INVOKABLE void testNotification()
+    {
+        QDBusMessage call = QDBusMessage::createMethodCall(
+            QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
+            QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
+        call << QStringLiteral("Islet teste") << uint(0) << QString() << QStringLiteral("Notificação de teste")
+             << QStringLiteral("A ilha está funcionando.") << QStringList() << QVariantMap() << 5000;
+        QDBusConnection::sessionBus().asyncCall(call);
+    }
+
     // `islet --toggle`: abre ou fecha o início.
     Q_INVOKABLE void toggleHome() { emit homeToggleRequested(); }
 
@@ -159,13 +173,23 @@ int main(int argc, char *argv[])
     // começo e de novo sempre que as telas mudam (ver mais abaixo).
     const bool forced = parser.isSet(screenOption);
     const QString forcedName = parser.value(screenOption);
-    auto pickScreen = [&]() -> QScreen * {
-        const QString wanted = forced ? forcedName : kdePrimaryOutputName();
+    // Ordem: --screen, o monitor escolhido no painel, o principal do KDE.
+    auto findScreen = [&](const QString &name) -> QScreen * {
         for (QScreen *screen : app.screens()) {
-            if (!screen->name().isEmpty() && screen->name() == wanted)
+            if (!screen->name().isEmpty() && screen->name() == name)
                 return screen;
         }
-        return nullptr;   // sem escolha: o Qt usa o monitor dele
+        return nullptr;
+    };
+    auto pickScreen = [&]() -> QScreen * {
+        if (forced)
+            return findScreen(forcedName);
+        QSettings saved(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
+                            + QStringLiteral("/islet/islet.conf"),
+                        QSettings::IniFormat);
+        if (QScreen *chosen = findScreen(saved.value(QStringLiteral("Display/Screen")).toString()))
+            return chosen;
+        return findScreen(kdePrimaryOutputName());   // sem escolha: o Qt usa o monitor dele
     };
 
     const QString timerSpec = parser.value(timerOption);
@@ -277,6 +301,7 @@ int main(int argc, char *argv[])
         layer->setScreen(screen);
         window->show();
     });
+    QObject::connect(&config, &Config::screenChoiceChanged, rescreen, qOverload<>(&QTimer::start));
     QObject::connect(&app, &QGuiApplication::screenAdded, rescreen, qOverload<>(&QTimer::start));
     QObject::connect(&app, &QGuiApplication::screenRemoved, rescreen, qOverload<>(&QTimer::start));
 

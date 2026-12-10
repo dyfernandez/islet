@@ -109,6 +109,26 @@ Window {
         }
     }
 
+    // Botão de ação.
+    component ActionButton: Rectangle {
+        id: btn
+        property string label
+        signal clicked
+
+        implicitWidth: btnText.implicitWidth + 28
+        implicitHeight: 34
+        radius: 17
+        color: btnArea.pressed ? "#40EBEBF5" : btnArea.containsMouse ? "#33EBEBF5" : Theme.fill
+        Text { id: btnText; anchors.centerIn: parent; text: btn.label; color: Theme.text; font.pixelSize: 13 }
+        MouseArea {
+            id: btnArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: btn.clicked()
+        }
+    }
+
     ScrollView {
         anchors.fill: parent
         contentWidth: availableWidth
@@ -140,6 +160,43 @@ Window {
                     on: config.autostart
                     onFlipped: v => config.autostart = v
                 }
+                Toggle {
+                    label: "Reduzir movimento (sem animações de escala)"
+                    on: config.reduceMotionSetting
+                    onFlipped: v => config.reduceMotionSetting = v
+                }
+
+                Text { Layout.topMargin: 6; text: "Monitor"; color: Theme.text; font.pixelSize: 14; font.weight: Font.DemiBold }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Repeater {
+                        model: [""].concat(config.screenNames())
+                        Rectangle {
+                            required property string modelData
+                            readonly property bool selected: config.screenChoice === modelData
+                            width: screenLabel.implicitWidth + 28
+                            height: 34
+                            radius: 17
+                            color: Theme.fill
+                            border.width: selected ? 1 : 0
+                            border.color: Theme.blue
+                            Text {
+                                id: screenLabel
+                                anchors.centerIn: parent
+                                text: parent.modelData === "" ? "Principal do KDE" : parent.modelData
+                                color: Theme.text
+                                font.pixelSize: 13
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: config.screenChoice = parent.modelData
+                            }
+                        }
+                    }
+                }
+
                 Text {
                     visible: !config.autostartAvailable
                     Layout.fillWidth: true
@@ -175,6 +232,30 @@ Window {
                 Toggle { label: "Hora e data"; on: config.homeClock; onFlipped: v => config.homeClock = v }
                 Toggle { label: "Bateria do celular"; on: config.homeBattery; onFlipped: v => config.homeBattery = v }
                 Toggle { label: "Tocando agora"; on: config.homeNowPlaying; onFlipped: v => config.homeNowPlaying = v }
+            }
+
+            // ---- Seção: testar --------------------------------------------
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: 24
+                Layout.rightMargin: 24
+                spacing: 10
+
+                Text { text: "Testar"; color: Theme.text; font.pixelSize: 18; font.weight: Font.DemiBold }
+                Text {
+                    Layout.fillWidth: true
+                    text: "Para ver a ilha funcionando sem esperar por uma notificação de verdade."
+                    color: Theme.textSecondary
+                    font.pixelSize: 12
+                    wrapMode: Text.Wrap
+                }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    ActionButton { label: "Abrir o início"; onClicked: settings.toggleHome() }
+                    ActionButton { label: "Notificação de teste"; onClicked: settings.testNotification() }
+                    ActionButton { label: "Timer de 10 s"; onClicked: settings.startTimer("10s", "teste") }
+                }
             }
 
             // ---- Seção: filtros de notificação ---------------------------

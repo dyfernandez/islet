@@ -2,7 +2,9 @@
 
 #include "config.h"
 
+#include <QGuiApplication>
 #include <QProcess>
+#include <QScreen>
 #include <QStandardPaths>
 #include <algorithm>
 
@@ -136,4 +138,32 @@ void Config::setAutostart(bool on)
     if (run.waitForFinished(5000) && run.exitCode() == 0)
         m_autostart = on;
     emit autostartChanged();   // também quando falhou: o interruptor volta ao valor real
+}
+
+void Config::setReduceMotionSetting(bool on)
+{
+    m_settings.setValue(QStringLiteral("Motion/Reduce"), on);
+    m_settings.sync();
+    m_reduceMotion = m_motionScale <= 0.0 || on;
+    emit changed();
+}
+
+void Config::setScreenChoice(const QString &name)
+{
+    if (name == screenChoice())
+        return;
+    m_settings.setValue(QStringLiteral("Display/Screen"), name);
+    m_settings.sync();
+    emit changed();
+    emit screenChoiceChanged();
+}
+
+QStringList Config::screenNames() const
+{
+    QStringList names;
+    for (QScreen *screen : QGuiApplication::screens()) {
+        if (!screen->name().isEmpty())
+            names << screen->name();
+    }
+    return names;
 }
