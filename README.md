@@ -65,6 +65,14 @@ chat messages from the island**.
 - A reply is sent for real, as you. Islet never sends anything by itself: only text you type
   and confirm.
 
+### Phone battery
+
+- The expanded island shows the phone's charge in the top corner (`📱 48%`, with `⚡` while
+  charging; it turns red at 15% or less, when not charging).
+- A **"Low battery"** notification shows up when it drops to **20%** and again at **10%**
+  (only when not charging). It re-arms after the phone is charged back above 30%.
+- Starting Islet with the battery already low does not raise an alert, it only records the level.
+
 ### Calls
 
 - When the phone rings, the island opens with **who is calling** (the contact name and the

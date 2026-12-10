@@ -130,6 +130,30 @@ Window {
                              phoneId: device + "/" + id }, silent)
         onRemoved: (device, id) => root.phoneRemoved(device + "/" + id)
         onCall: (device, event, number, name) => root.handleCall(event, number, name)
+        onBattery: (device, charge, charging) => root.batteryChanged(charge, charging)
+    }
+
+    // ---- Bateria do celular -------------------------------------------------
+    property int phoneCharge: -1             // -1 = ainda não sei
+    property bool phoneCharging: false
+    property int lowBatteryStep: 0           // 0 nada avisado, 1 avisou 20%, 2 avisou 10%
+
+    function batteryChanged(charge, charging) {
+        const known = phoneCharge >= 0
+        phoneCharge = charge
+        phoneCharging = charging
+        if (charging || charge > 30) {       // recarregou: rearma os avisos
+            lowBatteryStep = 0
+            return
+        }
+        const step = charge <= 10 ? 2 : charge <= 20 ? 1 : 0
+        if (step > lowBatteryStep) {
+            lowBatteryStep = step
+            // Só avisa quando a queda acontece com a ilha rodando; ao ligar, só anota o nível.
+            if (known)
+                pushNotif({ app: "Celular", icon: "", title: "Bateria baixa",
+                            body: "O celular está com " + charge + "%", kind: "battery" }, false)
+        }
     }
 
     // ---- Chamadas da linha do celular ---------------------------------------
@@ -594,7 +618,8 @@ Window {
                 Text {
                     anchors.centerIn: parent
                     // Chamadas: telefone verde (o emoji 📞 sai cinza e some no fundo preto).
-                    text: root.currentNotif && root.currentNotif.kind ? "✆" : "🔔"
+                    text: root.currentNotif && root.currentNotif.kind === "battery" ? "🔋"
+                          : root.currentNotif && root.currentNotif.kind ? "✆" : "🔔"
                     color: "#4ade80"
                     font.pixelSize: root.currentNotif && root.currentNotif.kind ? 30 : 24
                     visible: notifIcon.status !== Image.Ready
@@ -660,6 +685,18 @@ Window {
                 anchors.fill: parent
                 visible: mpris.hasPlayer
 
+                // Bateria do celular (só se o KDE Connect informou).
+                Text {
+                    id: batteryChip
+                    visible: root.phoneCharge >= 0
+                    anchors.right: parent.right
+                    anchors.rightMargin: 20
+                    y: 21
+                    text: "📱 " + root.phoneCharge + "%" + (root.phoneCharging ? " ⚡" : "")
+                    color: root.phoneCharge <= 15 && !root.phoneCharging ? "#ff6b6b" : Qt.alpha("white", 0.65)
+                    font.pixelSize: 11
+                }
+
             ArtImage {
                 id: bigArt
                 width: 96
@@ -678,7 +715,7 @@ Window {
                 anchors.left: bigArt.right
                 anchors.leftMargin: 16
                 anchors.right: parent.right
-                anchors.rightMargin: 20
+                anchors.rightMargin: batteryChip.visible ? 92 : 20   // o selo da bateria fica à direita do título
                 anchors.top: parent.top
                 anchors.topMargin: 16
                 spacing: 2
@@ -916,7 +953,7 @@ Window {
 
                             Text {
                                 anchors.centerIn: parent
-                                text: row.modelData.kind ? "✆" : "🔔"
+                                text: row.modelData.kind === "battery" ? "🔋" : row.modelData.kind ? "✆" : "🔔"
                                 color: "#4ade80"
                                 font.pixelSize: row.modelData.kind ? 14 : 11
                                 visible: rowIcon.status !== Image.Ready

@@ -94,11 +94,18 @@ KdeConnectDeviceWatcher::KdeConnectDeviceWatcher(KdeConnectBridge *bridge, const
     bus.connect(kService, QStringLiteral("/modules/kdeconnect/devices/%1/telephony").arg(device),
                 QStringLiteral("org.kde.kdeconnect.device.telephony"), QStringLiteral("callReceived"), this,
                 SLOT(callReceived(QString, QString, QString)));
+    bus.connect(kService, QStringLiteral("/modules/kdeconnect/devices/%1/battery").arg(device),
+                QStringLiteral("org.kde.kdeconnect.device.battery"), QStringLiteral("refreshed"), this,
+                SLOT(batteryRefreshed(bool, int)));
 }
 
 void KdeConnectDeviceWatcher::notificationPosted(const QString &id) { m_bridge->load(m_device, id); }
 void KdeConnectDeviceWatcher::notificationUpdated(const QString &id) { m_bridge->load(m_device, id); }
 void KdeConnectDeviceWatcher::notificationRemoved(const QString &id) { emit m_bridge->removed(m_device, id); }
+void KdeConnectDeviceWatcher::batteryRefreshed(bool charging, int charge)
+{
+    emit m_bridge->battery(m_device, charge, charging);
+}
 void KdeConnectDeviceWatcher::callReceived(const QString &event, const QString &number, const QString &name)
 {
     emit m_bridge->call(m_device, event, number, name);
@@ -138,6 +145,24 @@ void KdeConnectBridge::watch(const QString &device)
         return;
     m_watched.insert(device);
     new KdeConnectDeviceWatcher(this, device);
+
+    // Bateria atual (o sinal só vem quando ela muda).
+    QDBusMessage batteryCall = QDBusMessage::createMethodCall(
+        kService, QStringLiteral("/modules/kdeconnect/devices/%1/battery").arg(device),
+        QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("GetAll"));
+    batteryCall << QStringLiteral("org.kde.kdeconnect.device.battery");
+    auto *batteryWatcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(batteryCall), this);
+    connect(batteryWatcher, &QDBusPendingCallWatcher::finished, this,
+            [this, device](QDBusPendingCallWatcher *w) {
+                w->deleteLater();
+                const QDBusPendingReply<QVariantMap> reply = *w;
+                if (reply.isError())
+                    return;   // aparelho desconectado: o sinal avisa quando voltar
+                const QVariantMap p = reply.value();
+                if (p.value(QStringLiteral("hasBattery"), true).toBool())
+                    emit battery(device, p.value(QStringLiteral("charge")).toInt(),
+                                 p.value(QStringLiteral("isCharging")).toBool());
+            });
 
     // Notificações que já estavam na tela do celular quando o Islet subiu.
     QDBusMessage call = QDBusMessage::createMethodCall(kService, pluginPath(device), kPluginIface,
