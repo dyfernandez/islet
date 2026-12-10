@@ -8,6 +8,7 @@
 #include <QJsonObject>
 #include <QProcess>
 #include <QScreen>
+#include <QTimer>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
@@ -92,28 +93,27 @@ int main(int argc, char *argv[])
     parser.addOption(screenOption);
     parser.process(app);
 
-    QScreen *targetScreen = nullptr;
-    if (!parser.isSet(screenOption)) {
-        const QString primary = kdePrimaryOutputName();
+    // Escolhe o monitor: o forçado por --screen ou o principal do KDE. Roda no
+    // começo e de novo sempre que as telas mudam (ver mais abaixo).
+    const bool forced = parser.isSet(screenOption);
+    const QString forcedName = parser.value(screenOption);
+    auto pickScreen = [&]() -> QScreen * {
+        const QString wanted = forced ? forcedName : kdePrimaryOutputName();
         for (QScreen *screen : app.screens()) {
-            if (screen->name() == primary)
-                targetScreen = screen;
+            if (!screen->name().isEmpty() && screen->name() == wanted)
+                return screen;
         }
-        // Se não achou, segue sem escolher: o Qt usa o monitor dele.
-    } else {
-        const QString wanted = parser.value(screenOption);
-        for (QScreen *screen : app.screens()) {
-            if (screen->name() == wanted)
-                targetScreen = screen;
-        }
-        if (!targetScreen) {
-            QStringList names;
-            for (QScreen *screen : app.screens())
-                names << screen->name();
-            qCritical("islet: monitor '%s' não encontrado. Disponíveis: %s", qPrintable(wanted),
-                      qPrintable(names.join(QStringLiteral(", "))));
-            return 1;
-        }
+        return nullptr;   // sem escolha: o Qt usa o monitor dele
+    };
+
+    QScreen *targetScreen = pickScreen();
+    if (forced && !targetScreen) {
+        QStringList names;
+        for (QScreen *screen : app.screens())
+            names << screen->name();
+        qCritical("islet: monitor '%s' não encontrado. Disponíveis: %s", qPrintable(forcedName),
+                  qPrintable(names.join(QStringLiteral(", "))));
+        return 1;
     }
 
     // Só uma ilha por sessão: uma segunda cópia (por exemplo, rodada à mão com o
@@ -156,6 +156,28 @@ int main(int argc, char *argv[])
     layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
 
     window->show();
+
+    // Ao bloquear a tela (ou o monitor apagar/reconectar) o Plasma pode ficar sem
+    // nenhuma saída por um instante; o Qt cria uma tela fantasma e a janela da ilha
+    // fica presa nela, invisível. Quando as telas mudam, espera assentar (vários
+    // sinais seguidos) e recria a janela no monitor certo. O layer-shell só aceita
+    // trocar de monitor antes de a janela ser mostrada, por isso o hide/show.
+    auto *rescreen = new QTimer(&app);
+    rescreen->setSingleShot(true);
+    rescreen->setInterval(700);
+    QObject::connect(rescreen, &QTimer::timeout, &app, [&]() {
+        QScreen *screen = pickScreen();
+        if (!screen)
+            return;
+        qInfo("islet: telas mudaram; movendo a ilha para %s", qPrintable(screen->name()));
+        window->hide();
+        window->setScreen(screen);
+        layer->setScreen(screen);
+        window->show();
+    });
+    QObject::connect(&app, &QGuiApplication::screenAdded, rescreen, qOverload<>(&QTimer::start));
+    QObject::connect(&app, &QGuiApplication::screenRemoved, rescreen, qOverload<>(&QTimer::start));
+
     return app.exec();
 }
 
