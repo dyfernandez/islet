@@ -21,6 +21,11 @@ class Config : public QObject
     Q_PROPERTY(QStringList ignoredApps READ ignoredApps WRITE setIgnoredApps NOTIFY changed)
     Q_PROPERTY(QStringList ignoredTitles READ ignoredTitles WRITE setIgnoredTitles NOTIFY changed)
     Q_PROPERTY(QString filePath READ filePath CONSTANT)
+    // Como abrir o início: "edge" (borda ativa), "rest" (pílula de repouso) ou "command" (islet --toggle).
+    Q_PROPERTY(QString homeTrigger READ homeTrigger WRITE setHomeTrigger NOTIFY changed)
+    Q_PROPERTY(bool homeClock READ homeClock WRITE setHomeClock NOTIFY changed)
+    Q_PROPERTY(bool homeBattery READ homeBattery WRITE setHomeBattery NOTIFY changed)
+    Q_PROPERTY(bool homeNowPlaying READ homeNowPlaying WRITE setHomeNowPlaying NOTIFY changed)
     // Velocidade das animações do Plasma (Configurações do Sistema > Animações; 0 = sem animação).
     Q_PROPERTY(qreal motionScale READ motionScale CONSTANT)
     // Movimento reduzido: o Plasma sem animações, ou [Motion] Reduce=true no islet.conf.
@@ -34,6 +39,14 @@ public:
     QStringList ignoredTitles();
     void setIgnoredTitles(const QStringList &titles);
     QString filePath() const;
+    QString homeTrigger();
+    void setHomeTrigger(const QString &trigger);
+    bool homeClock() { return readBool(QStringLiteral("Home/Clock"), true); }
+    void setHomeClock(bool on) { writeBool(QStringLiteral("Home/Clock"), on); }
+    bool homeBattery() { return readBool(QStringLiteral("Home/Battery"), true); }
+    void setHomeBattery(bool on) { writeBool(QStringLiteral("Home/Battery"), on); }
+    bool homeNowPlaying() { return readBool(QStringLiteral("Home/NowPlaying"), true); }
+    void setHomeNowPlaying(bool on) { writeBool(QStringLiteral("Home/NowPlaying"), on); }
     qreal motionScale() const { return m_motionScale; }
     bool reduceMotion() const { return m_reduceMotion; }
 
@@ -47,6 +60,8 @@ signals:
 private:
     QStringList readList(const QString &key);
     void writeList(const QString &key, const QStringList &items);
+    bool readBool(const QString &key, bool fallback);
+    void writeBool(const QString &key, bool value);
 
     QSettings m_settings;
     qreal m_motionScale = 1.0;

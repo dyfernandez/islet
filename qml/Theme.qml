@@ -11,6 +11,7 @@ QtObject {
     // Superfície: cinza de sistema a 93 %: deixa passar um pouco da cor de trás, mas não o texto das janelas (a 86 % o texto aparecia através).
     readonly property color surface: Qt.rgba(28 / 255, 28 / 255, 30 / 255, 0.93)
     readonly property color hairline: "#22ffffff"
+    readonly property color windowBackground: "#1C1C1E"   // janelas normais (painel): opaco
     readonly property color fill: "#29EBEBF5"        // botões e linhas internas
     readonly property color track: "#2EEBEBF5"       // trilhos de barra
 

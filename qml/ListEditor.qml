@@ -29,14 +29,14 @@ ColumnLayout {
 
     Text {
         text: editor.title
-        color: "white"
+        color: Theme.text
         font.pixelSize: 14
         font.bold: true
     }
     Text {
         Layout.fillWidth: true
         text: editor.hint
-        color: Qt.alpha("white", 0.6)
+        color: Theme.textSecondary
         font.pixelSize: 12
         wrapMode: Text.Wrap
     }
@@ -49,7 +49,7 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: 34
             radius: 8
-            color: "#1f1f24"
+            color: Theme.fill
 
             Text {
                 anchors.left: parent.left
@@ -85,7 +85,7 @@ ColumnLayout {
     Text {
         visible: editor.items.length === 0
         text: "Nenhum item."
-        color: Qt.alpha("white", 0.4)
+        color: Theme.textSecondary
         font.pixelSize: 12
     }
 
@@ -97,13 +97,13 @@ ColumnLayout {
             Layout.fillWidth: true
             placeholderText: editor.placeholder
             color: "white"
-            placeholderTextColor: Qt.alpha("white", 0.35)
+            placeholderTextColor: Theme.textSecondary
             font.pixelSize: 13
             selectByMouse: true
             background: Rectangle {
                 radius: 8
-                color: "#1f1f24"
-                border.color: field.activeFocus ? "#5a5a66" : "#2a2a2e"
+                color: Theme.fill
+                border.color: field.activeFocus ? Theme.blue : Theme.hairline
             }
             onAccepted: editor.add()
         }
@@ -119,7 +119,7 @@ ColumnLayout {
             }
             background: Rectangle {
                 radius: 8
-                color: parent.down ? "#3a3a44" : parent.hovered ? "#2f2f38" : "#26262d"
+                color: parent.down ? "#40EBEBF5" : parent.hovered ? "#33EBEBF5" : Theme.fill
             }
         }
     }

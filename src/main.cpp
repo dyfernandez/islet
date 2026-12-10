@@ -82,6 +82,9 @@ public:
         : m_engine(engine), m_config(config) {}
     ~SettingsLauncher() override { delete m_window; }
 
+    // `islet --toggle`: abre ou fecha o início.
+    Q_INVOKABLE void toggleHome() { emit homeToggleRequested(); }
+
     Q_INVOKABLE void open()
     {
         if (!m_window) {
@@ -98,6 +101,9 @@ public:
         m_window->raise();
         m_window->requestActivate();
     }
+
+signals:
+    void homeToggleRequested();
 
 private:
     QQmlEngine *m_engine;
@@ -135,6 +141,9 @@ int main(int argc, char *argv[])
     QCommandLineOption settingsOption(QStringLiteral("settings"),
                                       QStringLiteral("Abre o painel de configurações (e inicia a ilha, se ela não estiver rodando)."));
     parser.addOption(settingsOption);
+    QCommandLineOption toggleOption(QStringLiteral("toggle"),
+                                    QStringLiteral("Abre ou fecha o início da ilha (para ligar a um atalho do KDE)."));
+    parser.addOption(toggleOption);
     parser.process(app);
 
     // Escolhe o monitor: o forçado por --screen ou o principal do KDE. Roda no
@@ -150,12 +159,12 @@ int main(int argc, char *argv[])
         return nullptr;   // sem escolha: o Qt usa o monitor dele
     };
 
-    // `islet --settings` com a ilha já rodando: só pede a ela que abra o painel.
-    if (parser.isSet(settingsOption)) {
+    // `islet --settings` / `islet --toggle` com a ilha já rodando: só pedem a ela.
+    if (parser.isSet(settingsOption) || parser.isSet(toggleOption)) {
         QDBusInterface running(QStringLiteral("org.islet.Islet"), QStringLiteral("/Islet"),
                                QStringLiteral("org.islet.Islet"), QDBusConnection::sessionBus());
         if (running.isValid()) {
-            running.call(QStringLiteral("open"));
+            running.call(parser.isSet(settingsOption) ? QStringLiteral("open") : QStringLiteral("toggleHome"));
             return 0;
         }
     }
@@ -212,7 +221,7 @@ int main(int argc, char *argv[])
     }
     layer->setLayer(LayerShellQt::Window::LayerTop);                 // acima das janelas, abaixo da tela cheia
     layer->setAnchors(LayerShellQt::Window::Anchors(LayerShellQt::Window::AnchorTop));
-    layer->setMargins(QMargins(0, 6, 0, 0));                         // 6 px de folga no topo
+    layer->setMargins(QMargins(0, 0, 0, 0));                         // colada no topo: a pílula tem 6 px de folga por dentro, e a borda ativa precisa do pixel 0
     layer->setExclusiveZone(-1);                                     // não empurra outras janelas
     layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
 

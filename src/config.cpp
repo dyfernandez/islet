@@ -66,6 +66,33 @@ void Config::setIgnoredApps(const QStringList &apps) { writeList(kApps, apps); }
 QStringList Config::ignoredTitles() { return readList(kTitles); }
 void Config::setIgnoredTitles(const QStringList &titles) { writeList(kTitles, titles); }
 
+QString Config::homeTrigger()
+{
+    const QString value = m_settings.value(QStringLiteral("Home/Trigger"), QStringLiteral("edge")).toString();
+    return value == QLatin1String("rest") || value == QLatin1String("command") ? value : QStringLiteral("edge");
+}
+
+void Config::setHomeTrigger(const QString &trigger)
+{
+    if (trigger != QLatin1String("edge") && trigger != QLatin1String("rest") && trigger != QLatin1String("command"))
+        return;
+    m_settings.setValue(QStringLiteral("Home/Trigger"), trigger);
+    m_settings.sync();
+    emit changed();
+}
+
+bool Config::readBool(const QString &key, bool fallback)
+{
+    return m_settings.value(key, fallback).toBool();
+}
+
+void Config::writeBool(const QString &key, bool value)
+{
+    m_settings.setValue(key, value);
+    m_settings.sync();
+    emit changed();
+}
+
 void Config::reload()
 {
     m_settings.sync();

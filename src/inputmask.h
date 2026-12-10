@@ -21,6 +21,8 @@ class InputMask : public QObject
     QML_ELEMENT
     Q_PROPERTY(QQuickWindow *window READ window WRITE setWindow NOTIFY windowChanged)
     Q_PROPERTY(QRectF rect READ rect WRITE setRect NOTIFY rectChanged)
+    // Segunda região que também aceita o mouse (a faixa da borda ativa, no topo).
+    Q_PROPERTY(QRectF extraRect READ extraRect WRITE setExtraRect NOTIFY extraRectChanged)
 
 public:
     using QObject::QObject;
@@ -45,9 +47,20 @@ public:
         apply();
     }
 
+    QRectF extraRect() const { return m_extra; }
+    void setExtraRect(const QRectF &rect)
+    {
+        if (m_extra == rect)
+            return;
+        m_extra = rect;
+        emit extraRectChanged();
+        apply();
+    }
+
 signals:
     void windowChanged();
     void rectChanged();
+    void extraRectChanged();
 
 private:
     void apply()
@@ -59,9 +72,14 @@ private:
         // que queremos quando a pílula está escondida. Usamos 1x1 px no canto.
         if (r.isEmpty())
             r = QRect(0, 0, 1, 1);
-        m_window->setMask(QRegion(r));
+        QRegion region(r);
+        const QRect extra = m_extra.toAlignedRect();
+        if (!extra.isEmpty())
+            region += extra;
+        m_window->setMask(region);
     }
 
     QQuickWindow *m_window = nullptr;
     QRectF m_rect;
+    QRectF m_extra;
 };

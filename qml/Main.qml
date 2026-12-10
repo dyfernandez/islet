@@ -12,7 +12,7 @@ Window {
 
     // Espaço máximo que a pílula pode ocupar.
     width: 480
-    height: 520
+    height: 526
     color: "transparent"
     flags: Qt.FramelessWindowHint
     // O main.cpp configura o layer-shell e só então mostra a janela.
@@ -23,6 +23,78 @@ Window {
         window: root
         // Escondida (ou sumindo), a pílula não pega mais cliques.
         rect: pill.present ? Qt.rect(pill.x, pill.y, pill.width, pill.height) : Qt.rect(0, 0, 0, 0)
+        // A faixa da borda ativa, colada no topo da tela, também recebe o mouse.
+        extraRect: edgeZone.visible ? Qt.rect(edgeZone.x, edgeZone.y, edgeZone.width, edgeZone.height) : Qt.rect(0, 0, 0, 0)
+    }
+
+    // ---- Início ----------------------------------------------------------
+    // Um painel que abre sem música nem aviso: hora, bateria do celular, engrenagem e,
+    // com música, uma linha "tocando agora". Abre pela borda ativa (mouse no topo),
+    // pela pílula de repouso ou por `islet --toggle`; ver Config (Home/Trigger).
+    property bool homeOpen: false
+    readonly property bool homeShowsNow: config.homeNowPlaying && mpris.hasPlayer
+    property string clockTime: ""
+    property string clockDate: ""
+
+    function tickClock() {
+        const d = new Date()
+        clockTime = Qt.formatTime(d, "hh:mm")
+        clockDate = Qt.locale("pt_BR").toString(d, "ddd, d MMM")
+    }
+    function openHome() {
+        if (notifying) return
+        expanded = false
+        homeOpen = true
+        // Aberto por comando com o mouse longe: fecha sozinho em 5 s. Com o mouse em cima,
+        // o temporizador se renova até ele sair.
+        homeCloseTimer.interval = 5000
+        homeCloseTimer.restart()
+    }
+    function closeHome() { homeOpen = false; homeCloseTimer.stop() }
+    function toggleHome() { if (homeOpen) closeHome(); else openHome() }
+    onNotifyingChanged: if (notifying) closeHome()
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: root.homeOpen
+        triggeredOnStart: true
+        onTriggered: root.tickClock()
+    }
+    Timer {
+        id: homeCloseTimer
+        onTriggered: if (hover.hovered || edgeHover.hovered) restart(); else root.closeHome()
+    }
+    Timer {
+        id: edgeTimer
+        interval: 250   // mouse parado na borda; só passar por ali não abre
+        onTriggered: root.openHome()
+    }
+    Connections {
+        target: settings
+        function onHomeToggleRequested() { root.toggleHome() }
+    }
+
+    // A borda ativa: uma faixa invisível de 200 x 4 px no topo central da tela.
+    Item {
+        id: edgeZone
+        visible: config.homeTrigger === "edge" || config.homeTrigger === "rest"
+        x: (root.width - width) / 2
+        y: 0
+        width: 200
+        height: 4
+        HoverHandler {
+            id: edgeHover
+            onHoveredChanged: {
+                if (hovered) {
+                    edgeTimer.restart()
+                    homeCloseTimer.stop()
+                } else {
+                    edgeTimer.stop()
+                    if (root.homeOpen) { homeCloseTimer.interval = 1000; homeCloseTimer.restart() }
+                }
+            }
+        }
     }
 
     // Duração de uma animação, respeitando a velocidade do Plasma (0 = instantâneo) e o
@@ -75,7 +147,7 @@ Window {
                 root.lastTitle = title
                 // Espiar é o evento de menor prioridade: não abre por cima de um aviso,
                 // de uma chamada ou de uma resposta em andamento.
-                if (!root.notifying && root.replyTarget === null) {
+                if (!root.notifying && !root.homeOpen && root.replyTarget === null) {
                     root.expanded = true
                     collapseTimer.interval = 4000   // espiar: fica 4 s se ninguém mexer
                     collapseTimer.restart()
@@ -390,23 +462,29 @@ Window {
         id: pill
 
         x: (root.width - width) / 2
-        y: 0
+        y: 6   // folga no topo; o pixel 0 da janela é da borda ativa
         // Sem player, a ilha só aparece se houver notificação guardada: um sino com o
         // contador (e, aberta, só a lista).
         readonly property bool bellOnly: !mpris.hasPlayer && root.notifHistory.length > 0
         // Presente = tem algo a mostrar. Ausente, a pílula mantém o tamanho compacto e some
         // por fade e escala (não encolhe até zero).
-        readonly property bool present: root.notifying || mpris.hasPlayer || bellOnly
-        width: root.notifying ? 420
+        // Pílula de repouso (opção A): uma cápsula pequena, só quando não há mais nada a mostrar.
+        readonly property bool restOnly: config.homeTrigger === "rest" && !root.notifying && !root.homeOpen
+                                         && !mpris.hasPlayer && !bellOnly
+        readonly property bool present: root.notifying || root.homeOpen || mpris.hasPlayer || bellOnly || restOnly
+        width: root.notifying || root.homeOpen ? 420
+               : restOnly ? 96
                : !present ? 230
                : root.expanded ? 420 : bellOnly ? 78 : 230
         height: root.notifying ? 92 + root.replyExtra
+                : root.homeOpen ? (root.homeShowsNow ? 116 : 56)
+                : restOnly ? 22
                 : !present ? 38
                 : root.expanded
                   ? (bellOnly ? 20 + root.visibleHistoryRows * 34 - 4 + root.replyExtra
                               : 128 + (root.visibleHistoryRows > 0 ? 8 + root.visibleHistoryRows * 34 : 0) + root.replyExtra)
                   : 38
-        radius: root.notifying || root.expanded ? 30 : height / 2
+        radius: root.notifying || root.expanded || root.homeOpen ? 30 : height / 2
         color: Theme.surface
         border.width: 1
         border.color: Theme.hairline
@@ -442,6 +520,17 @@ Window {
         HoverHandler {
             id: hover
             onHoveredChanged: {
+                // Início aberto: o mouse em cima o mantém aberto; ao sair, fecha em 1 s.
+                if (root.homeOpen) {
+                    if (hovered) homeCloseTimer.stop()
+                    else { homeCloseTimer.interval = 1000; homeCloseTimer.restart() }
+                    return
+                }
+                // Pílula de repouso: o mouse em cima abre o início.
+                if (pill.restOnly) {
+                    if (hovered) edgeTimer.restart(); else edgeTimer.stop()
+                    return
+                }
                 if (hovered) {
                     collapseTimer.stop()
                     if (!root.expanded)
@@ -467,12 +556,15 @@ Window {
         MouseArea {
             anchors.fill: parent
             // Com o mouse em cima, o timer não corre; ao sair, o HoverHandler cuida.
-            onClicked: root.expanded = !root.expanded
+            onClicked: {
+                if (pill.restOnly) root.openHome()
+                else if (!root.homeOpen) root.expanded = !root.expanded
+            }
         }
 
         // ---- Só o sino (sem player, com notificações guardadas) ----------
         Rectangle {
-            visible: pill.bellOnly && !root.expanded && !root.notifying
+            visible: pill.bellOnly && !root.expanded && !root.notifying && !root.homeOpen
             anchors.centerIn: parent
             height: 22
             width: soloRow.implicitWidth + 16
@@ -493,10 +585,149 @@ Window {
             }
         }
 
+        // ---- Início ------------------------------------------------------
+        Item {
+            id: homePane
+            anchors.fill: parent
+            opacity: root.homeOpen && !root.notifying ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: root.dur(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+
+            // Linha de cima: hora e data à esquerda; bateria do celular e engrenagem à direita.
+            Item {
+                x: 22
+                y: 16
+                width: parent.width - 44
+                height: 24
+
+                Text {
+                    id: homeClock
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: config.homeClock ? root.clockTime : "Islet"
+                    color: Theme.text
+                    font.pixelSize: 22
+                    font.weight: Font.DemiBold
+                    font.features: { "tnum": 1 }
+                }
+                Text {
+                    visible: config.homeClock
+                    anchors.left: homeClock.right
+                    anchors.leftMargin: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.clockDate
+                    color: Theme.textSecondary
+                    font.pixelSize: 13
+                }
+
+                Row {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 10
+
+                    Row {
+                        visible: config.homeBattery && root.phoneCharge >= 0
+                        spacing: 4
+                        anchors.verticalCenter: parent.verticalCenter
+                        readonly property bool low: root.phoneCharge <= 15 && !root.phoneCharging
+                        readonly property color tone: low ? Theme.red : Theme.textSecondary
+                        Icon {
+                            name: root.phoneCharging ? "battery-charging" : parent.low ? "battery-warning" : "device-mobile"
+                            tint: parent.tone
+                            size: 16
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            text: root.phoneCharge + "%"
+                            color: parent.tone
+                            font.pixelSize: 13
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+                    Icon {
+                        name: "gear"
+                        size: 18
+                        tint: homeGearArea.containsMouse ? Theme.text : Theme.textSecondary
+                        anchors.verticalCenter: parent.verticalCenter
+                        MouseArea {
+                            id: homeGearArea
+                            anchors.fill: parent
+                            anchors.margins: -6
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: settings.open()
+                        }
+                    }
+                }
+            }
+
+            // "Tocando agora": clicar abre o player completo.
+            Rectangle {
+                visible: root.homeShowsNow
+                x: 16
+                y: 52
+                width: parent.width - 32
+                height: 48
+                radius: 16   // 30 (pílula) menos a margem de 14: concêntrico
+                color: Theme.fill
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: { root.closeHome(); root.expanded = true }
+                }
+                ArtImage {
+                    id: homeArt
+                    width: 34
+                    height: 34
+                    radius: 17
+                    disc: true
+                    rotation: root.discAngle
+                    anchors.left: parent.left
+                    anchors.leftMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    source: mpris.artUrl
+                }
+                Column {
+                    anchors.left: homeArt.right
+                    anchors.leftMargin: 10
+                    anchors.right: homePlay.left
+                    anchors.rightMargin: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    Text {
+                        width: parent.width
+                        text: mpris.title
+                        color: Theme.text
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+                    Text {
+                        width: parent.width
+                        text: mpris.artist
+                        color: Theme.textSecondary
+                        font.pixelSize: 12
+                        elide: Text.ElideRight
+                    }
+                }
+                Icon {
+                    id: homePlay
+                    name: mpris.playing ? "pause-fill" : "play-fill"
+                    size: 20
+                    anchors.right: parent.right
+                    anchors.rightMargin: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.margins: -8
+                        onClicked: mpris.playPause()
+                    }
+                }
+            }
+        }
+
         // ---- Visual compacto -------------------------------------------
         Item {
             anchors.fill: parent
-            opacity: root.expanded || root.notifying || !mpris.hasPlayer ? 0 : 1
+            opacity: root.expanded || root.notifying || root.homeOpen || !mpris.hasPlayer ? 0 : 1
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: root.dur(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 
@@ -737,7 +968,7 @@ Window {
         // ---- Visual expandido ------------------------------------------
         Item {
             anchors.fill: parent
-            opacity: root.expanded && !root.notifying ? 1 : 0
+            opacity: root.expanded && !root.notifying && !root.homeOpen ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: root.dur(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 

@@ -103,6 +103,23 @@ the newest of those) is dropped. Dropped ones still go to the recent list.
   the phone). The Android Phone app's own notifications for calls are hidden, so a call is not
   shown twice. Only the phone line is covered: WhatsApp calls arrive as normal notifications.
 
+### Home
+
+A small panel that opens even with no music and no notifications: time and date, phone battery,
+the settings gear and, when something is playing, a "now playing" row (click it to open the full
+player). Choose how to open it in the settings panel:
+
+- **Active edge** (default): rest the mouse on the top center of the screen (a 200 x 4 px strip,
+  250 ms) and it opens; it closes 1 s after the mouse leaves.
+- **Resting pill**: the active edge, plus a small capsule that stays visible when there is nothing
+  else to show.
+- **Command only**: `islet --toggle`, which you can bind to a KDE shortcut (System Settings >
+  Shortcuts > Add Command). Opened this way with the mouse elsewhere, it closes by itself in 5 s.
+
+The strip takes the top 4 px of the screen away from windows underneath it. Which parts show
+(clock, battery, now playing) is also set in the panel; it is saved in `islet.conf` under `[Home]`
+(`Trigger=edge|rest|command`, `Clock`, `Battery`, `NowPlaying`).
+
 ### Ignoring apps and titles
 
 Some apps are noisy (for example the Home Assistant companion app on the phone posts
