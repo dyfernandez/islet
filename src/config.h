@@ -25,6 +25,7 @@ class Config : public QObject
     Q_PROPERTY(QString homeTrigger READ homeTrigger WRITE setHomeTrigger NOTIFY changed)
     Q_PROPERTY(bool homeClock READ homeClock WRITE setHomeClock NOTIFY changed)
     Q_PROPERTY(bool homeBattery READ homeBattery WRITE setHomeBattery NOTIFY changed)
+    Q_PROPERTY(bool homeTimers READ homeTimers WRITE setHomeTimers NOTIFY changed)
     Q_PROPERTY(bool homeNowPlaying READ homeNowPlaying WRITE setHomeNowPlaying NOTIFY changed)
     // Velocidade das animações do Plasma (Configurações do Sistema > Animações; 0 = sem animação).
     Q_PROPERTY(qreal motionScale READ motionScale CONSTANT)
@@ -45,6 +46,8 @@ public:
     void setHomeClock(bool on) { writeBool(QStringLiteral("Home/Clock"), on); }
     bool homeBattery() { return readBool(QStringLiteral("Home/Battery"), true); }
     void setHomeBattery(bool on) { writeBool(QStringLiteral("Home/Battery"), on); }
+    bool homeTimers() { return readBool(QStringLiteral("Home/Timers"), true); }
+    void setHomeTimers(bool on) { writeBool(QStringLiteral("Home/Timers"), on); }
     bool homeNowPlaying() { return readBool(QStringLiteral("Home/NowPlaying"), true); }
     void setHomeNowPlaying(bool on) { writeBool(QStringLiteral("Home/NowPlaying"), on); }
     qreal motionScale() const { return m_motionScale; }

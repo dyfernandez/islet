@@ -18,6 +18,7 @@
 #include <LayerShellQt/Window>
 
 #include "config.h"
+#include "countdown.h"
 #include "glyphs.h"
 #include "notifications.h"
 
@@ -78,9 +79,12 @@ class SettingsLauncher : public QObject
     // Exposto no D-Bus para o `islet --settings` pedir à ilha que já roda para abrir o painel.
     Q_CLASSINFO("D-Bus Interface", "org.islet.Islet")
 public:
-    SettingsLauncher(QQmlEngine *engine, Config *config)
-        : m_engine(engine), m_config(config) {}
+    SettingsLauncher(QQmlEngine *engine, Config *config, Countdown *countdown)
+        : m_engine(engine), m_config(config), m_countdown(countdown) {}
     ~SettingsLauncher() override { delete m_window; }
+
+    // `islet --timer 10m "massa"`: começa um timer. Devolve false se a duração não for entendida.
+    Q_INVOKABLE bool startTimer(const QString &spec, const QString &label) { return m_countdown->start(spec, label); }
 
     // `islet --toggle`: abre ou fecha o início.
     Q_INVOKABLE void toggleHome() { emit homeToggleRequested(); }
@@ -108,6 +112,7 @@ signals:
 private:
     QQmlEngine *m_engine;
     Config *m_config;
+    Countdown *m_countdown;
     QQuickWindow *m_window = nullptr;
 };
 
@@ -144,6 +149,10 @@ int main(int argc, char *argv[])
     QCommandLineOption toggleOption(QStringLiteral("toggle"),
                                     QStringLiteral("Abre ou fecha o início da ilha (para ligar a um atalho do KDE)."));
     parser.addOption(toggleOption);
+    QCommandLineOption timerOption(QStringLiteral("timer"),
+                                   QStringLiteral("Começa um timer (ex.: 10, 10m, 90s, 1h30). O nome opcional vai depois: islet --timer 10m massa."),
+                                   QStringLiteral("duração"));
+    parser.addOption(timerOption);
     parser.process(app);
 
     // Escolhe o monitor: o forçado por --screen ou o principal do KDE. Roda no
@@ -159,12 +168,22 @@ int main(int argc, char *argv[])
         return nullptr;   // sem escolha: o Qt usa o monitor dele
     };
 
-    // `islet --settings` / `islet --toggle` com a ilha já rodando: só pedem a ela.
-    if (parser.isSet(settingsOption) || parser.isSet(toggleOption)) {
+    const QString timerSpec = parser.value(timerOption);
+    const QString timerLabel = parser.positionalArguments().join(QLatin1Char(' '));
+    if (parser.isSet(timerOption) && Countdown::parseSeconds(timerSpec) < 0) {
+        qCritical("islet: duração '%s' não entendida. Exemplos: 10, 10m, 90s, 1h30, 25:00", qPrintable(timerSpec));
+        return 2;
+    }
+
+    // `islet --settings` / `--toggle` / `--timer` com a ilha já rodando: só pedem a ela.
+    if (parser.isSet(settingsOption) || parser.isSet(toggleOption) || parser.isSet(timerOption)) {
         QDBusInterface running(QStringLiteral("org.islet.Islet"), QStringLiteral("/Islet"),
                                QStringLiteral("org.islet.Islet"), QDBusConnection::sessionBus());
         if (running.isValid()) {
-            running.call(parser.isSet(settingsOption) ? QStringLiteral("open") : QStringLiteral("toggleHome"));
+            if (parser.isSet(timerOption))
+                running.call(QStringLiteral("startTimer"), timerSpec, timerLabel);
+            else
+                running.call(parser.isSet(settingsOption) ? QStringLiteral("open") : QStringLiteral("toggleHome"));
             return 0;
         }
     }
@@ -189,8 +208,10 @@ int main(int argc, char *argv[])
     QQmlApplicationEngine engine;
     LayerControl layerControl;
     Config config;
+    Countdown countdown;
+    engine.rootContext()->setContextProperty(QStringLiteral("countdown"), &countdown);
     engine.rootContext()->setContextProperty(QStringLiteral("config"), &config);
-    SettingsLauncher settings(&engine, &config);
+    SettingsLauncher settings(&engine, &config, &countdown);
     engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
     QDBusConnection::sessionBus().registerObject(QStringLiteral("/Islet"), &settings,
                                                  QDBusConnection::ExportAllInvokables);
@@ -228,6 +249,8 @@ int main(int argc, char *argv[])
     window->show();
     if (parser.isSet(settingsOption))
         settings.open();
+    if (parser.isSet(timerOption))
+        countdown.start(timerSpec, timerLabel);
 
     // Ao bloquear a tela (ou o monitor apagar/reconectar) o Plasma pode ficar sem
     // nenhuma saída por um instante; o Qt cria uma tela fantasma e a janela da ilha

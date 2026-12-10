@@ -120,6 +120,19 @@ The strip takes the top 4 px of the screen away from windows underneath it. Whic
 (clock, battery, now playing) is also set in the panel; it is saved in `islet.conf` under `[Home]`
 (`Trigger=edge|rest|command`, `Clock`, `Battery`, `NowPlaying`).
 
+### Timer
+
+One timer at a time, shown as an orange ring around the island that empties as time runs out
+(next to the music, the time takes the place of the bars). Start it from the Home (5, 10, 25 min
+or "+ outro", which accepts `7`, `90s`, `1h30`, `25:00`) or from the command line:
+
+    islet --timer 10m massa
+
+When it ends the ring stays full, the island shows "Acabou" with **+5 min** and **Parar**, and
+the sound `alarm-clock-elapsed` plays (also in Do Not Disturb: it is an alarm you asked for).
+It stays until dismissed. The end time is saved in `~/.local/share/islet/timer.json`, so
+restarting the island does not lose it (a timer that ended more than 10 min ago is dropped).
+
 ### Ignoring apps and titles
 
 Some apps are noisy (for example the Home Assistant companion app on the phone posts

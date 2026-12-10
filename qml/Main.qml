@@ -36,6 +36,32 @@ Window {
     property string clockTime: ""
     property string clockDate: ""
 
+    // ---- Timer ----------------------------------------------------------
+    readonly property bool timerAlert: countdown.finished && !notifying
+    property bool customTimerOpen: false
+    property bool timerCompact: false
+    function fmtRemaining(ms) {
+        const total = Math.ceil(ms / 1000)
+        const h = Math.floor(total / 3600)
+        const m = Math.floor((total % 3600) / 60)
+        const sec = total % 60
+        const two = n => (n < 10 ? "0" : "") + n
+        return h > 0 ? h + ":" + two(m) + ":" + two(sec) : m + ":" + two(sec)
+    }
+    function closeCustomTimer() {
+        customTimerOpen = false
+        layerControl.setKeyboardFocus(false)
+    }
+    function startTimer(seconds) {
+        countdown.startSeconds(seconds, "")
+        closeCustomTimer()
+        closeHome()
+    }
+    Connections {
+        target: countdown
+        function onFinishedNow() { root.closeHome(); root.closeCustomTimer(); root.expanded = false }
+    }
+
     function tickClock() {
         const d = new Date()
         clockTime = Qt.formatTime(d, "hh:mm")
@@ -50,7 +76,7 @@ Window {
         homeCloseTimer.interval = 5000
         homeCloseTimer.restart()
     }
-    function closeHome() { homeOpen = false; homeCloseTimer.stop() }
+    function closeHome() { homeOpen = false; homeCloseTimer.stop(); if (customTimerOpen) closeCustomTimer() }
     function toggleHome() { if (homeOpen) closeHome(); else openHome() }
     onNotifyingChanged: if (notifying) closeHome()
 
@@ -63,7 +89,7 @@ Window {
     }
     Timer {
         id: homeCloseTimer
-        onTriggered: if (hover.hovered || edgeHover.hovered) restart(); else root.closeHome()
+        onTriggered: if (hover.hovered || edgeHover.hovered || root.customTimerOpen) restart(); else root.closeHome()
     }
     Timer {
         id: edgeTimer
@@ -470,21 +496,26 @@ Window {
         // por fade e escala (não encolhe até zero).
         // Pílula de repouso (opção A): uma cápsula pequena, só quando não há mais nada a mostrar.
         readonly property bool restOnly: config.homeTrigger === "rest" && !root.notifying && !root.homeOpen
-                                         && !mpris.hasPlayer && !bellOnly
-        readonly property bool present: root.notifying || root.homeOpen || mpris.hasPlayer || bellOnly || restOnly
-        width: root.notifying || root.homeOpen ? 420
+                                         && !mpris.hasPlayer && !bellOnly && !countdown.active && !root.timerAlert
+        readonly property bool timerOnly: countdown.active && !mpris.hasPlayer && !root.notifying && !root.homeOpen
+        readonly property bool present: root.notifying || root.homeOpen || root.timerAlert || countdown.active
+                                        || mpris.hasPlayer || bellOnly || restOnly
+        width: root.notifying || root.homeOpen || root.timerAlert ? 420
+               : timerOnly && !root.expanded ? 132
+               : countdown.active && mpris.hasPlayer && !root.expanded ? 264
                : restOnly ? 96
                : !present ? 230
                : root.expanded ? 420 : bellOnly ? 78 : 230
         height: root.notifying ? 92 + root.replyExtra
-                : root.homeOpen ? (root.homeShowsNow ? 116 : 56)
+                : root.timerAlert ? 84
+                : root.homeOpen ? 56 + (root.homeShowsNow ? 60 : 0) + (config.homeTimers ? 40 : 0)
                 : restOnly ? 22
                 : !present ? 38
                 : root.expanded
                   ? (bellOnly ? 20 + root.visibleHistoryRows * 34 - 4 + root.replyExtra
                               : 128 + (root.visibleHistoryRows > 0 ? 8 + root.visibleHistoryRows * 34 : 0) + root.replyExtra)
                   : 38
-        radius: root.notifying || root.expanded || root.homeOpen ? 30 : height / 2
+        radius: root.notifying || root.expanded || root.homeOpen || root.timerAlert ? 30 : height / 2
         color: Theme.surface
         border.width: 1
         border.color: Theme.hairline
@@ -581,6 +612,242 @@ Window {
                     font.pixelSize: 13
                     font.bold: true
                     anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+        }
+
+        // ---- Anel do timer ------------------------------------------------
+        // Contorno laranja que se esgota; ao terminar, fica inteiro. Pausado, esmaece.
+        Ring {
+            anchors.fill: parent
+            z: 10
+            visible: countdown.active || root.timerAlert
+            progress: countdown.finished ? 1 : countdown.durationMs > 0 ? countdown.remainingMs / countdown.durationMs : 0
+            color: Theme.orange
+            opacity: countdown.paused ? 0.45 : 1
+            cornerRadius: pill.radius
+            lineWidth: 2.5
+        }
+
+        // ---- Timer sozinho (sem música): ícone e tempo --------------------
+        Item {
+            anchors.fill: parent
+            opacity: pill.timerOnly && !root.expanded ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: root.dur(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+            Row {
+                anchors.centerIn: parent
+                spacing: 7
+                Icon {
+                    name: "timer-fill"
+                    size: 16
+                    tint: countdown.paused ? Theme.textSecondary : Theme.orange
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Text {
+                    text: root.fmtRemaining(countdown.remainingMs)
+                    color: countdown.paused ? Theme.textSecondary : Theme.orange
+                    font.pixelSize: 15
+                    font.weight: Font.DemiBold
+                    font.features: { "tnum": 1 }
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+        }
+
+        // ---- Timer terminou ------------------------------------------------
+        Item {
+            anchors.fill: parent
+            opacity: root.timerAlert ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: root.dur(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+
+            Icon {
+                id: alertIcon
+                name: "timer-fill"
+                size: 28
+                tint: Theme.orange
+                x: 22
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Column {
+                anchors.left: alertIcon.right
+                anchors.leftMargin: 14
+                anchors.right: alertButtons.left
+                anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                Text {
+                    text: "Acabou"
+                    color: Theme.text
+                    font.pixelSize: 17
+                    font.weight: Font.DemiBold
+                }
+                Text {
+                    width: parent.width
+                    text: countdown.label !== "" ? countdown.label : root.fmtRemaining(countdown.durationMs).replace(/^0:/, "") + " ("+ Math.round(countdown.durationMs / 60000) + " min)"
+                    color: Theme.textSecondary
+                    font.pixelSize: 12
+                    elide: Text.ElideRight
+                }
+            }
+            Row {
+                id: alertButtons
+                anchors.right: parent.right
+                anchors.rightMargin: 18
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 8
+                Rectangle {
+                    width: snoozeLabel.implicitWidth + 24
+                    height: 34
+                    radius: 17
+                    color: snoozeArea.pressed ? "#40EBEBF5" : Theme.fill
+                    Text { id: snoozeLabel; anchors.centerIn: parent; text: "+5 min"; color: Theme.text; font.pixelSize: 13; font.weight: Font.DemiBold }
+                    MouseArea { id: snoozeArea; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: countdown.snooze(300) }
+                }
+                Rectangle {
+                    width: stopLabel.implicitWidth + 24
+                    height: 34
+                    radius: 17
+                    color: stopArea.pressed ? "#CCFF9F0A" : Theme.orange
+                    Text { id: stopLabel; anchors.centerIn: parent; text: "Parar"; color: "black"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                    MouseArea { id: stopArea; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: countdown.dismiss() }
+                }
+            }
+        }
+
+        // ---- Início: atalhos do timer ou o timer em andamento ------------
+        Item {
+            id: homeTimers
+            x: 16
+            y: 52 + (root.homeShowsNow ? 60 : 0)
+            width: parent.width - 32
+            height: 32
+            opacity: root.homeOpen && !root.notifying && config.homeTimers ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: root.dur(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+
+            // Sem timer: 5, 10, 25 e "+ outro".
+            Row {
+                visible: !countdown.active && !root.customTimerOpen
+                spacing: 8
+                anchors.verticalCenter: parent.verticalCenter
+                Repeater {
+                    model: [{t: "5 min", s: 300}, {t: "10 min", s: 600}, {t: "25 min", s: 1500}]
+                    Rectangle {
+                        required property var modelData
+                        width: chipText.implicitWidth + 26
+                        height: 32
+                        radius: 16
+                        color: chipArea.pressed ? "#40EBEBF5" : chipArea.containsMouse ? "#33EBEBF5" : Theme.fill
+                        Text { id: chipText; anchors.centerIn: parent; text: modelData.t; color: Theme.text; font.pixelSize: 13 }
+                        MouseArea { id: chipArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.startTimer(modelData.s) }
+                    }
+                }
+                Rectangle {
+                    width: otherText.implicitWidth + 26
+                    height: 32
+                    radius: 16
+                    color: otherArea.containsMouse ? "#33EBEBF5" : Theme.fill
+                    Text { id: otherText; anchors.centerIn: parent; text: "+ outro"; color: Theme.textSecondary; font.pixelSize: 13 }
+                    MouseArea {
+                        id: otherArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { root.customTimerOpen = true; layerControl.setKeyboardFocus(true); customField.forceActiveFocus() }
+                    }
+                }
+            }
+
+            // "+ outro": digita a duração (7, 7m, 90s, 1h30, 25:00).
+            Rectangle {
+                visible: root.customTimerOpen && !countdown.active
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                height: 32
+                radius: 16
+                color: Theme.fill
+                border.width: 1
+                border.color: customField.activeFocus ? Theme.blue : Theme.hairline
+                TextInput {
+                    id: customField
+                    anchors.left: parent.left
+                    anchors.right: startHint.left
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Theme.text
+                    font.pixelSize: 14
+                    clip: true
+                    onVisibleChanged: if (visible) { text = ""; forceActiveFocus() }
+                    onAccepted: { if (countdown.start(text, "")) { root.closeCustomTimer(); root.closeHome() } }
+                    Keys.onEscapePressed: root.closeCustomTimer()
+                    Text {
+                        visible: customField.text === ""
+                        text: "Ex.: 7, 90s, 1h30, 25:00"
+                        color: Theme.textSecondary
+                        font.pixelSize: 14
+                    }
+                }
+                Text {
+                    id: startHint
+                    anchors.right: parent.right
+                    anchors.rightMargin: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Enter"
+                    color: Theme.textSecondary
+                    font.pixelSize: 12
+                }
+            }
+
+            // Timer em andamento: tempo, pausar e cancelar.
+            Item {
+                visible: countdown.active
+                anchors.fill: parent
+                Icon {
+                    id: runIcon
+                    name: "timer-fill"
+                    size: 18
+                    tint: countdown.paused ? Theme.textSecondary : Theme.orange
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: 4
+                }
+                Text {
+                    anchors.left: runIcon.right
+                    anchors.leftMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.fmtRemaining(countdown.remainingMs)
+                    color: countdown.paused ? Theme.textSecondary : Theme.orange
+                    font.pixelSize: 20
+                    font.weight: Font.DemiBold
+                    font.features: { "tnum": 1 }
+                }
+                Text {
+                    anchors.right: runButtons.left
+                    anchors.rightMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "toca às " + countdown.endsAtText
+                    color: Theme.textSecondary
+                    font.pixelSize: 12
+                    visible: !countdown.paused
+                }
+                Row {
+                    id: runButtons
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 8
+                    Rectangle {
+                        width: 32; height: 32; radius: 16
+                        color: pauseArea.pressed ? "#40EBEBF5" : Theme.fill
+                        Icon { anchors.centerIn: parent; name: countdown.paused ? "play-fill" : "pause-fill"; size: 16 }
+                        MouseArea { id: pauseArea; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: countdown.paused ? countdown.resume() : countdown.pause() }
+                    }
+                    Rectangle {
+                        width: 32; height: 32; radius: 16
+                        color: cancelArea.pressed ? "#40EBEBF5" : Theme.fill
+                        Icon { anchors.centerIn: parent; name: "x-bold"; size: 14 }
+                        MouseArea { id: cancelArea; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: countdown.cancel() }
+                    }
                 }
             }
         }
@@ -727,7 +994,7 @@ Window {
         // ---- Visual compacto -------------------------------------------
         Item {
             anchors.fill: parent
-            opacity: root.expanded || root.notifying || root.homeOpen || !mpris.hasPlayer ? 0 : 1
+            opacity: root.expanded || root.notifying || root.homeOpen || root.timerAlert || !mpris.hasPlayer ? 0 : 1
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: root.dur(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 
@@ -747,7 +1014,7 @@ Window {
             // Sino vermelho com a quantidade de notificações recentes (some quando não há).
             Rectangle {
                 id: bellBadge
-                visible: root.notifHistory.length > 0
+                visible: root.notifHistory.length > 0 && !countdown.active
                 anchors.right: bars.left
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
@@ -778,7 +1045,7 @@ Window {
             MarqueeText {
                 anchors.left: smallArt.right
                 anchors.leftMargin: 10
-                anchors.right: bellBadge.visible ? bellBadge.left : bars.left
+                anchors.right: bellBadge.visible ? bellBadge.left : countdown.active ? compactTime.left : bars.left
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
                 text: mpris.title
@@ -787,9 +1054,24 @@ Window {
                 active: !root.expanded
             }
 
+            // Com timer rodando, o tempo (laranja) ocupa o lugar das barrinhas.
+            Text {
+                id: compactTime
+                visible: countdown.active
+                anchors.right: parent.right
+                anchors.rightMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.fmtRemaining(countdown.remainingMs)
+                color: countdown.paused ? Theme.textSecondary : Theme.orange
+                font.pixelSize: 14
+                font.weight: Font.DemiBold
+                font.features: { "tnum": 1 }
+            }
+
             // Barrinhas que dançam enquanto toca.
             Row {
                 id: bars
+                visible: !countdown.active
                 anchors.right: parent.right
                 anchors.rightMargin: 16
                 anchors.verticalCenter: parent.verticalCenter

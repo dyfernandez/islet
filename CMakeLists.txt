@@ -20,14 +20,15 @@ set_source_files_properties(qml/VolumeIcon.qml PROPERTIES QT_RESOURCE_ALIAS Volu
 set_source_files_properties(qml/MarqueeText.qml PROPERTIES QT_RESOURCE_ALIAS MarqueeText.qml)
 set_source_files_properties(qml/ListEditor.qml PROPERTIES QT_RESOURCE_ALIAS ListEditor.qml)
 set_source_files_properties(qml/Icon.qml PROPERTIES QT_RESOURCE_ALIAS Icon.qml)
+set_source_files_properties(qml/Ring.qml PROPERTIES QT_RESOURCE_ALIAS Ring.qml)
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_RESOURCE_ALIAS Theme.qml QT_QML_SINGLETON_TYPE TRUE)
 set_source_files_properties(qml/SettingsWindow.qml PROPERTIES QT_RESOURCE_ALIAS SettingsWindow.qml)
 
 qt_add_qml_module(islet
     URI Islet
     VERSION 1.0
-    QML_FILES qml/Main.qml qml/ArtImage.qml qml/VolumeIcon.qml qml/MarqueeText.qml qml/ListEditor.qml qml/SettingsWindow.qml qml/Icon.qml qml/Theme.qml
-    SOURCES src/mpris.cpp src/mpris.h src/inputmask.h src/notifications.cpp src/notifications.h src/kdeconnect.cpp src/kdeconnect.h src/config.cpp src/config.h src/glyphs.cpp src/glyphs.h
+    QML_FILES qml/Main.qml qml/ArtImage.qml qml/VolumeIcon.qml qml/MarqueeText.qml qml/ListEditor.qml qml/SettingsWindow.qml qml/Icon.qml qml/Theme.qml qml/Ring.qml
+    SOURCES src/mpris.cpp src/mpris.h src/inputmask.h src/notifications.cpp src/notifications.h src/kdeconnect.cpp src/kdeconnect.h src/config.cpp src/config.h src/glyphs.cpp src/glyphs.h src/countdown.cpp src/countdown.h
 )
 
 # Ícones Phosphor (MIT) embutidos no executável: ficam em :/icons/<nome>.svg.
@@ -50,6 +51,8 @@ qt_add_resources(islet icons
     assets/icons/play-fill.svg
     assets/icons/skip-back-fill.svg
     assets/icons/skip-forward-fill.svg
+    assets/icons/timer-fill.svg
+    assets/icons/timer.svg
     assets/icons/x-bold.svg
 )
 
