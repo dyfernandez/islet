@@ -68,8 +68,10 @@ chat messages from the island**.
 ### Calls
 
 - When the phone rings, the island opens with **who is calling** (the contact name and the
-  number, or "Unknown number" when it is hidden) and stays while it rings. A call goes in
-  front of any notification, which waits in the queue.
+  number, or "Unknown number" when it is hidden) and stays while it rings. It goes away when
+  you answer, reject or the call drops. KDE Connect sends no event for that, so Islet watches
+  for KDE Connect closing its own "incoming call" notification in Plasma (a 45 s limit is the
+  fallback). A call goes in front of any notification, which waits in the queue.
 - When it stops ringing without being answered, it becomes a **"Missed call"** entry in the
   recent list and the bell counter.
 - **You cannot answer or reject from the island.** KDE Connect only reports the call; it has

@@ -80,6 +80,8 @@ Window {
     readonly property int maxQueued: 5
 
     Notifications {
+        // O toque acabou (atendeu, recusou ou caiu): tira o cartão de chamada.
+        onCallStopped: root.endCall()
         onReceived: (app, icon, title, body, silent) =>
             root.pushNotif({ app: app, icon: icon, title: title, body: body }, silent)
     }

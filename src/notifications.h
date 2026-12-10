@@ -36,6 +36,9 @@ signals:
     // silent=true com o Não Perturbe ligado: guarda no histórico, mas não abre a ilha.
     void received(const QString &app, const QString &icon, const QString &title, const QString &body,
                   bool silent);
+    // O KDE Connect fechou o aviso de "chamada recebida": a chamada parou de tocar (foi
+    // atendida, recusada ou caiu). O celular não manda um aviso próprio disso.
+    void callStopped();
 
 private slots:
     void start();
@@ -43,6 +46,11 @@ private slots:
 
 private:
     void handleLine(const QByteArray &line);
+
+    // Acompanha o aviso de chamada que o KDE Connect cria no Plasma: o Notify devolve o id
+    // dele (no method_return); quando alguém chama CloseNotification com esse id, acabou.
+    QString m_pendingCallKey;   // "remetente|cookie" do Notify de chamada, esperando o id
+    qint64 m_callNotificationId = -1;
 
     QProcess m_process;
     QTimer m_restartTimer;

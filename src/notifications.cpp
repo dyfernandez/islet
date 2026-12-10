@@ -88,7 +88,13 @@ void NotificationMonitor::start()
                      QStringLiteral("--json=short"),
                      QStringLiteral("--match"),
                      QStringLiteral("type='method_call',interface='org.freedesktop.Notifications',"
-                                    "member='Notify'")});
+                                    "member='Notify'"),
+                     // para saber quando o aviso de chamada do KDE Connect é fechado:
+                     QStringLiteral("--match"),
+                     QStringLiteral("type='method_call',interface='org.freedesktop.Notifications',"
+                                    "member='CloseNotification'"),
+                     QStringLiteral("--match"),
+                     QStringLiteral("type='method_return'")});
 }
 
 void NotificationMonitor::onReadyRead()
@@ -108,8 +114,33 @@ void NotificationMonitor::onReadyRead()
 void NotificationMonitor::handleLine(const QByteArray &line)
 {
     const QJsonObject message = QJsonDocument::fromJson(line).object();
-    // Só nos interessam as chamadas Notify; o monitor também avisa de si mesmo.
-    if (message.value(QLatin1String("member")).toString() != QLatin1String("Notify"))
+    const QString type = message.value(QLatin1String("type")).toString();
+    const QString member = message.value(QLatin1String("member")).toString();
+
+    // A resposta do Notify de chamada traz o id do aviso.
+    if (type == QLatin1String("method_return")) {
+        if (m_pendingCallKey.isEmpty())
+            return;
+        const QString key = message.value(QLatin1String("destination")).toString() + QLatin1Char('|')
+            + QString::number(message.value(QLatin1String("reply_cookie")).toInteger(-1));
+        if (key == m_pendingCallKey) {
+            m_callNotificationId = message.value(QLatin1String("payload")).toObject()
+                                       .value(QLatin1String("data")).toArray().at(0).toInteger(-1);
+            m_pendingCallKey.clear();
+        }
+        return;
+    }
+    if (member == QLatin1String("CloseNotification")) {
+        const qint64 id = message.value(QLatin1String("payload")).toObject()
+                              .value(QLatin1String("data")).toArray().at(0).toInteger(-2);
+        if (m_callNotificationId >= 0 && id == m_callNotificationId) {
+            m_callNotificationId = -1;
+            emit callStopped();
+        }
+        return;
+    }
+    // Daqui para baixo só interessam as chamadas Notify; o monitor também avisa de si mesmo.
+    if (member != QLatin1String("Notify"))
         return;
 
     // Argumentos: app_name, replaces_id, app_icon, summary, body, actions, hints, timeout.
@@ -132,6 +163,12 @@ void NotificationMonitor::handleLine(const QByteArray &line)
     const bool fromKdeConnect = hints.value(QLatin1String("desktop-entry")).toObject()
                                     .value(QLatin1String("data")).toString()
         == QLatin1String("org.kde.kdeconnect.daemon");
+    // Guarda a chave do aviso de chamada pra achar o id dele na resposta.
+    if (fromKdeConnect && eventId == QLatin1String("callReceived")) {
+        m_pendingCallKey = message.value(QLatin1String("sender")).toString() + QLatin1Char('|')
+            + QString::number(message.value(QLatin1String("cookie")).toInteger(-1));
+        m_callNotificationId = -1;
+    }
     if (fromKdeConnect
         && (eventId == QLatin1String("notification") || eventId == QLatin1String("callReceived")
             || eventId == QLatin1String("missedCall") || eventId == QLatin1String("talking")))
