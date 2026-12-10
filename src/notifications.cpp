@@ -41,6 +41,14 @@ QString iconSource(const QString &icon)
 
 } // namespace
 
+bool islet::doNotDisturb()
+{
+    QDBusInterface iface(QStringLiteral("org.freedesktop.Notifications"),
+                         QStringLiteral("/org/freedesktop/Notifications"),
+                         QStringLiteral("org.freedesktop.Notifications"), QDBusConnection::sessionBus());
+    return iface.isValid() && iface.property("Inhibited").toBool();
+}
+
 NotificationMonitor::NotificationMonitor(QObject *parent)
     : QObject(parent)
 {
@@ -97,16 +105,6 @@ void NotificationMonitor::onReadyRead()
         m_buffer.clear();
 }
 
-// Pergunta ao Plasma se o Não Perturbe está ligado. Se não souber, considera desligado.
-bool NotificationMonitor::doNotDisturb() const
-{
-    QDBusInterface iface(QStringLiteral("org.freedesktop.Notifications"),
-                         QStringLiteral("/org/freedesktop/Notifications"),
-                         QStringLiteral("org.freedesktop.Notifications"),
-                         QDBusConnection::sessionBus());
-    return iface.isValid() && iface.property("Inhibited").toBool();
-}
-
 void NotificationMonitor::handleLine(const QByteArray &line)
 {
     const QJsonObject message = QJsonDocument::fromJson(line).object();
@@ -127,6 +125,14 @@ void NotificationMonitor::handleLine(const QByteArray &line)
 
     if (title.isEmpty() && body.isEmpty())
         return;
+    // As do celular repassadas pelo KDE Connect chegam por um caminho melhor (direto do
+    // daemon dele, com opção de responder): aqui seriam duplicadas.
+    if (hints.value(QLatin1String("x-kde-eventId")).toObject().value(QLatin1String("data")).toString()
+            == QLatin1String("notification")
+        && hints.value(QLatin1String("desktop-entry")).toObject().value(QLatin1String("data")).toString()
+            == QLatin1String("org.kde.kdeconnect.daemon"))
+        return;
+
     // Navegadores informam o site de origem; é mais útil que o nome do navegador.
     const QString origin = hints.value(QLatin1String("x-kde-origin-name")).toObject()
                                .value(QLatin1String("data")).toString();
@@ -148,7 +154,7 @@ void NotificationMonitor::handleLine(const QByteArray &line)
     if (icon.isEmpty())
         icon = hints.value(QLatin1String("desktop-entry")).toObject().value(QLatin1String("data")).toString();
 
-    emit received(app, iconSource(icon), title, body, doNotDisturb());
+    emit received(app, iconSource(icon), title, body, islet::doNotDisturb());
 }
 
 IconProvider::IconProvider()

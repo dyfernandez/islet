@@ -17,6 +17,11 @@
 #include <QTimer>
 #include <QtQml/qqmlregistration.h>
 
+namespace islet {
+// O Plasma está com o Não Perturbe ligado? Se não souber, considera desligado.
+bool doNotDisturb();
+}
+
 class NotificationMonitor : public QObject
 {
     Q_OBJECT
@@ -38,7 +43,6 @@ private slots:
 
 private:
     void handleLine(const QByteArray &line);
-    bool doNotDisturb() const;
 
     QProcess m_process;
     QTimer m_restartTimer;

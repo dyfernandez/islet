@@ -9,6 +9,7 @@
 #include <QProcess>
 #include <QScreen>
 #include <QQmlApplicationEngine>
+#include <QQmlContext>
 #include <QQuickWindow>
 
 #include <LayerShellQt/Window>
@@ -44,6 +45,25 @@ QString kdePrimaryOutputName()
     }
     return best;
 }
+
+// Deixa o QML pedir o teclado só quando precisa (campo de resposta). No resto do
+// tempo a ilha nunca recebe teclado, para não roubar o foco de quem você está usando.
+class LayerControl : public QObject
+{
+    Q_OBJECT
+public:
+    void setWindow(LayerShellQt::Window *layer) { m_layer = layer; }
+    Q_INVOKABLE void setKeyboardFocus(bool wanted)
+    {
+        if (!m_layer)
+            return;
+        m_layer->setKeyboardInteractivity(wanted ? LayerShellQt::Window::KeyboardInteractivityOnDemand
+                                                 : LayerShellQt::Window::KeyboardInteractivityNone);
+    }
+
+private:
+    LayerShellQt::Window *m_layer = nullptr;
+};
 
 } // namespace
 
@@ -104,6 +124,8 @@ int main(int argc, char *argv[])
     }
 
     QQmlApplicationEngine engine;
+    LayerControl layerControl;
+    engine.rootContext()->setContextProperty(QStringLiteral("layerControl"), &layerControl);
     engine.addImageProvider(QStringLiteral("icon"), new IconProvider);   // o engine passa a ser o dono
     engine.loadFromModule("Islet", "Main");
     if (engine.rootObjects().isEmpty())
@@ -121,6 +143,7 @@ int main(int argc, char *argv[])
     // configurado antes de mostrar a janela.
     auto *layer = LayerShellQt::Window::get(window);
     layer->setScope(QStringLiteral("islet"));
+    layerControl.setWindow(layer);
     if (targetScreen) {
         // O layer-shell tem a própria noção de monitor; a do QWindow não basta.
         window->setScreen(targetScreen);
@@ -135,3 +158,5 @@ int main(int argc, char *argv[])
     window->show();
     return app.exec();
 }
+
+#include "main.moc"

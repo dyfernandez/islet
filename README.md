@@ -6,9 +6,10 @@ A "dynamic island" for **KDE Plasma (Wayland)**: a floating pill at the top of t
 that gathers what is happening on your computer and your phone. It stays small when
 everything is calm and expands when something needs your attention.
 
-**Status: phase 2 (prototype).** It shows the current media player (a cover shaped like a
-spinning disc, scrolling title, artist, time, progress, controls and volume) and the
-desktop notifications. The phone is on the roadmap below.
+**Status: phase 3 (prototype).** It shows the current media player (a cover shaped like a
+spinning disc, scrolling title, artist, time, progress, controls and volume), the desktop
+notifications and the phone's notifications (through KDE Connect), and lets you **reply to
+chat messages from the island**.
 
 ## Behavior
 
@@ -40,11 +41,30 @@ desktop notifications. The phone is on the roadmap below.
 - Islet **only listens**: Plasma still owns the notification service (history, popups and
   Do Not Disturb are untouched), so you still get Plasma's own popup too.
 
+### Phone notifications and replying
+
+- Islet talks to the KDE Connect daemon directly, so phone notifications arrive with their
+  app icon and, for chat apps (WhatsApp, Telegram...), a way to reply.
+- A chat message shows a **↩** button. Clicking the message (or ↩) opens a text field at the
+  bottom of the island; **Enter** sends the reply through the phone, **Esc** (or clicking
+  another window) cancels. Only the **✕** dismisses a message you can reply to.
+- Only while the field is open does the island ask for keyboard focus; the rest of the time
+  it never takes the keyboard.
+- Several messages of one chat collapse into the last one (with the sender's name in groups).
+  The same message arriving from the phone and from a browser is shown once.
+- Notifications already on the phone when Islet starts only go to the recent list, they do
+  not open the island.
+- **WhatsApp: turn off "App lock"** (or its option that hides notification content). With it
+  on, Android hides the content and the reply button, and there is nothing to reply to.
+- You need KDE Connect paired with the phone and its **Notifications** permission on.
+- A reply is sent for real, as you. Islet never sends anything by itself: only text you type
+  and confirm.
+
 ## Roadmap
 
 - [x] **1. Media** (MPRIS): any player that follows the standard (Spotify, browsers, mpv, VLC...)
 - [x] **2. Desktop notifications** (listens to `org.freedesktop.Notifications`)
-- [ ] 3. Android phone through KDE Connect (notifications, battery, calls)
+- [x] **3. Android phone through KDE Connect**: notifications, with replies to chats (battery and calls: not yet)
 - [ ] 4. Priority between events (call > message > music), timer, volume, polish
 - [x] Automatic primary monitor, and autostart through a systemd service
 - [ ] Behavior with fullscreen video (not tested yet)

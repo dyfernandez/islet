@@ -12,9 +12,9 @@ Window {
 
     // Espaço máximo que a pílula pode ocupar.
     width: 480
-    height: 320
+    height: 380
     color: "transparent"
-    flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus
+    flags: Qt.FramelessWindowHint
     // O main.cpp configura o layer-shell e só então mostra a janela.
     visible: false
 
@@ -53,7 +53,7 @@ Window {
 
     // Quando verdadeiro, a barra de volume ocupa o lugar dos botões.
     property bool volumeMode: false
-    onExpandedChanged: if (!expanded) { volumeMode = false; historyOpen = false }
+    onExpandedChanged: if (!expanded) { volumeMode = false; historyOpen = false; if (!notifying && replyTarget !== null) closeReply() }
     property string lastTitle: ""
 
     Mpris {
@@ -111,12 +111,122 @@ Window {
         onTriggered: root.pruneHistory()
     }
 
+    // ---- Responder (mensagens do celular via KDE Connect) -------------------
+    property var replyTarget: null           // a notificação que está sendo respondida
+    property bool replySent: false           // mostra "Enviado" um instante
+    readonly property int replyExtra: replyTarget !== null ? 52 : 0
+
+    KdeConnect {
+        id: kdeconnect
+        onPosted: (device, id, app, icon, title, text, canReply, silent) =>
+            root.pushNotif({ app: app, icon: icon, title: title, body: text,
+                             reply: canReply ? { device: device, id: id } : null,
+                             phoneId: device + "/" + id }, silent)
+        onRemoved: (device, id) => root.phoneRemoved(device + "/" + id)
+    }
+
+    // O celular limpou a notificação (você leu lá, ou respondeu): some daqui também.
+    function phoneRemoved(phoneId) {
+        notifHistory = notifHistory.filter(h => h.phoneId !== phoneId)
+        notifQueue = notifQueue.filter(q => q.phoneId !== phoneId)
+        if (currentNotif && currentNotif.phoneId === phoneId && replyTarget === null)
+            dismissNotif()
+    }
+
+    // Clicar fora: o Plasma tira o foco da ilha e o campo de resposta fecha, devolvendo o
+    // teclado ao outro programa. (Só vale depois de a ilha ter ganhado o foco uma vez.)
+    property bool replyHadFocus: false
+    onActiveChanged: {
+        if (active) {
+            if (replyTarget !== null) replyHadFocus = true
+        } else if (replyTarget !== null && replyHadFocus) {
+            closeReply()
+        }
+    }
+
+    function openReply(n) {
+        replySent = false
+        replyHadFocus = active
+        replyTarget = n
+        notifTimer.stop()
+        collapseTimer.stop()
+        layerControl.setKeyboardFocus(true)
+        replyFocusTimer.restart()
+    }
+
+    function closeReply() {
+        replyTarget = null
+        replySent = false
+        layerControl.setKeyboardFocus(false)
+        replyIdleTimer.stop()
+        if (notifying) {                       // volta a contar o tempo do aviso
+            notifTimer.interval = 1500
+            notifTimer.restart()
+        } else if (expanded && !hover.hovered) {
+            collapseTimer.interval = 1000
+            collapseTimer.restart()
+        }
+    }
+
+    function sendReplyText(text) {
+        const t = text.trim()
+        if (t === "" || replyTarget === null || replyTarget.reply === null)
+            return
+        replyIdleTimer.stop()
+        kdeconnect.sendReply(replyTarget.reply.device, replyTarget.reply.id, t)
+        replySent = true
+        replySentTimer.restart()
+    }
+
+    Timer {                                  // dá tempo da ilha aparecer antes de pedir o foco
+        id: replyFocusTimer
+        interval: 120
+        onTriggered: { replyInput.forceActiveFocus(); replyIdleTimer.restart() }
+    }
+    Timer {                                  // esqueceu o campo aberto: solta o teclado
+        id: replyIdleTimer
+        interval: 60000
+        onTriggered: root.closeReply()
+    }
+    Timer {
+        id: replySentTimer
+        interval: 1100
+        onTriggered: root.closeReply()
+    }
+
+    // Mesma mensagem chegando por dois caminhos (celular e navegador) vira uma só.
+    function sameText(a, b) { return a.title === b.title && a.body === b.body }
+
     // silent (Não Perturbe): entra no histórico e no contador do sino, sem abrir a ilha.
     function pushNotif(n, silent) {
         n.time = Date.now()
+        if (n.reply === undefined) n.reply = null
+        if (n.phoneId === undefined) n.phoneId = ""
+        const fresh = h => n.time - h.time < 8000
+
+        if (n.phoneId !== "") {
+            // A mesma notificação do celular, atualizada (chegou mensagem nova nela).
+            const same = notifHistory.find(h => h.phoneId === n.phoneId)
+            if (same && sameText(same, n)) {
+                // nada novo: só garante que a resposta continua valendo
+                notifHistory = notifHistory.map(h => h.phoneId === n.phoneId ? Object.assign({}, h, { reply: n.reply }) : h)
+                return
+            }
+            // Já chegou antes por outro caminho (ex.: navegador)? Junta, sem abrir de novo.
+            const twin = notifHistory.find(h => h.phoneId === "" && sameText(h, n) && fresh(h))
+            if (twin) {
+                notifHistory = [n].concat(notifHistory.filter(h => h !== twin))
+                if (currentNotif && sameText(currentNotif, n)) currentNotif = n
+                return
+            }
+            notifHistory = notifHistory.filter(h => h.phoneId !== n.phoneId)
+        } else if (notifHistory.some(h => sameText(h, n) && fresh(h))) {
+            return   // duplicata de algo que acabou de chegar
+        }
+
         notifHistory = [n].concat(notifHistory).slice(0, maxHistory)
         pruneHistory()
-        if (silent)
+        if (silent || replyTarget !== null)
             return
         if (!notifying) {
             showNotif(n)
@@ -143,7 +253,7 @@ Window {
     Timer {
         id: notifTimer
         // Com o mouse em cima, continua lendo: só passa quando o mouse sai.
-        onTriggered: if (hover.hovered) restart(); else root.dismissNotif()
+        onTriggered: if (hover.hovered || root.replyTarget !== null) restart(); else root.dismissNotif()
     }
 
     Timer {
@@ -160,7 +270,7 @@ Window {
     Timer {
         id: collapseTimer
         interval: 1000
-        onTriggered: if (!hover.hovered) root.expanded = false
+        onTriggered: if (!hover.hovered && root.replyTarget === null) root.expanded = false
     }
 
     // 83 -> "1:23"
@@ -176,8 +286,8 @@ Window {
         x: (root.width - width) / 2
         y: 0
         width: root.notifying ? 420 : !mpris.hasPlayer ? 0 : root.expanded ? 420 : 230
-        height: root.notifying ? 92 : !mpris.hasPlayer ? 0
-                : root.expanded ? 128 + (root.visibleHistoryRows > 0 ? 8 + root.visibleHistoryRows * 34 : 0) : 38
+        height: root.notifying ? 92 + root.replyExtra : !mpris.hasPlayer ? 0
+                : root.expanded ? 128 + (root.visibleHistoryRows > 0 ? 8 + root.visibleHistoryRows * 34 : 0) + root.replyExtra : 38
         radius: root.notifying || root.expanded ? 30 : height / 2
         color: "black"
         border.width: 1
@@ -320,15 +430,80 @@ Window {
 
         // ---- Visual de notificação --------------------------------------
         Item {
-            anchors.fill: parent
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 92
             opacity: root.notifying ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 220 } }
 
-            // Clique em qualquer lugar dispensa a notificação.
+            // Mensagem que aceita resposta: clicar abre o campo; só o ✕ dispensa.
+            // As outras notificações continuam sumindo com um clique.
             MouseArea {
                 anchors.fill: parent
-                onClicked: root.dismissNotif()
+                onClicked: {
+                    if (root.currentNotif && root.currentNotif.reply !== null) {
+                        if (root.replyTarget === null)
+                            root.openReply(root.currentNotif)
+                    } else {
+                        root.dismissNotif()
+                    }
+                }
+            }
+
+            Rectangle {
+                id: popCloseBtn
+                visible: root.currentNotif !== null && root.currentNotif.reply !== null
+                width: 28
+                height: 28
+                radius: 14
+                color: "#2a2a2e"
+                anchors.right: parent.right
+                anchors.rightMargin: 14
+                anchors.top: parent.top
+                anchors.topMargin: 52
+                z: 2
+                Text {
+                    anchors.centerIn: parent
+                    text: "✕"
+                    color: "#c0c0c8"
+                    font.pixelSize: 12
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {
+                        if (root.replyTarget !== null)
+                            root.closeReply()
+                        root.dismissNotif()
+                    }
+                }
+            }
+
+            // Responder (só mensagens do celular que aceitam resposta).
+            Rectangle {
+                id: popReplyBtn
+                visible: root.currentNotif !== null && root.currentNotif.reply !== null
+                         && root.replyTarget === null
+                width: 28
+                height: 28
+                radius: 14
+                color: "#2a2a2e"
+                anchors.right: parent.right
+                anchors.rightMargin: 14
+                anchors.top: parent.top
+                anchors.topMargin: 10
+                z: 2
+                Text {
+                    anchors.centerIn: parent
+                    text: "↩"
+                    color: "white"
+                    font.pixelSize: 15
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: root.openReply(root.currentNotif)
+                }
             }
 
             Rectangle {
@@ -363,7 +538,7 @@ Window {
                 anchors.left: notifIconBox.right
                 anchors.leftMargin: 14
                 anchors.right: parent.right
-                anchors.rightMargin: 20
+                anchors.rightMargin: popCloseBtn.visible ? 52 : 20
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
 
@@ -674,24 +849,51 @@ Window {
                         }
 
                         Text {
+                            id: rowReply
+                            visible: row.modelData.reply !== null && root.replyTarget === null
+                            anchors.right: rowBadge.visible ? rowBadge.left : parent.right
+                            anchors.rightMargin: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "↩"
+                            color: "white"
+                            font.pixelSize: 14
+                            z: 2
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.margins: -6
+                                onClicked: root.openReply(row.modelData)
+                            }
+                        }
+
+                        Text {
                             id: rowBadge
                             anchors.right: parent.right
                             anchors.rightMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
-                            // Fechado: "+N" na primeira linha. Aberto: um "x" para dispensar.
-                            visible: root.historyOpen || (row.index === 0 && root.notifHistory.length > 1)
-                            text: root.historyOpen ? "✕" : "+" + (root.notifHistory.length - 1)
+                            // "+N" na primeira linha fechada; "✕" (dispensar) com a lista aberta
+                            // ou quando só há uma notificação.
+                            readonly property bool isClose: root.historyOpen || root.notifHistory.length === 1
+                            visible: isClose || (row.index === 0 && root.notifHistory.length > 1)
+                            text: isClose ? "✕" : "+" + (root.notifHistory.length - 1)
                             color: "#a0a0a8"
                             font.pixelSize: 11
+                            z: 2
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.margins: -8
+                                enabled: rowBadge.isClose
+                                onClicked: root.removeHistoryAt(row.index)
+                            }
                         }
 
                         Text {
                             anchors.left: rowIconBox.right
                             anchors.leftMargin: 8
-                            anchors.right: rowBadge.visible ? rowBadge.left : parent.right
+                            anchors.right: rowReply.visible ? rowReply.left : (rowBadge.visible ? rowBadge.left : parent.right)
                             anchors.rightMargin: 10
                             anchors.verticalCenter: parent.verticalCenter
                             textFormat: Text.PlainText
+                            maximumLineCount: 1
                             // "Título · corpo" numa linha só.
                             text: row.modelData.title + (row.modelData.body !== "" ? "  ·  " + row.modelData.body : "")
                             color: "#d0d0d6"
@@ -704,11 +906,97 @@ Window {
                             onClicked: {
                                 if (!root.historyOpen && root.notifHistory.length > 1)
                                     root.historyOpen = true
+                                else if (row.modelData.reply !== null)
+                                    root.openReply(row.modelData)      // mensagem: abre a resposta
                                 else
-                                    root.removeHistoryAt(row.index)
+                                    root.removeHistoryAt(row.index)    // as outras: clicar dispensa
                             }
                         }
                     }
+                }
+            }
+        }
+
+        // ---- Barra de resposta (base da pílula) -------------------------
+        Rectangle {
+            id: replyBar
+            visible: root.replyTarget !== null
+            anchors.left: parent.left
+            anchors.leftMargin: 16
+            anchors.right: parent.right
+            anchors.rightMargin: 16
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 12
+            height: 34
+            radius: 17
+            color: "#1c1c20"
+            border.width: 1
+            border.color: replyInput.activeFocus ? "#5a5a66" : "#2a2a2e"
+
+            Text {
+                id: replyHint
+                anchors.left: parent.left
+                anchors.leftMargin: 14
+                anchors.verticalCenter: parent.verticalCenter
+                visible: replyInput.text === "" && !root.replySent
+                text: root.replyTarget ? "Responder a " + root.replyTarget.title + "…" : ""
+                color: "#8a8a92"
+                font.pixelSize: 13
+                width: parent.width - 60
+                elide: Text.ElideRight
+            }
+
+            TextInput {
+                id: replyInput
+                anchors.left: parent.left
+                anchors.leftMargin: 14
+                anchors.right: sendBtn.left
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !root.replySent
+                color: "white"
+                font.pixelSize: 13
+                selectionColor: "#44ffffff"
+                clip: true
+                onAccepted: root.sendReplyText(text)
+                Keys.onEscapePressed: root.closeReply()
+                onTextChanged: replyIdleTimer.restart()
+                // limpa o campo a cada resposta nova
+                Connections {
+                    target: root
+                    function onReplyTargetChanged() { replyInput.text = "" }
+                }
+            }
+
+            Text {
+                anchors.left: parent.left
+                anchors.leftMargin: 14
+                anchors.verticalCenter: parent.verticalCenter
+                visible: root.replySent
+                text: "Enviado ✓"
+                color: "#7ee787"
+                font.pixelSize: 13
+            }
+
+            Rectangle {
+                id: sendBtn
+                visible: !root.replySent
+                width: 26
+                height: 26
+                radius: 13
+                anchors.right: parent.right
+                anchors.rightMargin: 4
+                anchors.verticalCenter: parent.verticalCenter
+                color: replyInput.text.trim() !== "" ? "white" : "#2a2a2e"
+                Text {
+                    anchors.centerIn: parent
+                    text: "➤"
+                    font.pixelSize: 12
+                    color: replyInput.text.trim() !== "" ? "black" : "#6a6a72"
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: root.sendReplyText(replyInput.text)
                 }
             }
         }
