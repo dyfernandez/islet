@@ -32,7 +32,7 @@ qt_add_qml_module(islet
     URI Islet
     VERSION 1.0
     QML_FILES qml/Main.qml qml/ArtImage.qml qml/VolumeIcon.qml qml/MarqueeText.qml qml/ListEditor.qml qml/SettingsWindow.qml qml/Icon.qml qml/Theme.qml qml/Ring.qml
-    SOURCES src/mpris.cpp src/mpris.h src/inputmask.h src/notifications.cpp src/notifications.h src/kdeconnect.cpp src/kdeconnect.h src/config.cpp src/config.h src/glyphs.cpp src/glyphs.h src/countdown.cpp src/countdown.h
+    SOURCES src/mpris.cpp src/mpris.h src/inputmask.h src/notifications.cpp src/notifications.h src/kdeconnect.cpp src/kdeconnect.h src/config.cpp src/config.h src/glyphs.cpp src/glyphs.h src/countdown.cpp src/countdown.h src/demo.cpp src/demo.h
 )
 
 # Ícones Phosphor (MIT) embutidos no executável: ficam em :/icons/<nome>.svg.

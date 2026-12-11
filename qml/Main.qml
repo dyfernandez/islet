@@ -225,6 +225,7 @@ Window {
     }
 
     Notifications {
+        id: desktopNotifications
         // O toque acabou (atendeu, recusou ou caiu): tira o cartão de chamada.
         onCallStopped: root.endCall()
         onReceived: (app, icon, title, body, silent, critical) =>
@@ -277,6 +278,14 @@ Window {
         onCall: (device, event, number, name) => root.handleCall(event, number, name)
         onBattery: (device, charge, charging) => root.batteryChanged(charge, charging)
     }
+
+    // `islet --demo`: avisos falsos pelos mesmos sinais das fontes (ver src/demo.h).
+    Demo {
+        id: demo
+        notifications: desktopNotifications
+        phone: kdeconnect
+    }
+    Component.onCompleted: if (demoMode) demo.start()
 
     // ---- Bateria do celular -------------------------------------------------
     property int phoneCharge: -1             // -1 = ainda não sei

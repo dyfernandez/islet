@@ -167,6 +167,9 @@ int main(int argc, char *argv[])
                                    QStringLiteral("Começa um timer (ex.: 10, 10m, 90s, 1h30). O nome opcional vai depois: islet --timer 10m massa."),
                                    QStringLiteral("duração"));
     parser.addOption(timerOption);
+    QCommandLineOption demoOption(QStringLiteral("demo"),
+                                  QStringLiteral("Mostra, em sequência, avisos falsos de cada estado da ilha (precisa que a ilha de verdade esteja parada)."));
+    parser.addOption(demoOption);
     parser.process(app);
 
     // Escolhe o monitor: o forçado por --screen ou o principal do KDE. Roda no
@@ -225,8 +228,11 @@ int main(int argc, char *argv[])
     // Só uma ilha por sessão: uma segunda cópia (por exemplo, rodada à mão com o
     // serviço ligado) sai em silêncio em vez de mostrar duas pílulas.
     if (!QDBusConnection::sessionBus().registerService(QStringLiteral("org.islet.Islet"))) {
-        qWarning("islet: já existe outra instância rodando; saindo.");
-        return 0;
+        if (parser.isSet(demoOption))
+            qWarning("islet: o --demo precisa da ilha parada. Rode: systemctl --user stop islet");
+        else
+            qWarning("islet: já existe outra instância rodando; saindo.");
+        return parser.isSet(demoOption) ? 1 : 0;
     }
 
     QQmlApplicationEngine engine;
@@ -235,6 +241,7 @@ int main(int argc, char *argv[])
     Countdown countdown;
     engine.rootContext()->setContextProperty(QStringLiteral("countdown"), &countdown);
     engine.rootContext()->setContextProperty(QStringLiteral("config"), &config);
+    engine.rootContext()->setContextProperty(QStringLiteral("demoMode"), parser.isSet(demoOption));
     SettingsLauncher settings(&engine, &config, &countdown);
     engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
     QDBusConnection::sessionBus().registerObject(QStringLiteral("/Islet"), &settings,

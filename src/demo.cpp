@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "demo.h"
+
+#include "kdeconnect.h"
+#include "notifications.h"
+
+namespace {
+const QString kDevice = QStringLiteral("demo");
+}
+
+Demo::Demo(QObject *parent)
+    : QObject(parent)
+{
+    m_timer.setSingleShot(true);
+    connect(&m_timer, &QTimer::timeout, this, &Demo::next);
+}
+
+void Demo::start()
+{
+    if (!m_notifications || !m_phone) {
+        qWarning("islet: demo sem as fontes ligadas; nada a mostrar.");
+        return;
+    }
+    buildSteps();
+    m_index = 0;
+    m_timer.start(m_steps[0].delayMs);
+}
+
+// Os tempos deixam cada cartão aparecer inteiro (a ilha abre por ~5 s) antes do próximo.
+void Demo::buildSteps()
+{
+    auto *n = m_notifications;
+    auto *p = m_phone;
+    m_steps = {
+        {1500, "notificação do PC", [n] {
+             emit n->received(QStringLiteral("Firefox"), QString(), QStringLiteral("Download concluído"),
+                              QStringLiteral("relatorio-final.pdf foi salvo em Downloads."), false, false);
+         }},
+        {7000, "mensagem do celular, com resposta", [p] {
+             emit p->posted(kDevice, QStringLiteral("1"), QStringLiteral("WhatsApp"), QString(),
+                            QStringLiteral("Ana Souza"), QStringLiteral("Vamos almoçar hoje? Achei um lugar novo perto do trabalho."),
+                            true, false);
+         }},
+        {7000, "chamada recebida", [p] {
+             emit p->call(kDevice, QStringLiteral("callReceived"), QStringLiteral("+55 65 99999-0000"),
+                          QStringLiteral("Mãe"));
+         }},
+        {6000, "chamada atendida (o cartão some)", [p] {
+             emit p->call(kDevice, QStringLiteral("callEnded"), QString(), QString());
+         }},
+        {2000, "chamada perdida", [p] {
+             emit p->call(kDevice, QStringLiteral("missedCall"), QStringLiteral("+55 65 3333-1111"), QString());
+         }},
+        {7000, "bateria do celular em 80% (só anota)", [p] { emit p->battery(kDevice, 80, false); }},
+        {1000, "bateria baixa: 18%", [p] { emit p->battery(kDevice, 18, false); }},
+        {7000, "notificação urgente", [n] {
+             emit n->received(QStringLiteral("Sistema"), QString(), QStringLiteral("Disco quase cheio"),
+                              QStringLiteral("Restam 2 GB na partição /home."), false, true);
+         }},
+        {7000, "bateria carregando: 18% no carregador", [p] { emit p->battery(kDevice, 18, true); }},
+    };
+}
+
+void Demo::next()
+{
+    const Step &step = m_steps[m_index];
+    qInfo("islet demo: %zu/%zu %s", m_index + 1, m_steps.size(), step.name);
+    step.run();
+    ++m_index;
+    if (m_index < m_steps.size())
+        m_timer.start(m_steps[m_index].delayMs);
+    else
+        qInfo("islet demo: fim da sequência.");
+}
