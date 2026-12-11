@@ -38,7 +38,7 @@ Meta: o projeto arrumado em POO, com testes e CI, e a nova aparência (preto, ca
 - [x] Mover arquivos para as pastas novas (`app/`, `sources/`, `core/`, `features/`, `settings/`, `ui/`), só com ajustes no CMake. Feito: `app/`, `sources/`, `features/`, `settings/` e `ui/`; a `core/` nasce quando sair a primeira regra do QML.
 - [x] Esvaziar o `main.cpp`: extrair `ScreenPicker`, `LayerWindow`, `IpcService` e `CommandLine`. Feito, mais o `Application` e o `SettingsPanel`: o `main.cpp` tem 9 linhas. Teste de unidade só nas três que dá (`ScreenPicker`, `CommandLine`, `IpcService`); a troca de monitor ao bloquear a tela do `LayerWindow` fica para o teste visual automático.
 - [x] Partir o `Config` em `Config`, `Autostart` e `MotionPreferences`. No QML, `config.autostart` virou `autostart.enabled` e `config.reduceMotion`/`motionScale` viraram `motion.reduce`/`motion.scale`.
-- [ ] Tirar a lógica do `Main.qml`, uma peça por vez e com teste: `PriorityQueue`, `History`, `PhoneBattery`, `CallTracker`, `ReplySession`, depois `IslandCoordinator`.
+- [ ] Tirar a lógica do `Main.qml`, uma peça por vez e com teste: `PriorityQueue`, `History`, `PhoneBattery`, `CallTracker`, `ReplySession`, depois `IslandCoordinator`. **Em andamento:** `PriorityQueue` pronta (em `src/core/`, com o tipo `Notification`).
 - [ ] Quebrar o `Main.qml` em views (`Pill`, `PlayerView`, `NotificationView`, `CallView`, `TimerView`, `HomeView`, `ReplyField`, `HistoryList`).
 - [ ] 🟡 **Teste visual automático:** o CI renderiza cada estado do `--demo` em imagem (QML fora da tela) e compara com a referência; falha se o layout mudar. É a revisão que não depende de saber C++.
 

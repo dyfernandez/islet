@@ -45,3 +45,9 @@ target_include_directories(tst_config PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_config PRIVATE Qt6::Test Qt6::Gui)
 add_test(NAME config COMMAND tst_config)
 set_tests_properties(config PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_executable(tst_priorityqueue tst_priorityqueue.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/priorityqueue.cpp ${CMAKE_SOURCE_DIR}/src/core/notification.cpp)
+target_include_directories(tst_priorityqueue PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_priorityqueue PRIVATE Qt6::Test Qt6::Qml)
+add_test(NAME priorityqueue COMMAND tst_priorityqueue)

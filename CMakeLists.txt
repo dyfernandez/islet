@@ -46,6 +46,7 @@ qt_add_qml_module(islet
             src/features/countdown.cpp src/features/countdown.h src/features/demo.cpp src/features/demo.h
             src/settings/config.cpp src/settings/config.h
             src/ui/glyphs.cpp src/ui/glyphs.h src/ui/inputmask.h
+            src/core/notification.cpp src/core/notification.h src/core/priorityqueue.cpp src/core/priorityqueue.h
 )
 
 # Ícones Phosphor (MIT) embutidos no executável: ficam em :/icons/<nome>.svg.
@@ -75,7 +76,7 @@ qt_add_resources(islet icons
 
 # Os fontes incluem por "pasta/arquivo.h" (a raiz é src/). As subpastas entram também
 # porque o gerador de tipos do QML procura cada cabeçalho só pelo nome do arquivo.
-target_include_directories(islet PRIVATE src src/sources src/features src/settings src/ui)
+target_include_directories(islet PRIVATE src src/sources src/features src/settings src/ui src/core)
 target_link_libraries(islet PRIVATE Qt6::Quick Qt6::DBus LayerShellQt::Interface)
 
 install(TARGETS islet RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

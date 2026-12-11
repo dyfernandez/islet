@@ -196,33 +196,8 @@ Window {
     // Uma por vez; as que chegam enquanto outra aparece esperam na fila.
     property var currentNotif: null          // { app, icon, title, body } ou null
     readonly property bool notifying: currentNotif !== null
-    property var notifQueue: []
-    readonly property int maxQueued: 5
-
-    // ---- Prioridade --------------------------------------------------------
-    // Quem espera na fila passa na frente por nível; dentro do mesmo nível vale a ordem
-    // de chegada. Ninguém interrompe o que já está na tela (só a chamada, que fura).
-    //   5 chamada tocando  >  4 mensagem que dá pra responder e chamada perdida
-    //   >  3 bateria baixa e aviso crítico  >  2 notificação comum
-    // (e, abaixo de tudo, o "espiar" da música, que nem entra na fila.)
-    function priorityOf(n) {
-        if (n.kind === "call") return 5
-        if (n.reply !== null && n.reply !== undefined) return 4
-        if (n.kind === "missed") return 4
-        if (n.kind === "battery" || n.critical === true) return 3
-        return 2
-    }
-
-    function enqueue(n) {
-        const p = priorityOf(n)
-        const q = notifQueue.slice()
-        let at = q.findIndex(x => priorityOf(x) < p)
-        if (at < 0) at = q.length
-        q.splice(at, 0, n)
-        if (q.length > maxQueued)
-            q.pop()   // fila cheia: sai a de menor prioridade (e, entre iguais, a mais nova)
-        notifQueue = q
-    }
+    // Quem espera a vez (a ordem por prioridade está em src/core/priorityqueue.h).
+    PriorityQueue { id: waiting }
 
     // Em modo demo, só vale o que a própria demo injeta (ver src/features/demo.h).
     function acceptsSource() { return !demoMode || demo.injecting }
@@ -338,7 +313,7 @@ Window {
             endCall()
             if (replyTarget !== null) closeReply()
             // a notificação que estava aparecendo volta pro começo da fila
-            if (currentNotif !== null) enqueue(currentNotif)
+            if (currentNotif !== null) waiting.enqueue(currentNotif)
             currentNotif = { kind: "call", app: "Chamada recebida", icon: "", title: who, body: detail,
                              reply: null, phoneId: "", time: Date.now() }
             notifTimer.interval = callRingingMs
@@ -354,7 +329,7 @@ Window {
     // O celular limpou a notificação (você leu lá, ou respondeu): some daqui também.
     function phoneRemoved(phoneId) {
         notifHistory = notifHistory.filter(h => h.phoneId !== phoneId)
-        notifQueue = notifQueue.filter(q => q.phoneId !== phoneId)
+        waiting.removeByPhoneId(phoneId)
         if (currentNotif && currentNotif.phoneId === phoneId && replyTarget === null)
             dismissNotif()
     }
@@ -460,7 +435,7 @@ Window {
         if (!notifying) {
             showNotif(n)
         } else {
-            enqueue(n)   // as que ficarem de fora continuam no histórico
+            waiting.enqueue(n)   // as que ficarem de fora continuam no histórico
         }
     }
 
@@ -475,7 +450,7 @@ Window {
     function dismissNotif() {
         notifTimer.stop()
         currentNotif = null
-        if (notifQueue.length > 0)
+        if (!waiting.empty)
             nextNotifTimer.restart()   // pequena pausa: a pílula encolhe e já abre a próxima
     }
 
@@ -489,9 +464,8 @@ Window {
         id: nextNotifTimer
         interval: 450
         onTriggered: {
-            const next = root.notifQueue[0]
-            root.notifQueue = root.notifQueue.slice(1)
-            root.showNotif(next)
+            if (waiting.empty) return   // o celular pode ter limpado a última enquanto a pílula encolhia
+            root.showNotif(waiting.takeFirstMap())
         }
     }
 
