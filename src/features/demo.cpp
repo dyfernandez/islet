@@ -76,7 +76,9 @@ void Demo::next()
 {
     const Step &step = m_steps[m_index];
     qInfo("islet demo: %zu/%zu %s", m_index + 1, m_steps.size(), step.name);
+    m_injecting = true;   // os sinais são síncronos: os handlers do QML rodam dentro do run()
     step.run();
+    m_injecting = false;
     ++m_index;
     if (m_index < m_steps.size())
         m_stepTimer.start(m_steps[m_index].delayMs);

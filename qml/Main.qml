@@ -224,11 +224,14 @@ Window {
         notifQueue = q
     }
 
+    // Em modo demo, só vale o que a própria demo injeta (ver src/features/demo.h).
+    function acceptsSource() { return !demoMode || demo.injecting }
+
     Notifications {
         id: desktopNotifications
         // O toque acabou (atendeu, recusou ou caiu): tira o cartão de chamada.
-        onCallStopped: root.endCall()
-        onReceived: (app, icon, title, body, silent, critical) =>
+        onCallStopped: if (root.acceptsSource()) root.endCall()
+        onReceived: (app, icon, title, body, silent, critical) => root.acceptsSource() &&
             root.pushNotif({ app: app, icon: icon, title: title, body: body, critical: critical }, silent)
     }
 
@@ -270,13 +273,13 @@ Window {
 
     KdeConnect {
         id: kdeconnect
-        onPosted: (device, id, app, icon, title, text, canReply, silent) =>
+        onPosted: (device, id, app, icon, title, text, canReply, silent) => root.acceptsSource() &&
             root.pushNotif({ app: app, icon: icon, title: title, body: text,
                              reply: canReply ? { device: device, id: id } : null,
                              phoneId: device + "/" + id }, silent)
-        onRemoved: (device, id) => root.phoneRemoved(device + "/" + id)
-        onCall: (device, event, number, name) => root.handleCall(event, number, name)
-        onBattery: (device, charge, charging) => root.batteryChanged(charge, charging)
+        onRemoved: (device, id) => root.acceptsSource() && root.phoneRemoved(device + "/" + id)
+        onCall: (device, event, number, name) => root.acceptsSource() && root.handleCall(event, number, name)
+        onBattery: (device, charge, charging) => root.acceptsSource() && root.batteryChanged(charge, charging)
     }
 
     // `islet --demo`: avisos falsos pelos mesmos sinais das fontes (ver src/demo.h).

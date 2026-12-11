@@ -17,7 +17,7 @@ The dependencies are in the [README](README.md#install). Logs of an installed co
 
 ```bash
 systemctl --user stop islet                          # --demo needs the installed copy stopped
-./build/islet --demo                                 # fake notification, message, call, battery, Home, player, timer
+./build/islet --demo                                 # fake notification, message, call, battery, Home, player, timer (real notifications are ignored meanwhile)
 notify-send -a Chat "Ana" "Lunch at noon?"           # a single desktop notification
 ./build/islet --timer 20s                            # timer
 ```

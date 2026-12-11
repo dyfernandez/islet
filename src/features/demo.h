@@ -24,6 +24,10 @@ class Demo : public QObject
     Q_PROPERTY(NotificationMonitor *notifications READ notifications WRITE setNotifications)
     Q_PROPERTY(KdeConnectBridge *phone READ phone WRITE setPhone)
     Q_PROPERTY(Countdown *timer READ timer WRITE setTimer)
+    // Verdadeiro só enquanto a demo emite um aviso falso. O QML, em modo demo, ignora o que
+    // chega das fontes de verdade fora desse momento (senão a mensagem real do celular
+    // aparece no meio da sequência).
+    Q_PROPERTY(bool injecting READ injecting)
 
 public:
     explicit Demo(QObject *parent = nullptr);
@@ -34,6 +38,7 @@ public:
     void setPhone(KdeConnectBridge *source) { m_phone = source; }
     Countdown *timer() const { return m_timer; }
     void setTimer(Countdown *timer) { m_timer = timer; }
+    bool injecting() const { return m_injecting; }
 
     // Começa a sequência (uma vez). Não faz nada sem as duas fontes.
     Q_INVOKABLE void start();
@@ -59,5 +64,6 @@ private:
     Countdown *m_timer = nullptr;       // o timer de verdade (a demo só começa um se não houver outro)
     std::vector<Step> m_steps;
     size_t m_index = 0;
+    bool m_injecting = false;
     QTimer m_stepTimer;
 };
