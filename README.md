@@ -5,9 +5,9 @@
 **A dynamic island for KDE Plasma.**
 Music, notifications, phone calls and a timer in one small pill at the top of your screen.
 
-![Islet: the pill showing music, the home panel, a timer and a notification](assets/screenshots/islet.gif)
+<img src="assets/screenshots/islet.gif" alt="Islet cycling through music, a message, the home panel, the player, a timer, a call, low battery and a reply" width="560">
 
-*Demo data. The interface texts in these images are in Brazilian Portuguese ("Acabou" = Done, "Parar" = Stop); an English interface is on the roadmap.*
+<sub>Demo data. The interface texts in these images are in Brazilian Portuguese ("Acabou" = Done, "Parar" = Stop); an English interface is on the roadmap.</sub>
 
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 ![KDE Plasma 6](https://img.shields.io/badge/KDE%20Plasma-6-1d99f3)
@@ -34,16 +34,58 @@ or a custom timer.
 
 ## What it does
 
-| | |
-|---|---|
-| ![Now playing](assets/screenshots/player.png)<br>![Compact](assets/screenshots/compact.png) | **Music.** Any player that speaks MPRIS (Spotify, browsers, mpv, VLC...). The cover is a spinning record; hover for a second to open the player, with progress, controls and volume. |
-| ![Notification](assets/screenshots/notification.png) | **Notifications** from the desktop and from your **Android phone** (through KDE Connect). Chat messages can be **answered right there**. With Do Not Disturb on, the island stays closed but the notification still goes to a recent list, so nothing is lost. |
-| ![Home](assets/screenshots/home.png) | **Home.** A panel that opens with no music and no notifications: time, phone battery, quick timers and what is playing. Rest the mouse at the top center of the screen, or run `islet --toggle`. |
-| ![Timer](assets/screenshots/timer.png)<br>![Timer done](assets/screenshots/timer-done.png) | **Timer.** An orange ring that empties around the pill. When it ends: *+5 min* or *Stop*, with a sound. `islet --timer 10m pasta` from any terminal. |
+### Music
 
-Also: incoming and missed **phone calls** (who is calling), **low phone battery** warnings, a
-**priority queue** so a call always cuts in front, a **filter** for noisy apps, and a settings
-panel. Everything in detail is in [docs/behavior.md](docs/behavior.md).
+Any player that speaks MPRIS (Spotify, browsers, mpv, VLC...). The cover is a spinning record.
+Hover for a second to open the player, with progress, controls and volume.
+
+<p align="center">
+  <img src="assets/screenshots/compact.png" alt="Compact pill with the track, notification count and equalizer" width="420"><br>
+  <img src="assets/screenshots/player.png" alt="Expanded player" width="520">
+</p>
+
+### Notifications, and answering them
+
+Notifications from the desktop and from your **Android phone** (through KDE Connect). Chat
+messages can be **answered right there**, without leaving what you are doing. With Do Not Disturb
+on, the island stays closed but the notification still goes to a recent list, so nothing is lost.
+
+<p align="center">
+  <img src="assets/screenshots/notification.png" alt="A chat message with a Reply button" width="520"><br>
+  <img src="assets/screenshots/reply.png" alt="Replying to a chat message from the island" width="520">
+</p>
+
+### Calls and phone battery
+
+Who is calling, with a button to decline, and a missed-call notice. A **low phone battery** warning
+turns orange (and red when it is critical). A call always cuts in front of everything else.
+
+<p align="center">
+  <img src="assets/screenshots/call.png" alt="Incoming call" width="520"><br>
+  <img src="assets/screenshots/battery.png" alt="Low phone battery" width="520">
+</p>
+
+### Home
+
+A panel that opens with no music and no notifications: time, phone battery, quick timers and what
+is playing. Rest the mouse at the top center of the screen, or run `islet --toggle`.
+
+<p align="center">
+  <img src="assets/screenshots/home.png" alt="Home panel" width="520">
+</p>
+
+### Timer
+
+An orange ring that runs around the pill. When it ends you can add *+5 min* or *Stop*, with a
+sound. Start one from any terminal: `islet --timer 10m pasta`.
+
+<p align="center">
+  <img src="assets/screenshots/timer.png" alt="Timer running around the player" width="520"><br>
+  <img src="assets/screenshots/timer-done.png" alt="Timer finished" width="520">
+</p>
+
+Also: a **priority queue**, a **filter** for noisy apps, motion that respects *reduce motion*,
+and a settings panel. Everything in detail is in [docs/behavior.md](docs/behavior.md).
 
 ## Install
 
