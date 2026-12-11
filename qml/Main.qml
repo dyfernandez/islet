@@ -284,6 +284,9 @@ Window {
         id: demo
         notifications: desktopNotifications
         phone: kdeconnect
+        timer: countdown
+        onHomeRequested: root.openHome()
+        onPlayerRequested: if (mpris.hasPlayer && !root.notifying) root.expanded = true
     }
     Component.onCompleted: if (demoMode) demo.start()
 

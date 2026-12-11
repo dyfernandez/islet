@@ -8,6 +8,7 @@
 #include <QTimer>
 #include <QtQml/qqmlregistration.h>
 
+#include "countdown.h"
 #include "kdeconnect.h"
 #include "notifications.h"
 
@@ -22,6 +23,7 @@ class Demo : public QObject
     // As fontes onde a demo "injeta" os avisos. Quem cria a demo diz quais são.
     Q_PROPERTY(NotificationMonitor *notifications READ notifications WRITE setNotifications)
     Q_PROPERTY(KdeConnectBridge *phone READ phone WRITE setPhone)
+    Q_PROPERTY(Countdown *timer READ timer WRITE setTimer)
 
 public:
     explicit Demo(QObject *parent = nullptr);
@@ -30,9 +32,17 @@ public:
     KdeConnectBridge *phone() const { return m_phone; }
     void setNotifications(NotificationMonitor *source) { m_notifications = source; }
     void setPhone(KdeConnectBridge *source) { m_phone = source; }
+    Countdown *timer() const { return m_timer; }
+    void setTimer(Countdown *timer) { m_timer = timer; }
 
     // Começa a sequência (uma vez). Não faz nada sem as duas fontes.
     Q_INVOKABLE void start();
+
+signals:
+    // Pedidos para a interface (abre o início, abre o player). A demo não controla o
+    // player de música do usuário: mostra o que ele já está tocando.
+    void homeRequested();
+    void playerRequested();
 
 private:
     struct Step {
@@ -46,7 +56,8 @@ private:
 
     NotificationMonitor *m_notifications = nullptr;
     KdeConnectBridge *m_phone = nullptr;
+    Countdown *m_timer = nullptr;       // o timer de verdade (a demo só começa um se não houver outro)
     std::vector<Step> m_steps;
     size_t m_index = 0;
-    QTimer m_timer;
+    QTimer m_stepTimer;
 };

@@ -11,8 +11,8 @@ const QString kDevice = QStringLiteral("demo");
 Demo::Demo(QObject *parent)
     : QObject(parent)
 {
-    m_timer.setSingleShot(true);
-    connect(&m_timer, &QTimer::timeout, this, &Demo::next);
+    m_stepTimer.setSingleShot(true);
+    connect(&m_stepTimer, &QTimer::timeout, this, &Demo::next);
 }
 
 void Demo::start()
@@ -23,7 +23,7 @@ void Demo::start()
     }
     buildSteps();
     m_index = 0;
-    m_timer.start(m_steps[0].delayMs);
+    m_stepTimer.start(m_steps[0].delayMs);
 }
 
 // Os tempos deixam cada cartão aparecer inteiro (a ilha abre por ~5 s) antes do próximo.
@@ -31,6 +31,7 @@ void Demo::buildSteps()
 {
     auto *n = m_notifications;
     auto *p = m_phone;
+    auto *t = m_timer;
     m_steps = {
         {1500, "notificação do PC", [n] {
              emit n->received(QStringLiteral("Firefox"), QString(), QStringLiteral("Download concluído"),
@@ -58,6 +59,16 @@ void Demo::buildSteps()
                               QStringLiteral("Restam 2 GB na partição /home."), false, true);
          }},
         {7000, "bateria carregando: 18% no carregador", [p] { emit p->battery(kDevice, 18, true); }},
+        {6000, "início (Home) com a música que estiver tocando", [this] { emit homeRequested(); }},
+        {7000, "player expandido", [this] { emit playerRequested(); }},
+        {6000, "timer de 8 s (se você não tiver um rodando)", [t] {
+             if (t && !t->active() && !t->finished())
+                 t->startSeconds(8, QStringLiteral("Massa"));
+         }},
+        {11000, "fecha o aviso de timer acabado", [t] {
+             if (t && t->finished())
+                 t->dismiss();
+         }},
     };
 }
 
@@ -68,7 +79,7 @@ void Demo::next()
     step.run();
     ++m_index;
     if (m_index < m_steps.size())
-        m_timer.start(m_steps[m_index].delayMs);
+        m_stepTimer.start(m_steps[m_index].delayMs);
     else
         qInfo("islet demo: fim da sequência.");
 }
