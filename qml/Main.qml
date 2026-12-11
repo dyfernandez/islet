@@ -136,8 +136,8 @@ Window {
     // Duração de uma animação, respeitando a velocidade do Plasma (0 = instantâneo) e o
     // movimento reduzido (só um fade curto).
     function dur(ms) {
-        if (config.motionScale <= 0) return 0
-        return config.reduceMotion ? 120 : Math.round(ms * config.motionScale)
+        if (motion.scale <= 0) return 0
+        return motion.reduce ? 120 : Math.round(ms * motion.scale)
     }
 
     property bool expanded: false
@@ -155,7 +155,7 @@ Window {
     Timer {
         interval: 40
         repeat: true
-        running: mpris.playing && !config.reduceMotion   // movimento reduzido: disco e barras param
+        running: mpris.playing && !motion.reduce   // movimento reduzido: disco e barras param
         property double last: 0
         onRunningChanged: last = Date.now()
         onTriggered: {
@@ -547,7 +547,7 @@ Window {
         // volta, mais curta. Com movimento reduzido, só o fade.
         transformOrigin: Item.Top
         opacity: present ? 1 : 0
-        scale: present || config.reduceMotion ? 1 : 0.6
+        scale: present || motion.reduce ? 1 : 0.6
         visible: opacity > 0
         Behavior on opacity {
             NumberAnimation {

@@ -11,10 +11,12 @@
 #include <memory>
 #include <optional>
 
+class Autostart;
 class Config;
 class Countdown;
 class IpcService;
 class LayerWindow;
+class MotionPreferences;
 class QQmlApplicationEngine;
 class QScreen;
 class SettingsPanel;
@@ -44,6 +46,8 @@ private:
     // Dono de cada peça, na ordem de criação (a destruição é na ordem inversa).
     std::unique_ptr<QQmlApplicationEngine> m_engine;
     std::unique_ptr<Config> m_config;
+    std::unique_ptr<Autostart> m_autostart;
+    std::unique_ptr<MotionPreferences> m_motion;
     std::unique_ptr<LayerWindow> m_layerWindow;
     std::unique_ptr<Countdown> m_countdown;
     std::unique_ptr<IpcService> m_ipc;

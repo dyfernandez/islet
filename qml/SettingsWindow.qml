@@ -155,10 +155,10 @@ Window {
                 }
                 Toggle {
                     label: "Iniciar com a sessão"
-                    enabled: config.autostartAvailable
+                    enabled: autostart.available
                     opacity: enabled ? 1 : 0.5
-                    on: config.autostart
-                    onFlipped: v => config.autostart = v
+                    on: autostart.enabled
+                    onFlipped: v => autostart.enabled = v
                 }
                 Toggle {
                     label: "Reduzir movimento (sem animações de escala)"
@@ -198,7 +198,7 @@ Window {
                 }
 
                 Text {
-                    visible: !config.autostartAvailable
+                    visible: !autostart.available
                     Layout.fillWidth: true
                     text: "O serviço não está instalado (rode cmake --install para ligar isto)."
                     color: Theme.textSecondary

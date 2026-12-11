@@ -178,7 +178,7 @@ A ilha é uma única forma que cresce e encolhe, sem trocar de janela. Largura, 
 - Conteúdo que entra: aparece em 260 ms (fade, desfoque saindo), com atraso de 30% da duração do morph (~160 ms). O conteúdo fica centralizado enquanto a forma muda.
 - Conteúdo invisível não recebe clique nem foco (`visible: false` ao terminar a saída).
 - Blur com `MultiEffect` (Qt 6.5+). É opcional: se pesar, usar só fade.
-- Com `Reduce=true` ou animações do Plasma desligadas (`config.reduceMotion`): trocar o morph por fade curto, sem mola, sem blur, sem disco girando. Escalar os tempos com `config.motionScale`, como já é feito hoje.
+- Com `Reduce=true` ou animações do Plasma desligadas (`motion.reduce`): trocar o morph por fade curto, sem mola, sem blur, sem disco girando. Escalar os tempos com `motion.scale`, como já é feito hoje.
 
 ## Acessibilidade
 

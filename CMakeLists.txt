@@ -22,6 +22,8 @@ qt_add_executable(islet
     src/app/layerwindow.cpp src/app/layerwindow.h
     src/app/screenpicker.cpp src/app/screenpicker.h
     src/settings/settingspanel.cpp src/settings/settingspanel.h
+    src/settings/autostart.cpp src/settings/autostart.h
+    src/settings/motionpreferences.cpp src/settings/motionpreferences.h
 )
 
 # Os arquivos QML ficam em qml/, mas dentro do módulo aparecem na raiz

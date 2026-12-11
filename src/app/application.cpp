@@ -4,7 +4,9 @@
 #include "app/ipcservice.h"
 #include "app/layerwindow.h"
 #include "features/countdown.h"
+#include "settings/autostart.h"
 #include "settings/config.h"
+#include "settings/motionpreferences.h"
 #include "settings/settingspanel.h"
 #include "sources/notifications.h"
 #include "ui/glyphs.h"
@@ -77,6 +79,8 @@ int Application::start()
 {
     m_engine = std::make_unique<QQmlApplicationEngine>();
     m_config = std::make_unique<Config>();
+    m_autostart = std::make_unique<Autostart>();
+    m_motion = std::make_unique<MotionPreferences>(m_config.get());
     m_layerWindow = std::make_unique<LayerWindow>(m_config.get(), &*m_screenPicker);
     m_countdown = std::make_unique<Countdown>();
     m_ipc = std::make_unique<IpcService>(m_countdown.get());
@@ -89,6 +93,8 @@ int Application::start()
     QQmlContext *context = m_engine->rootContext();
     context->setContextProperty(QStringLiteral("countdown"), m_countdown.get());
     context->setContextProperty(QStringLiteral("config"), m_config.get());
+    context->setContextProperty(QStringLiteral("autostart"), m_autostart.get());
+    context->setContextProperty(QStringLiteral("motion"), m_motion.get());
     context->setContextProperty(QStringLiteral("demoMode"), m_cli.demo());
     context->setContextProperty(QStringLiteral("settings"), m_ipc.get());
     context->setContextProperty(QStringLiteral("layerControl"), m_layerWindow.get());

@@ -27,3 +27,21 @@ target_include_directories(tst_ipcservice PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_ipcservice PRIVATE Qt6::Test Qt6::Quick Qt6::DBus)
 add_test(NAME ipcservice COMMAND tst_ipcservice)
 set_tests_properties(ipcservice PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_executable(tst_autostart tst_autostart.cpp ${CMAKE_SOURCE_DIR}/src/settings/autostart.cpp)
+target_include_directories(tst_autostart PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_autostart PRIVATE Qt6::Test Qt6::Core)
+add_test(NAME autostart COMMAND tst_autostart)
+
+add_executable(tst_motionpreferences tst_motionpreferences.cpp
+    ${CMAKE_SOURCE_DIR}/src/settings/motionpreferences.cpp ${CMAKE_SOURCE_DIR}/src/settings/config.cpp)
+target_include_directories(tst_motionpreferences PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_motionpreferences PRIVATE Qt6::Test Qt6::Gui)
+add_test(NAME motionpreferences COMMAND tst_motionpreferences)
+set_tests_properties(motionpreferences PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_executable(tst_config tst_config.cpp ${CMAKE_SOURCE_DIR}/src/settings/config.cpp)
+target_include_directories(tst_config PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_config PRIVATE Qt6::Test Qt6::Gui)
+add_test(NAME config COMMAND tst_config)
+set_tests_properties(config PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
