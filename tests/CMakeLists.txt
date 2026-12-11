@@ -98,3 +98,8 @@ qt_add_resources(tst_glyphs icons PREFIX /icons BASE ${CMAKE_SOURCE_DIR}/qml/ico
 target_include_directories(tst_glyphs PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_glyphs PRIVATE Qt6::Test Qt6::Quick)
 add_test(NAME glyphs COMMAND tst_glyphs)
+
+add_executable(tst_doctorreport tst_doctorreport.cpp ${CMAKE_SOURCE_DIR}/src/core/doctorreport.cpp)
+target_include_directories(tst_doctorreport PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_doctorreport PRIVATE Qt6::Test Qt6::Core)
+add_test(NAME doctorreport COMMAND tst_doctorreport)

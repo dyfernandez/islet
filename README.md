@@ -90,6 +90,7 @@ data: `islet --demo` (stop the installed copy first: `systemctl --user stop isle
 | `islet --timer 10m pasta` | Starts a timer (`10`, `90s`, `1h30`, `25:00`...). The name is optional. |
 | `islet --settings` | Opens the settings panel (also in the app menu as *Islet Settings*, or the gear on the island). |
 | `islet --screen HDMI-A-1` | Forces a monitor. By default it follows the KDE primary one. |
+| `islet doctor` | Checks the installation (Wayland session, notification service, KDE Connect, systemd service) and says what is missing. Changes nothing. |
 
 Almost everything above also has a button in the settings panel, so you never have to type a
 command to try it: start with the session, show over fullscreen windows, reduce motion, pick the
@@ -121,7 +122,7 @@ and the files `cmake --install` put under `~/.local/share` (service, desktop ent
 
 ## Troubleshooting
 
-- **Nothing appears:** check that the session is Wayland (`echo $XDG_SESSION_TYPE`) and that the
+- **Nothing appears:** run `islet doctor` first, it checks the usual causes. Or check by hand that the session is Wayland (`echo $XDG_SESSION_TYPE`) and that the
   service is up (`systemctl --user status islet`). The pill only shows when something is playing,
   notifying or running; try `islet --toggle`.
 - **No sound on the timer:** install `libcanberra` (`canberra-gtk-play`) or `paplay`.

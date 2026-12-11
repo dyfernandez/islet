@@ -26,6 +26,8 @@ public:
     bool settings() const { return m_parser.isSet(m_settingsOption); }
     bool toggle() const { return m_parser.isSet(m_toggleOption); }
     bool demo() const { return m_parser.isSet(m_demoOption); }
+    // `islet doctor`: diagnostica a instalação e sai (o "doctor" é a primeira palavra solta).
+    bool doctor() const { return !hasTimer() && m_parser.positionalArguments().value(0) == QLatin1String("doctor"); }
     bool hasTimer() const { return m_parser.isSet(m_timerOption); }
     QString timerSpec() const { return m_parser.value(m_timerOption); }
     // Nome opcional do timer: tudo que vem depois das opções.

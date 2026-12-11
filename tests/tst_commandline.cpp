@@ -17,6 +17,7 @@ private slots:
     void invalidTimer_data();
     void invalidTimer();
     void unknownOption();
+    void doctor();
 };
 
 // O primeiro argumento é o nome do programa, como em app.arguments().
@@ -77,6 +78,20 @@ void TestCommandLine::unknownOption()
     CommandLine cli;
     QVERIFY(!cli.parse(args({"--nao-existe"})));
     QVERIFY(!cli.errorText().isEmpty());
+}
+
+void TestCommandLine::doctor()
+{
+    CommandLine cli;
+    QVERIFY(cli.parse({"islet", "doctor"}));
+    QVERIFY(cli.doctor());
+    // "doctor" como nome de um timer não é o comando.
+    CommandLine timer;
+    QVERIFY(timer.parse({"islet", "--timer", "10m", "doctor"}));
+    QVERIFY(!timer.doctor());
+    CommandLine plain;
+    QVERIFY(plain.parse({"islet"}));
+    QVERIFY(!plain.doctor());
 }
 
 QTEST_MAIN(TestCommandLine)

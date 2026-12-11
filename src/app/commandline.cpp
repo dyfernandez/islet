@@ -20,6 +20,9 @@ CommandLine::CommandLine()
 {
     m_parser.setApplicationDescription(QStringLiteral("Dynamic island for KDE Plasma"));
     m_parser.addHelpOption();
+    m_parser.addPositionalArgument(QStringLiteral("doctor"),
+                                   QStringLiteral("Confere a instalação (sessão Wayland, KDE Connect, serviço...) e diz o que falta."),
+                                   QStringLiteral("[doctor]"));
     m_parser.addOption(m_screenOption);
     m_parser.addOption(m_settingsOption);
     m_parser.addOption(m_toggleOption);

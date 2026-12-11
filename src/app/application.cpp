@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/application.h"
 
+#include "app/doctorprobe.h"
 #include "app/ipcservice.h"
 #include "app/layerwindow.h"
 #include "features/countdown.h"
@@ -37,14 +38,22 @@ int Application::run()
 
 std::optional<int> Application::prepare()
 {
+    if (const auto exitCode = m_cli.process(m_app.arguments()))
+        return *exitCode;
+
+    // `islet doctor` roda antes da checagem de Wayland: é justamente para quem não consegue
+    // subir a ilha e quer saber por quê.
+    if (m_cli.doctor()) {
+        const auto checks = DoctorReport::build(DoctorProbe::collect());
+        fputs(DoctorReport::render(checks).toUtf8().constData(), stdout);
+        return DoctorReport::hasFailure(checks) ? 1 : 0;
+    }
+
     if (m_app.platformName() != QLatin1String("wayland")) {
         qCritical("islet: só funciona em sessão Wayland (plataforma atual: %s)",
                   qPrintable(m_app.platformName()));
         return 1;
     }
-
-    if (const auto exitCode = m_cli.process(m_app.arguments()))
-        return *exitCode;
     m_screenPicker.emplace(m_cli.screen());
 
     // `islet --settings` / `--toggle` / `--timer` com a ilha já rodando: só pedem a ela.
