@@ -10,9 +10,10 @@ import Islet
 Window {
     id: root
 
-    // Espaço máximo que a pílula pode ocupar.
-    width: 480
-    height: 526
+    // Espaço máximo que a pílula pode ocupar (420 x 518), mais 40 px de folga em volta para a
+    // sombra não ser cortada. A InputMask deixa o clique passar fora da pílula.
+    width: 500
+    height: 566
     color: "transparent"
     flags: Qt.FramelessWindowHint
     // O main.cpp configura o layer-shell e só então mostra a janela.
@@ -292,7 +293,7 @@ Window {
         id: pill
 
         x: (root.width - width) / 2
-        y: 6   // folga no topo; o pixel 0 da janela é da borda ativa
+        y: 8   // folga no topo; o pixel 0 da janela é da borda ativa
         notifying: root.notifying
         homeOpen: root.homeOpen
         timerAlert: root.timerAlert

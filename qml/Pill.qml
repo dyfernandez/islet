@@ -4,6 +4,7 @@
 // Início, timer, player). Só decide tamanho, forma e animação de entrada e saída; o que
 // aparece dentro são as views, e quando abrir ou recolher é do IslandCoordinator.
 import QtQuick
+import QtQuick.Effects
 
 Rectangle {
     id: pill
@@ -55,9 +56,19 @@ Rectangle {
               : 38
     radius: pill.notifying || pill.expanded || pill.homeOpen || pill.timerAlert ? 30 : height / 2
     color: Theme.surface
-    border.width: 1
-    border.color: Theme.hairline
+    border.width: 0
     clip: true
+
+    // Sombra da ilha: 0 10 30 .35 e 0 2 6 .25 do DESIGN.md, em uma só (a janela tem 40 px de
+    // folga em volta para ela não ser cortada).
+    layer.enabled: true
+    layer.effect: MultiEffect {
+        shadowEnabled: true
+        shadowColor: "#000000"
+        shadowOpacity: 0.45
+        shadowBlur: 0.7
+        shadowVerticalOffset: 8
+    }
 
     // Entrada: nasce da borda de cima (escala 0,6 a 1 com fade). Saída: o mesmo caminho de
     // volta, mais curta. Com movimento reduzido, só o fade.

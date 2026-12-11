@@ -8,8 +8,8 @@ pragma Singleton
 import QtQuick
 
 QtObject {
-    // Superfície: cinza de sistema a 93 %: deixa passar um pouco da cor de trás, mas não o texto das janelas (a 86 % o texto aparecia através).
-    readonly property color surface: Qt.rgba(28 / 255, 28 / 255, 30 / 255, 0.93)
+    // Superfície da ilha: preto puro, com sombra por fora (ver Pill.qml).
+    readonly property color surface: "#000000"
     readonly property color hairline: "#22ffffff"
     readonly property color windowBackground: "#1C1C1E"   // janelas normais (painel): opaco
     readonly property color fill: "#29EBEBF5"        // botões e linhas internas
@@ -33,9 +33,8 @@ QtObject {
     readonly property int fadeMs: 180
 
     // ---- Visual 2.0 (docs/DESIGN.md): tokens novos. Ainda não usados pelas telas; cada passo
-    // do visual troca os valores antigos por estes. `surface` e `textSecondary` mudam de
-    // valor nos passos 2 e 3, quando as telas passarem a usar o preto e o cinza novos.
-    readonly property color surfaceNew: "#000000"         // ilha preta (vai substituir `surface`)
+    // do visual troca os valores antigos por estes. `textSecondary` muda de
+    // valor no passo 3, quando as telas passarem a usar o preto e o cinza novos.
     readonly property color surfaceInner: "#1C1C1E"       // cartões e chips dentro da ilha
     readonly property color surfaceInner2: "#2C2C2E"      // botões dentro de cartões
     readonly property color trackColor: "#3A3A3C"         // trilho da barra de progresso
