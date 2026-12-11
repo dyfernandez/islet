@@ -430,7 +430,6 @@ Window {
             shown: root.expanded && !root.notifying && !root.homeOpen && !root.timerAlert
             expanded: root.expanded
             player: mpris
-            battery: phoneBattery
             discAngle: root.discAngle
             volumeMode: root.volumeMode
             onVolumeModeToggled: island.toggleVolumeMode()

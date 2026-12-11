@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// O player expandido: capa, título, progresso, botões, volume e a lista de avisos recentes.
-// Só desenha; o que toca vem do Mpris (src/sources/mpris.h).
+// O player expandido (408 de largura, raio 32, padding 16): disco de 96, título, artista, os
+// botões agrupados, progresso e, embaixo, a lista de avisos recentes. A bateria do celular e a
+// engrenagem ficam no Início. Só desenha; o que toca vem do Mpris (src/sources/mpris.h).
 import QtQuick
 
 Item {
@@ -10,7 +11,6 @@ Item {
     property bool shown: false
     property bool expanded: false
     required property var player             // o Mpris
-    required property var battery            // a PhoneBattery
     property real discAngle: 0
     property bool volumeMode: false          // a barra de volume ocupa o lugar dos botões
     required property var recent             // o History (avisos recentes)
@@ -19,6 +19,9 @@ Item {
     signal volumeModeToggled()
     signal historyOpenRequested()
     signal replyRequested(var notification)
+
+    // Altura do bloco do player (sem a lista de recentes): 16 + 96 + 14 + 4 + 6 + 13 + 16.
+    readonly property int contentHeight: 165
 
     opacity: view.shown ? 1 : 0
     visible: opacity > 0
@@ -29,280 +32,244 @@ Item {
         anchors.fill: parent
         visible: view.player.hasPlayer
 
-        // Linha de status: bateria do celular (só se o KDE Connect informou) e engrenagem,
-        // no mesmo alinhamento. A engrenagem abre o painel de configurações.
-        Row {
-            id: statusRow
+        ArtImage {
+            id: bigArt
+            width: 96
+            height: 96
+            radius: 48
+            disc: true
+            rotation: view.discAngle
+            anchors.left: parent.left
+            anchors.leftMargin: Theme.space4
+            anchors.top: parent.top
+            anchors.topMargin: Theme.space4
+            source: view.player.artUrl
+        }
+
+        // Título e artista em cima; os botões embaixo, alinhados à esquerda do texto.
+        Column {
+            anchors.left: bigArt.right
+            anchors.leftMargin: Theme.space4
             anchors.right: parent.right
-            anchors.rightMargin: 16
-            y: 16
-            height: 24
-            spacing: 10
+            anchors.rightMargin: Theme.space4
+            anchors.top: bigArt.top
+            spacing: 2
 
-            Row {
-                id: batteryChip
-                visible: view.battery.charge >= 0
-                spacing: 4
-                anchors.verticalCenter: parent.verticalCenter
-                readonly property bool low: view.battery.charge <= 15 && !view.battery.charging
-                readonly property color tone: low ? Theme.red : Theme.textSecondary
-                Icon {
-                    name: view.battery.charging ? "battery-charging" : batteryChip.low ? "battery-warning" : "device-mobile"
-                    tint: batteryChip.tone
-                    size: 16
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-                Text {
-                    text: view.battery.charge + "%"
-                    color: batteryChip.tone
-                    font.pixelSize: 13
-                    anchors.verticalCenter: parent.verticalCenter
-                }
+            MarqueeText {
+                width: parent.width
+                text: view.player.title
+                color: Theme.text
+                pixelSize: Theme.fontTitle
+                bold: true
+                active: view.expanded
             }
-
-            Icon {
-                id: gearButton
-                name: "gear"
-                size: 18
-                tint: gearArea.containsMouse ? Theme.text : Theme.textSecondary
-                anchors.verticalCenter: parent.verticalCenter
-                MouseArea {
-                    id: gearArea
-                    anchors.fill: parent
-                    anchors.margins: -6
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: settings.open()
-                }
+            Text {
+                width: parent.width
+                text: view.player.artist
+                visible: text !== ""   // sem artista, a linha some (o Column fecha o espaço)
+                color: Theme.textSecondaryNew
+                font.pixelSize: Theme.fontBody
+                elide: Text.ElideRight
             }
         }
 
-    ArtImage {
-        id: bigArt
-        width: 104
-        height: 104
-        radius: 52
-        disc: true
-        rotation: view.discAngle
-        anchors.left: parent.left
-        anchors.leftMargin: 12
-        anchors.top: parent.top
-        anchors.topMargin: 12
-        source: view.player.artUrl
-    }
+        // Botões: anterior (36), tocar/pausar (44, círculo branco), próxima (36) e o volume à direita.
+        Row {
+            id: controls
+            anchors.left: bigArt.right
+            anchors.leftMargin: Theme.space4
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.space4
+            anchors.bottom: bigArt.bottom
+            height: 44
+            spacing: 6
+            opacity: view.volumeMode ? 0 : 1
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: motion.duration(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 
-    Column {
-        anchors.left: bigArt.right
-        anchors.leftMargin: 16
-        anchors.right: parent.right
-        anchors.rightMargin: statusRow.width + 28   // a linha de status fica à direita do título
-        anchors.top: parent.top
-        anchors.topMargin: 16
-        spacing: 2
-
-        MarqueeText {
-            width: parent.width
-            text: view.player.title
-            color: "white"
-            pixelSize: 16
-            bold: true
-            active: view.expanded
-        }
-        Text {
-            width: parent.width
-            text: view.player.artist
-            visible: text !== ""   // sem artista, a linha some (o Column fecha o espaço)
-            color: Theme.textSecondary
-            font.pixelSize: 13
-            elide: Text.ElideRight
-        }
-    }
-
-    // Barra de progresso.
-    Rectangle {
-        id: track
-        anchors.left: bigArt.right
-        anchors.leftMargin: 16
-        anchors.right: parent.right
-        anchors.rightMargin: 20
-        y: 62
-        height: 5
-        radius: 2.5
-        color: Theme.track
-
-        Rectangle {
-            width: track.width * view.player.progress
-            height: parent.height
-            radius: 2.5
-            color: "white"
-            // Só anima com a pílula aberta: uma animação escondida ainda mantém a tela
-            // redesenhando e custava ~3 pontos de CPU com a pílula compacta.
-            Behavior on width { enabled: view.expanded; NumberAnimation { duration: 900 } }
-        }
-    }
-
-    // Tempo decorrido (esquerda) e total (direita). Só aparecem quando o
-    // player informa; alguns (como páginas web) não informam.
-    Text {
-        anchors.left: track.left
-        y: 71
-        color: Theme.textSecondary
-        font.pixelSize: 12
-        font.features: { "tnum": 1 }   // dígitos de mesma largura: o texto não "dança"
-        visible: view.player.positionSeconds > 0 || view.player.lengthSeconds > 0
-        text: TimeFormat.clock(view.player.positionSeconds)
-    }
-    Text {
-        anchors.right: track.right
-        y: 71
-        color: Theme.textSecondary
-        font.pixelSize: 12
-        font.features: { "tnum": 1 }
-        visible: view.player.lengthSeconds > 0
-        // Tempo que falta (como no iPhone); se a posição passar do total, mostra zero.
-        text: "\u2212" + TimeFormat.clock(Math.max(0, view.player.lengthSeconds - view.player.positionSeconds))
-    }
-
-    // Botões: anterior, tocar/pausar, próxima.
-    Row {
-        anchors.left: bigArt.right
-        anchors.leftMargin: 16
-        anchors.right: parent.right
-        anchors.rightMargin: 58          // deixa espaço para o botão de volume
-        y: 90
-        opacity: view.volumeMode ? 0 : 1
-        visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: motion.duration(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
-        height: 30
-        spacing: 28
-        // Centraliza o conjunto na coluna.
-        leftPadding: (width - (3 * 30 + 2 * 28)) / 2
-
-        Repeater {
-            model: ["previous", "playPause", "next"]
             Item {
-                required property string modelData
-                width: 30
-                height: 30
-
+                width: 36; height: 36
+                anchors.verticalCenter: parent.verticalCenter
+                Icon { anchors.centerIn: parent; size: 22; name: "skip-back-fill" }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: view.player.previous() }
+            }
+            Rectangle {
+                width: 44; height: 44; radius: 22
+                color: "white"
+                anchors.verticalCenter: parent.verticalCenter
                 Icon {
                     anchors.centerIn: parent
-                    size: parent.modelData === "playPause" ? 30 : 24
-                    name: parent.modelData === "previous" ? "skip-back-fill"
-                          : parent.modelData === "next" ? "skip-forward-fill"
-                          : view.player.playing ? "pause-fill" : "play-fill"
+                    size: 22
+                    tint: "black"
+                    name: view.player.playing ? "pause-fill" : "play-fill"
                 }
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: view.player[parent.modelData]()
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: view.player.playPause() }
+            }
+            Item {
+                width: 36; height: 36
+                anchors.verticalCenter: parent.verticalCenter
+                Icon { anchors.centerIn: parent; size: 22; name: "skip-forward-fill" }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: view.player.next() }
+            }
+            Item { width: controls.width - 36 - 44 - 36 - (volumeButton.visible ? 36 + 6 : 0) - 3 * 6; height: 1 }
+
+            // Só aparece se o player deixa controlar o volume.
+            Item {
+                id: volumeButton
+                width: 36; height: 36
+                anchors.verticalCenter: parent.verticalCenter
+                visible: view.player.volume >= 0
+                VolumeIcon {
+                    anchors.centerIn: parent
+                    level: view.player.volume
+                    color: Theme.textSecondaryNew
                 }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: view.volumeModeToggled() }
             }
         }
-    }
 
-    // Botão de volume: alterna entre os botões e a barra de volume.
-    // Só aparece se o player deixa controlar o volume.
-    Item {
-        id: volumeButton
-        width: 30
-        height: 30
-        anchors.right: parent.right
-        anchors.rightMargin: 20
-        y: 90
-        visible: view.player.volume >= 0
+        // Barra de volume no lugar dos botões: ícone, controle deslizante e a porcentagem.
+        Item {
+            id: volumeRow
+            anchors.left: bigArt.right
+            anchors.leftMargin: Theme.space4
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.space4
+            anchors.bottom: bigArt.bottom
+            height: 44
+            opacity: view.volumeMode ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: motion.duration(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 
-        VolumeIcon {
-            anchors.centerIn: parent
-            level: view.player.volume
-            color: view.volumeMode ? Theme.green : "white"
-        }
-        MouseArea {
-            anchors.fill: parent
-            onClicked: view.volumeModeToggled()
-        }
-    }
+            readonly property real value: Math.max(0, view.player.volume)
 
-    // Barra de volume (arrastar ou clicar).
-    Item {
-        id: volumeRow
-        anchors.left: bigArt.right
-        anchors.leftMargin: 16
-        anchors.right: parent.right
-        anchors.rightMargin: 58
-        y: 90
-        height: 30
-        opacity: view.volumeMode ? 1 : 0
-        visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: motion.duration(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
-
-        readonly property real value: Math.max(0, view.player.volume)
-
-        Rectangle {
-            id: volumeTrack
-            anchors.left: parent.left
-            anchors.right: percent.left
-            anchors.rightMargin: 10
-            anchors.verticalCenter: parent.verticalCenter
-            height: 4
-            radius: 2
-            color: Theme.track
+            MouseArea {   // o ícone volta aos botões
+                id: volumeBack
+                width: 28; height: parent.height
+                anchors.left: parent.left
+                cursorShape: Qt.PointingHandCursor
+                onClicked: view.volumeModeToggled()
+                VolumeIcon {
+                    anchors.centerIn: parent
+                    level: view.player.volume
+                    color: Theme.green
+                }
+            }
 
             Rectangle {
-                width: volumeTrack.width * volumeRow.value
+                id: volumeTrack
+                anchors.left: volumeBack.right
+                anchors.leftMargin: 10
+                anchors.right: percent.left
+                anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                height: 6
+                radius: 3
+                color: Theme.trackColor
+
+                Rectangle {
+                    width: volumeTrack.width * volumeRow.value
+                    height: parent.height
+                    radius: 3
+                    color: "white"
+                }
+                Rectangle {
+                    width: 16
+                    height: 16
+                    radius: 8
+                    color: "white"
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: volumeTrack.width * volumeRow.value - width / 2
+                }
+            }
+
+            Text {
+                id: percent
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                width: 36
+                horizontalAlignment: Text.AlignRight
+                color: Theme.text
+                font.pixelSize: Theme.fontSecondary
+                font.weight: Font.DemiBold
+                font.features: { "tnum": 1 }
+                text: Math.round(volumeRow.value * 100) + "%"
+            }
+
+            // Área de toque mais alta que a barra (6 px é difícil de acertar).
+            MouseArea {
+                anchors.left: volumeTrack.left
+                anchors.right: volumeTrack.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: -8
+                anchors.rightMargin: -8
+                height: parent.height
+
+                function setFrom(mouseX) {
+                    // mouseX é relativo a esta área; a barra começa 8 px depois.
+                    view.player.setVolume((mouseX - 8) / volumeTrack.width)
+                }
+                onPressed: mouse => setFrom(mouse.x)
+                onPositionChanged: mouse => { if (pressed) setFrom(mouse.x) }
+            }
+        }
+
+        // Progresso: faixa de 4 px na largura toda e, embaixo, os tempos.
+        Rectangle {
+            id: track
+            anchors.left: parent.left
+            anchors.leftMargin: Theme.space4
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.space4
+            y: Theme.space4 + 96 + 14
+            height: 4
+            radius: 2
+            color: Theme.trackColor
+
+            Rectangle {
+                width: track.width * view.player.progress
                 height: parent.height
                 radius: 2
                 color: "white"
-            }
-            Rectangle {
-                width: 12
-                height: 12
-                radius: 6
-                color: "white"
-                anchors.verticalCenter: parent.verticalCenter
-                x: volumeTrack.width * volumeRow.value - width / 2
+                // Só anima com a pílula aberta: uma animação escondida ainda mantém a tela
+                // redesenhando e custava ~3 pontos de CPU com a pílula compacta.
+                Behavior on width { enabled: view.expanded; NumberAnimation { duration: 900 } }
             }
         }
 
+        // Tempo decorrido (esquerda) e o que falta (direita). Só aparecem quando o player
+        // informa; alguns (como páginas web) não informam.
         Text {
-            id: percent
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            width: 34
-            horizontalAlignment: Text.AlignRight
-            color: Theme.textSecondary
-            font.pixelSize: 12
+            anchors.left: track.left
+            anchors.top: track.bottom
+            anchors.topMargin: 6
+            color: Theme.textSecondaryNew
+            font.pixelSize: Theme.fontCaption
+            font.features: { "tnum": 1 }   // dígitos de mesma largura: o texto não "dança"
+            visible: view.player.positionSeconds > 0 || view.player.lengthSeconds > 0
+            text: TimeFormat.clock(view.player.positionSeconds)
+        }
+        Text {
+            anchors.right: track.right
+            anchors.top: track.bottom
+            anchors.topMargin: 6
+            color: Theme.textSecondaryNew
+            font.pixelSize: Theme.fontCaption
             font.features: { "tnum": 1 }
-            text: Math.round(volumeRow.value * 100) + "%"
-        }
-
-        // Área de toque mais alta que a barra (4 px é difícil de acertar).
-        MouseArea {
-            anchors.left: volumeTrack.left
-            anchors.right: volumeTrack.right
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: -8
-            anchors.rightMargin: -8
-            height: parent.height
-
-            function setFrom(mouseX) {
-                // mouseX é relativo a esta área; a barra começa 8 px depois.
-                view.player.setVolume((mouseX - 8) / volumeTrack.width)
-            }
-            onPressed: mouse => setFrom(mouse.x)
-            onPositionChanged: mouse => { if (pressed) setFrom(mouse.x) }
+            visible: view.player.lengthSeconds > 0
+            // Tempo que falta (como no iPhone); se a posição passar do total, mostra zero.
+            text: "\u2212" + TimeFormat.clock(Math.max(0, view.player.lengthSeconds - view.player.positionSeconds))
         }
     }
 
-    }
-
-    // Notificações recentes: fechado mostra só a mais nova, com "+N" para as
-    // outras; um clique abre a lista (até 5). Clicar numa linha a dispensa.
+    // Notificações recentes: fechado mostra só a mais nova, com "+N" para as outras; um clique
+    // abre a lista (até 5). Clicar numa linha a dispensa.
     HistoryList {
         anchors.left: parent.left
-        anchors.leftMargin: 16
+        anchors.leftMargin: Theme.space4
         anchors.right: parent.right
-        anchors.rightMargin: 16
-        y: view.player.hasPlayer ? 132 : 10
+        anchors.rightMargin: Theme.space4
+        y: view.player.hasPlayer ? view.contentHeight + 4 : 10
         entries: view.recent
         open: view.historyOpen
         replyActive: view.replyActive
