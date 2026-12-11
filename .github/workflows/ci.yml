@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # O Plasma 6 e o LayerShellQt não existem no Ubuntu padrão; o Fedora tem.
+    container: fedora:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependências
+        run: >
+          dnf install -y gcc-c++ cmake ninja-build git
+          qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtdeclarative
+          layer-shell-qt-devel
+      - name: Configurar
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Compilar
+        run: cmake --build build
+      - name: Testes
+        run: ctest --test-dir build --output-on-failure
+        env:
+          QT_QPA_PLATFORM: offscreen

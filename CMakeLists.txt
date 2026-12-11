@@ -5,7 +5,11 @@ project(islet VERSION 1.1.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# Avisos do compilador ligados no projeto todo: código novo precisa compilar limpo.
+add_compile_options(-Wall -Wextra)
+
 find_package(Qt6 6.5 REQUIRED COMPONENTS Quick DBus)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Test)
 find_package(LayerShellQt REQUIRED)
 
 qt_standard_project_setup(REQUIRES 6.5)
@@ -67,3 +71,7 @@ install(FILES packaging/org.islet.Islet.desktop DESTINATION ${CMAKE_INSTALL_DATA
 configure_file(packaging/islet.service.in ${CMAKE_CURRENT_BINARY_DIR}/islet.service @ONLY)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/islet.service
         DESTINATION ${CMAKE_INSTALL_DATADIR}/systemd/user)
+
+# Testes (ctest --test-dir build).
+enable_testing()
+add_subdirectory(tests)
