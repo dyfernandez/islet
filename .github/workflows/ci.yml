@@ -15,7 +15,7 @@ jobs:
       - name: Dependências
         run: >
           dnf install -y gcc-c++ cmake ninja-build git
-          qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtdeclarative
+          qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtdeclarative qt6-qtsvg
           layer-shell-qt-devel
       - name: Configurar
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release

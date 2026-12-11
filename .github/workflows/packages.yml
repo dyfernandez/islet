@@ -1,0 +1,69 @@
+name: Packages
+
+# Gera o RPM (Fedora) e o .deb (Debian 13) a cada tag v*, para testar o pacote antes de
+# publicar, e anexa os dois à release da tag. Também roda à mão (Actions > Packages > Run
+# workflow) só para conferir que os pacotes constroem, sem criar release.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  rpm:
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ferramentas
+        run: dnf install -y rpm-build rpmdevtools git dnf-plugins-core
+      - name: Fonte e dependências
+        run: |
+          VERSION=$(grep -m1 '^Version:' packaging/islet.spec | awk '{print $2}')
+          mkdir -p ~/rpmbuild/SOURCES
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git archive --format=tar.gz --prefix=islet-$VERSION/ -o ~/rpmbuild/SOURCES/islet-$VERSION.tar.gz HEAD
+          dnf builddep -y packaging/islet.spec
+      - name: Construir o RPM (roda os testes no %check)
+        run: rpmbuild -bb packaging/islet.spec
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpm
+          path: ~/rpmbuild/RPMS/**/*.rpm
+
+  deb:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependências
+        run: |
+          apt-get update
+          apt-get install -y build-essential devscripts equivs fakeroot
+          mk-build-deps -i -r -t "apt-get -y --no-install-recommends" debian/control
+      - name: Construir o .deb (roda os testes)
+        run: dpkg-buildpackage -us -uc -b
+      - name: Reunir o pacote
+        run: mkdir -p out && mv ../*.deb out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb
+          path: out/*.deb
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [rpm, deb]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: pkgs
+          merge-multiple: true
+      - name: Anexar à release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Islet ${GITHUB_REF_NAME#v}" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" pkgs/* --repo "$GITHUB_REPOSITORY" --clobber
