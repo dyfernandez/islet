@@ -186,33 +186,24 @@ Window {
     }
 
     // Recentes: aparecem num cartão embaixo do player expandido, pra não se perder
-    // uma notificação que passou enquanto você olhava outra coisa.
-    property var notifHistory: []            // a mais nova primeiro
-    readonly property int maxHistory: 5
-    readonly property int historyMinutes: 30
-
-    function pruneHistory() {
-        const limit = Date.now() - historyMinutes * 60 * 1000
-        notifHistory = notifHistory.filter(n => n.time > limit)
+    // uma notificação que passou enquanto você olhava outra coisa. As regras (últimos 5,
+    // 30 minutos, sem repetir o mesmo aviso) estão em src/core/history.h.
+    History {
+        id: history
+        onChanged: {
+            if (count <= 1) root.historyOpen = false
+            if (count === 0 && !mpris.hasPlayer && root.replyTarget === null) root.expanded = false
+        }
     }
 
-    // Lista aberta: mostra todas as recentes (até maxHistory) em vez de só a mais nova.
+    // Lista aberta: mostra todas as recentes (até 5) em vez de só a mais nova.
     property bool historyOpen: false
-    readonly property int visibleHistoryRows: historyOpen ? notifHistory.length : Math.min(1, notifHistory.length)
-    onNotifHistoryChanged: {
-        if (notifHistory.length <= 1) historyOpen = false
-        if (notifHistory.length === 0 && !mpris.hasPlayer && replyTarget === null) expanded = false
-    }
-
-    function removeHistoryAt(index) {
-        notifHistory = notifHistory.filter((_, i) => i !== index)
-    }
-
+    readonly property int visibleHistoryRows: historyOpen ? history.count : Math.min(1, history.count)
     Timer {
         interval: 60000
         repeat: true
-        running: root.notifHistory.length > 0
-        onTriggered: root.pruneHistory()
+        running: history.count > 0
+        onTriggered: history.prune()
     }
 
     // ---- Responder (mensagens do celular via KDE Connect) -------------------
@@ -303,7 +294,7 @@ Window {
 
     // O celular limpou a notificação (você leu lá, ou respondeu): some daqui também.
     function phoneRemoved(phoneId) {
-        notifHistory = notifHistory.filter(h => h.phoneId !== phoneId)
+        history.removeByPhoneId(phoneId)
         waiting.removeByPhoneId(phoneId)
         if (currentNotif && currentNotif.phoneId === phoneId && replyTarget === null)
             dismissNotif()
@@ -381,30 +372,15 @@ Window {
         n.time = Date.now()
         if (n.reply === undefined) n.reply = null
         if (n.phoneId === undefined) n.phoneId = ""
-        const fresh = h => n.time - h.time < 8000
 
-        if (n.phoneId !== "") {
-            // A mesma notificação do celular, atualizada (chegou mensagem nova nela).
-            const same = notifHistory.find(h => h.phoneId === n.phoneId)
-            if (same && sameText(same, n)) {
-                // nada novo: só garante que a resposta continua valendo
-                notifHistory = notifHistory.map(h => h.phoneId === n.phoneId ? Object.assign({}, h, { reply: n.reply }) : h)
-                return
-            }
-            // Já chegou antes por outro caminho (ex.: navegador)? Junta, sem abrir de novo.
-            const twin = notifHistory.find(h => h.phoneId === "" && sameText(h, n) && fresh(h))
-            if (twin) {
-                notifHistory = [n].concat(notifHistory.filter(h => h !== twin))
-                if (currentNotif && sameText(currentNotif, n)) currentNotif = n
-                return
-            }
-            notifHistory = notifHistory.filter(h => h.phoneId !== n.phoneId)
-        } else if (notifHistory.some(h => sameText(h, n) && fresh(h))) {
-            return   // duplicata de algo que acabou de chegar
+        const outcome = history.push(n)
+        if (outcome === History.Merged) {
+            // Já tinha chegado por outro caminho: se é o que está na tela, passa a valer esta cópia.
+            if (currentNotif && sameText(currentNotif, n)) currentNotif = n
+            return
         }
-
-        notifHistory = [n].concat(notifHistory).slice(0, maxHistory)
-        pruneHistory()
+        if (outcome !== History.Added)
+            return
         if (silent || replyTarget !== null)
             return
         if (!notifying) {
@@ -458,7 +434,7 @@ Window {
         y: 6   // folga no topo; o pixel 0 da janela é da borda ativa
         // Sem player, a ilha só aparece se houver notificação guardada: um sino com o
         // contador (e, aberta, só a lista).
-        readonly property bool bellOnly: !mpris.hasPlayer && root.notifHistory.length > 0
+        readonly property bool bellOnly: !mpris.hasPlayer && history.count > 0
         // Presente = tem algo a mostrar. Ausente, a pílula mantém o tamanho compacto e some
         // por fade e escala (não encolhe até zero).
         // Pílula de repouso (opção A): uma cápsula pequena, só quando não há mais nada a mostrar.
@@ -574,7 +550,7 @@ Window {
                 spacing: 3
                 Icon { name: "bell-fill"; size: 13; anchors.verticalCenter: parent.verticalCenter }
                 Text {
-                    text: root.notifHistory.length
+                    text: history.count
                     color: "white"
                     font.pixelSize: 13
                     font.bold: true
@@ -981,7 +957,7 @@ Window {
             // Sino vermelho com a quantidade de notificações recentes (some quando não há).
             Rectangle {
                 id: bellBadge
-                visible: root.notifHistory.length > 0 && !countdown.active
+                visible: history.count > 0 && !countdown.active
                 anchors.right: bars.left
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
@@ -1000,7 +976,7 @@ Window {
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Text {
-                        text: root.notifHistory.length
+                        text: history.count
                         color: "white"
                         font.pixelSize: 12
                         font.bold: true
@@ -1505,7 +1481,7 @@ Window {
                 spacing: 4
 
                 Repeater {
-                    model: root.notifHistory
+                    model: history.items
 
                     Rectangle {
                         id: row
@@ -1569,8 +1545,8 @@ Window {
                             anchors.verticalCenter: parent.verticalCenter
                             // "+N" na primeira linha fechada; "✕" (dispensar) com a lista aberta
                             // ou quando só há uma notificação.
-                            readonly property bool isClose: root.historyOpen || root.notifHistory.length === 1
-                            visible: isClose || (row.index === 0 && root.notifHistory.length > 1)
+                            readonly property bool isClose: root.historyOpen || history.count === 1
+                            visible: isClose || (row.index === 0 && history.count > 1)
                             width: isClose ? 12 : badgeText.implicitWidth
                             height: 16
                             z: 2
@@ -1578,7 +1554,7 @@ Window {
                                 id: badgeText
                                 visible: !rowBadge.isClose
                                 anchors.centerIn: parent
-                                text: "+" + (root.notifHistory.length - 1)
+                                text: "+" + (history.count - 1)
                                 color: Theme.textSecondary
                                 font.pixelSize: 12
                             }
@@ -1593,7 +1569,7 @@ Window {
                                 anchors.fill: parent
                                 anchors.margins: -8
                                 enabled: rowBadge.isClose
-                                onClicked: root.removeHistoryAt(row.index)
+                                onClicked: history.removeAt(row.index)
                             }
                         }
 
@@ -1617,12 +1593,12 @@ Window {
                         MouseArea {
                             anchors.fill: parent
                             onClicked: {
-                                if (!root.historyOpen && root.notifHistory.length > 1)
+                                if (!root.historyOpen && history.count > 1)
                                     root.historyOpen = true
                                 else if (row.modelData.reply !== null)
                                     root.openReply(row.modelData)      // mensagem: abre a resposta
                                 else
-                                    root.removeHistoryAt(row.index)    // as outras: clicar dispensa
+                                    history.removeAt(row.index)    // as outras: clicar dispensa
                             }
                         }
                     }

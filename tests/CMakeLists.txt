@@ -56,3 +56,9 @@ add_executable(tst_timeformat tst_timeformat.cpp ${CMAKE_SOURCE_DIR}/src/core/ti
 target_include_directories(tst_timeformat PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_timeformat PRIVATE Qt6::Test Qt6::Qml)
 add_test(NAME timeformat COMMAND tst_timeformat)
+
+add_executable(tst_history tst_history.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/history.cpp ${CMAKE_SOURCE_DIR}/src/core/notification.cpp)
+target_include_directories(tst_history PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_history PRIVATE Qt6::Test Qt6::Qml)
+add_test(NAME history COMMAND tst_history)
