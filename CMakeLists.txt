@@ -18,6 +18,7 @@ qt_add_executable(islet
     src/app/main.cpp
     src/app/commandline.cpp src/app/commandline.h
     src/app/ipcservice.cpp src/app/ipcservice.h
+    src/app/layerwindow.cpp src/app/layerwindow.h
     src/app/screenpicker.cpp src/app/screenpicker.h
     src/settings/settingspanel.cpp src/settings/settingspanel.h
 )
