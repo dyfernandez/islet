@@ -3,7 +3,7 @@
 // Testa como o timer entende o que o usuário digita ("10", "1h30", "25:00"...).
 #include <QtTest>
 
-#include "countdown.h"
+#include "features/countdown.h"
 
 class TestCountdown : public QObject
 {

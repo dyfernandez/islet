@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "countdown.h"
+#include "features/countdown.h"
 
 #include <QDateTime>
 #include <QDir>

@@ -14,7 +14,7 @@ find_package(LayerShellQt REQUIRED)
 
 qt_standard_project_setup(REQUIRES 6.5)
 
-qt_add_executable(islet src/main.cpp)
+qt_add_executable(islet src/app/main.cpp)
 
 # Os arquivos QML ficam em qml/, mas dentro do módulo aparecem na raiz
 # (assim "Main" e "ArtImage" são carregados por nome).
@@ -32,7 +32,10 @@ qt_add_qml_module(islet
     URI Islet
     VERSION 1.0
     QML_FILES qml/Main.qml qml/ArtImage.qml qml/VolumeIcon.qml qml/MarqueeText.qml qml/ListEditor.qml qml/SettingsWindow.qml qml/Icon.qml qml/Theme.qml qml/Ring.qml
-    SOURCES src/mpris.cpp src/mpris.h src/inputmask.h src/notifications.cpp src/notifications.h src/kdeconnect.cpp src/kdeconnect.h src/config.cpp src/config.h src/glyphs.cpp src/glyphs.h src/countdown.cpp src/countdown.h src/demo.cpp src/demo.h
+    SOURCES src/sources/mpris.cpp src/sources/mpris.h src/sources/notifications.cpp src/sources/notifications.h src/sources/kdeconnect.cpp src/sources/kdeconnect.h
+            src/features/countdown.cpp src/features/countdown.h src/features/demo.cpp src/features/demo.h
+            src/settings/config.cpp src/settings/config.h
+            src/ui/glyphs.cpp src/ui/glyphs.h src/ui/inputmask.h
 )
 
 # Ícones Phosphor (MIT) embutidos no executável: ficam em :/icons/<nome>.svg.
@@ -60,7 +63,9 @@ qt_add_resources(islet icons
     assets/icons/x-bold.svg
 )
 
-target_include_directories(islet PRIVATE src)
+# Os fontes incluem por "pasta/arquivo.h" (a raiz é src/). As subpastas entram também
+# porque o gerador de tipos do QML procura cada cabeçalho só pelo nome do arquivo.
+target_include_directories(islet PRIVATE src src/sources src/features src/settings src/ui)
 target_link_libraries(islet PRIVATE Qt6::Quick Qt6::DBus LayerShellQt::Interface)
 
 install(TARGETS islet RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

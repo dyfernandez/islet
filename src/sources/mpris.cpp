@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "mpris.h"
+#include "sources/mpris.h"
 
 #include <QDBusArgument>
 #include <QDBusConnection>

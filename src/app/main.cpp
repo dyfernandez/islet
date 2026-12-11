@@ -20,10 +20,10 @@
 
 #include <LayerShellQt/Window>
 
-#include "config.h"
-#include "countdown.h"
-#include "glyphs.h"
-#include "notifications.h"
+#include "settings/config.h"
+#include "features/countdown.h"
+#include "ui/glyphs.h"
+#include "sources/notifications.h"
 
 namespace {
 

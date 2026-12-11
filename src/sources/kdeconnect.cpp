@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "kdeconnect.h"
+#include "sources/kdeconnect.h"
 
-#include "notifications.h"
+#include "sources/notifications.h"
 
 #include <QDBusArgument>
 #include <QDBusConnection>

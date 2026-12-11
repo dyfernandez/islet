@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "demo.h"
+#include "features/demo.h"
 
-#include "kdeconnect.h"
-#include "notifications.h"
+#include "sources/kdeconnect.h"
+#include "sources/notifications.h"
 
 namespace {
 const QString kDevice = QStringLiteral("demo");

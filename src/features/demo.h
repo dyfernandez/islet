@@ -8,9 +8,9 @@
 #include <QTimer>
 #include <QtQml/qqmlregistration.h>
 
-#include "countdown.h"
-#include "kdeconnect.h"
-#include "notifications.h"
+#include "features/countdown.h"
+#include "sources/kdeconnect.h"
+#include "sources/notifications.h"
 
 #include <functional>
 #include <vector>

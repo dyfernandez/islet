@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "notifications.h"
+#include "sources/notifications.h"
 
 #include <QDBusConnection>
 #include <QDBusInterface>

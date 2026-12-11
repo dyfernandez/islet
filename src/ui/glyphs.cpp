@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "glyphs.h"
+#include "ui/glyphs.h"
 
 #include <QBuffer>
 #include <QFile>

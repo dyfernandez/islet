@@ -24,7 +24,12 @@ notify-send -a Chat "Ana" "Lunch at noon?"           # a single desktop notifica
 
 ## Layout
 
-- `src/`: C++ (D-Bus, KDE Connect, timer, layer-shell setup).
+- `src/app/`: `main.cpp` (starts everything, layer-shell setup).
+- `src/sources/`: inputs that only emit signals: MPRIS, desktop notifications, KDE Connect.
+- `src/features/`: the timer and the `--demo` mode.
+- `src/settings/`: the configuration file.
+- `src/ui/`: icon providers and the click mask.
+- `tests/`: unit tests (`ctest --test-dir build`).
 - `qml/`: the interface. `Main.qml` is the pill; `Theme.qml` has the colors and motion curves.
 - `assets/icons/`: Phosphor icons (MIT), embedded in the executable.
 - `docs/behavior.md`: how each part behaves.
@@ -33,4 +38,4 @@ notify-send -a Chat "Ana" "Lunch at noon?"           # a single desktop notifica
 
 - The island never takes the keyboard except while the reply field or the custom-timer field is open.
 - Anything that touches notifications or sends text must stay opt-in and visible.
-- Say in the pull request how you tested it; there is no automated test suite yet.
+- Say in the pull request how you tested it. Run `ctest --test-dir build` first; the test suite is still small.
