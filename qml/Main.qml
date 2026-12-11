@@ -212,7 +212,13 @@ Window {
         onReplyDismissed: root.closeReply()
         onHistoryRequested: if (!root.notifying) island.openHistory()
     }
-    Component.onCompleted: if (demoMode) demo.start()
+    Component.onCompleted: {
+        if (demoMode)
+            demo.start()
+        else if (config.takeWelcome())
+            pushNotif({ app: "Islet", icon: "", title: "Islet está rodando",
+                        body: "Passe o mouse no topo da tela para abrir o início." }, false)
+    }
 
     // ---- Bateria do celular -------------------------------------------------
     // O nível e quando avisar "bateria baixa" estão em src/core/phonebattery.h.

@@ -67,6 +67,14 @@ void Config::setHomeTrigger(const QString &trigger)
     emit changed();
 }
 
+bool Config::takeWelcome()
+{
+    if (readBool(QStringLiteral("Welcome/Shown"), false))
+        return false;
+    writeBool(QStringLiteral("Welcome/Shown"), true);
+    return true;
+}
+
 bool Config::readBool(const QString &key, bool fallback)
 {
     return m_settings.value(key, fallback).toBool();

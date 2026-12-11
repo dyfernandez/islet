@@ -15,6 +15,7 @@ private slots:
     void ignoredApp();
     void ignoredTitleFragment();
     void nothingIgnoredByDefault();
+    void welcomeOnlyOnce();
     void listIsTrimmed();
     void homeTriggerRejectsUnknown();
 };
@@ -31,6 +32,22 @@ void TestConfig::cleanup()
     config.setIgnoredApps({});
     config.setIgnoredTitles({});
     config.setHomeTrigger(QStringLiteral("edge"));
+}
+
+void TestConfig::welcomeOnlyOnce()
+{
+    // As boas-vindas aparecem na primeira execução e nunca mais (nem em outra instância).
+    Config first;
+    {
+        QSettings file(first.filePath(), QSettings::IniFormat);
+        file.remove(QStringLiteral("Welcome"));
+        file.sync();
+    }
+    first.reload();
+    QVERIFY(first.takeWelcome());
+    QVERIFY(!first.takeWelcome());
+    Config second;
+    QVERIFY(!second.takeWelcome());
 }
 
 void TestConfig::nothingIgnoredByDefault()

@@ -17,6 +17,12 @@ How each part behaves. For install and the short tour, see the [README](../READM
 - A title that does not fit scrolls in a loop (only while it is visible, so it costs no CPU
   when paused or collapsed).
 
+## First run
+
+The very first time Islet starts, it shows one notification, "Islet está rodando — passe o mouse no
+topo da tela para abrir o início", because the pill is hidden when nothing is playing. It is
+shown once and never again (`Welcome/Shown=true` in `islet.conf`); it also goes to the recent list.
+
 ## Notifications
 
 - Each desktop notification opens the island for about 5 seconds (a bit longer for long

@@ -61,6 +61,11 @@ public:
     bool homeNowPlaying() { return readBool(QStringLiteral("Home/NowPlaying"), true); }
     void setHomeNowPlaying(bool on) { writeBool(QStringLiteral("Home/NowPlaying"), on); }
 
+    // Primeira execução: devolve true uma única vez (e anota no arquivo), para a ilha dar as
+    // boas-vindas. A pílula fica escondida sem nada tocando, então quem acabou de instalar
+    // precisa saber que ela está rodando.
+    Q_INVOKABLE bool takeWelcome();
+
     Q_INVOKABLE bool isIgnored(const QString &app, const QString &title);
     // Relê o arquivo (o painel chama ao abrir, caso ele tenha sido editado à mão).
     Q_INVOKABLE void reload();
