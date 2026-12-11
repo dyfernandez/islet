@@ -33,8 +33,8 @@ Meta: o projeto arrumado em POO, com testes e CI, e a nova aparência (preto, ca
 
 ### Base (guia de POO, passos 1 a 6)
 
-- [ ] Warnings no CMake (`-Wall -Wextra`), `tests/` com o primeiro teste (`Countdown::parseSeconds`) e GitHub Actions rodando build e testes.
-- [ ] 🟢 **`islet --demo`:** simula todos os estados, um atrás do outro (música, notificação, chamada, timer, bateria, sino...). Serve para conferir cada passo seguinte, tirar prints e gravar o GIF do README. Substitui o `tools/fake_player.py`. Fazer logo depois do CI.
+- [x] Warnings no CMake (`-Wall -Wextra`), `tests/` com o primeiro teste (`Countdown::parseSeconds`) e GitHub Actions rodando build e testes.
+- [ ] 🟢 **`islet --demo`:** simula todos os estados, um atrás do outro (música, notificação, chamada, timer, bateria, sino...). Serve para conferir cada passo seguinte, tirar prints e gravar o GIF do README. Substitui o `tools/fake_player.py`. Fazer logo depois do CI. **Em andamento:** passo 1 pronto (notificação, mensagem, chamada, bateria); falta o passo 2 (música e timer) e aposentar o `fake_player.py`.
 - [ ] Mover arquivos para as pastas novas (`app/`, `sources/`, `core/`, `features/`, `settings/`, `ui/`), só com ajustes no CMake.
 - [ ] Esvaziar o `main.cpp`: extrair `ScreenPicker`, `LayerWindow`, `IpcService` e `CommandLine`.
 - [ ] Partir o `Config` em `Config`, `Autostart` e `MotionPreferences`.
