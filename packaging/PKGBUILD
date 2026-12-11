@@ -7,7 +7,7 @@ pkgdesc='Dynamic island for KDE Plasma (music, notifications, calls, timer)'
 arch=('x86_64')
 url='https://github.com/dyfernandez/islet'
 license=('GPL-3.0-or-later')
-depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'layer-shell-qt')
+depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-wayland' 'layer-shell-qt')
 makedepends=('cmake' 'ninja')
 optdepends=('kdeconnect: phone notifications, calls and battery'
             'libcanberra: sound when a timer ends')

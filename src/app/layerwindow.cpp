@@ -38,7 +38,9 @@ void LayerWindow::attach(QQuickWindow *window, QScreen *target)
     if (target) {
         // O layer-shell tem a própria noção de monitor; a do QWindow não basta.
         window->setScreen(target);
+#ifdef ISLET_LAYER_HAS_SETSCREEN
         m_layer->setScreen(target);
+#endif
     }
     applyLayer();
     // Vale também em tempo de execução: o painel de configurações pode trocar a camada.
@@ -80,6 +82,8 @@ void LayerWindow::moveToPickedScreen()
     qInfo("islet: telas mudaram; movendo a ilha para %s", qPrintable(screen->name()));
     m_window->hide();
     m_window->setScreen(screen);
+#ifdef ISLET_LAYER_HAS_SETSCREEN
     m_layer->setScreen(screen);
+#endif
     m_window->show();
 }

@@ -8,9 +8,22 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # Avisos do compilador ligados no projeto todo: código novo precisa compilar limpo.
 add_compile_options(-Wall -Wextra)
 
+# Os ícones são SVG: o Qt só os lê com o plugin de imagem SVG (pacote qt6-svg, que vai nas
+# dependências de execução dos pacotes em packaging/ e debian/; aqui não precisa do -devel).
 find_package(Qt6 6.5 REQUIRED COMPONENTS Quick DBus)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Test)
 find_package(LayerShellQt REQUIRED)
+
+# O layer-shell-qt mais novo escolhe o monitor por LayerShellQt::Window::setScreen; nas versões
+# antigas (por exemplo, a do Debian 13) esse método não existe e vale o QWindow::setScreen.
+include(CheckCXXSourceCompiles)
+set(CMAKE_REQUIRED_LIBRARIES LayerShellQt::Interface Qt6::Gui)
+check_cxx_source_compiles("
+#include <LayerShellQt/Window>
+#include <QScreen>
+int main() { LayerShellQt::Window *w = nullptr; QScreen *s = nullptr; w->setScreen(s); return 0; }
+" ISLET_LAYER_HAS_SETSCREEN)
+unset(CMAKE_REQUIRED_LIBRARIES)
 
 qt_standard_project_setup(REQUIRES 6.5)
 
@@ -77,6 +90,9 @@ qt_add_resources(islet icons
 # porque o gerador de tipos do QML procura cada cabeçalho só pelo nome do arquivo.
 target_include_directories(islet PRIVATE src src/sources src/features src/settings src/ui src/core)
 target_link_libraries(islet PRIVATE Qt6::Quick Qt6::DBus LayerShellQt::Interface)
+if(ISLET_LAYER_HAS_SETSCREEN)
+    target_compile_definitions(islet PRIVATE ISLET_LAYER_HAS_SETSCREEN)
+endif()
 
 install(TARGETS islet RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES packaging/org.islet.Islet.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)

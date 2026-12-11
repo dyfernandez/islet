@@ -14,6 +14,7 @@ BuildRequires:  gcc-c++
 BuildRequires:  cmake(Qt6Core) >= 6.5
 BuildRequires:  cmake(Qt6Quick)
 BuildRequires:  cmake(Qt6DBus)
+BuildRequires:  qt6-qtsvg
 BuildRequires:  cmake(Qt6Test)
 BuildRequires:  cmake(LayerShellQt)
 BuildRequires:  desktop-file-utils
@@ -24,6 +25,8 @@ BuildRequires:  systemd-rpm-macros
 Requires:       layer-shell-qt
 Requires:       qt6-qtwayland
 Requires:       qt6-qtdeclarative
+# Os ícones são SVG: sem o plugin de imagem SVG a ilha fica sem ícones.
+Requires:       qt6-qtsvg
 # Opcionais: notificações, chamadas e bateria do celular; som do timer.
 Recommends:     kdeconnectd
 Recommends:     libcanberra-gtk3

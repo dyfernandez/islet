@@ -1,0 +1,40 @@
+Source: islet
+Section: kde
+Priority: optional
+Maintainer: dyfernandez <dyfernandez@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13),
+               cmake (>= 3.21),
+               ninja-build,
+               pkg-config,
+               qt6-base-dev (>= 6.5),
+               qt6-declarative-dev (>= 6.5),
+               libqt6svg6,
+               qt6-svg-plugins,
+               liblayershellqtinterface-dev,
+               desktop-file-utils,
+               appstream
+Standards-Version: 4.7.0
+Homepage: https://github.com/dyfernandez/islet
+Rules-Requires-Root: no
+
+Package: islet
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends},
+         qt6-wayland,
+         libqt6svg6,
+         qt6-svg-plugins,
+         qml6-module-qtquick,
+         qml6-module-qtquick-controls,
+         qml6-module-qtquick-layouts,
+         qml6-module-qtquick-window,
+         qml6-module-qtquick-shapes,
+         qml6-module-qtquick-effects
+Recommends: kdeconnect, libcanberra-gtk3-module | pulseaudio-utils
+Description: Dynamic island for KDE Plasma
+ Islet is a small black pill at the top of the screen that grows to show what
+ matters: the music that is playing, notifications from the desktop and from an
+ Android phone (through KDE Connect), incoming calls, a timer and the phone
+ battery. Chat messages from the phone can be answered right in the island.
+ .
+ Everything runs on your computer: Islet has no network code of its own.
+ Needs a KDE Plasma 6 Wayland session.
