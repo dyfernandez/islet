@@ -9,24 +9,38 @@ URL:            https://github.com/dyfernandez/islet
 Source0:        %{url}/archive/refs/tags/v%{version}/%{name}-%{version}.tar.gz
 
 BuildRequires:  cmake >= 3.21
-BuildRequires:  ninja-build
 BuildRequires:  gcc-c++
 BuildRequires:  cmake(Qt6Core) >= 6.5
 BuildRequires:  cmake(Qt6Quick)
 BuildRequires:  cmake(Qt6DBus)
-BuildRequires:  qt6-qtsvg
 BuildRequires:  cmake(Qt6Test)
 BuildRequires:  cmake(LayerShellQt)
 BuildRequires:  desktop-file-utils
-BuildRequires:  appstream
 BuildRequires:  systemd-rpm-macros
+# Os nomes dos pacotes mudam entre Fedora e openSUSE; o resto do spec é igual.
+%if 0%{?suse_version}
+BuildRequires:  AppStream
+BuildRequires:  libQt6Svg6
+%else
+BuildRequires:  ninja-build
+BuildRequires:  appstream
+BuildRequires:  qt6-qtsvg
+%endif
 
 # A ilha é uma janela layer-shell em Wayland, desenhada em QML.
+%if 0%{?suse_version}
+Requires:       layer-shell-qt6
+Requires:       qt6-wayland
+Requires:       qt6-declarative-imports
+# Os ícones são SVG: sem o plugin de imagem SVG a ilha fica sem ícones.
+Requires:       libQt6Svg6
+%else
 Requires:       layer-shell-qt
 Requires:       qt6-qtwayland
 Requires:       qt6-qtdeclarative
 # Os ícones são SVG: sem o plugin de imagem SVG a ilha fica sem ícones.
 Requires:       qt6-qtsvg
+%endif
 # Opcionais: notificações, chamadas e bateria do celular; som do timer.
 Recommends:     kdeconnectd
 Recommends:     libcanberra-gtk3
@@ -43,7 +57,12 @@ Everything runs on your computer: Islet has no network code of its own.
 %autosetup
 
 %build
+%if 0%{?suse_version}
+# As macros do openSUSE montam com make; o gerador padrão serve.
+%cmake -DCMAKE_BUILD_TYPE=Release
+%else
 %cmake -G Ninja -DCMAKE_BUILD_TYPE=Release
+%endif
 %cmake_build
 
 %install
@@ -55,7 +74,12 @@ appstreamcli validate --no-net %{buildroot}%{_datadir}/metainfo/org.islet.Islet.
 # O teste "glyphs" fica de fora só aqui: dentro do rpmbuild, e só nele, ele aborta sem mensagem
 # (passa direto, sob gdb, na CI normal, no Debian e no Arch). Causa ainda não achada; o ci.yml
 # continua rodando todos os testes.
+%if 0%{?suse_version}
+# No openSUSE a macro %%ctest não aceita argumentos; o diretório de build se chama "build".
+QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure -E '^glyphs$'
+%else
 CTEST_OUTPUT_ON_FAILURE=1 QT_QPA_PLATFORM=offscreen %ctest -E '^glyphs$'
+%endif
 
 %post
 %systemd_user_post islet.service

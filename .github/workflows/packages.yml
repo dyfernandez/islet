@@ -1,7 +1,7 @@
 name: Packages
 
-# Gera o RPM (Fedora) e o .deb (Debian 13) a cada tag v*, para testar o pacote antes de
-# publicar, e anexa os dois à release da tag. Também roda à mão (Actions > Packages > Run
+# Gera o RPM (Fedora), o RPM (openSUSE Tumbleweed) e o .deb (Debian 13) a cada tag v*, para testar o pacote antes de
+# publicar, e anexa todos à release da tag. Também roda à mão (Actions > Packages > Run
 # workflow) só para conferir que os pacotes constroem, sem criar release.
 on:
   push:
@@ -32,6 +32,36 @@ jobs:
           name: rpm
           path: ~/rpmbuild/RPMS/**/*.rpm
 
+  suse:
+    runs-on: ubuntu-latest
+    container: registry.opensuse.org/opensuse/tumbleweed:latest
+    steps:
+      # git e tar antes do checkout, pelo mesmo motivo do job do Fedora.
+      - name: Ferramentas
+        run: zypper --non-interactive install -y rpm-build rpmdevtools git tar gzip
+      - uses: actions/checkout@v4
+      - name: Fonte e dependências
+        run: |
+          VERSION=$(grep -m1 '^Version:' packaging/islet.spec | awk '{print $2}')
+          SD=$(rpm --eval %_sourcedir)
+          mkdir -p "$SD"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git archive --format=tar.gz --prefix=islet-$VERSION/ -o "$SD/islet-$VERSION.tar.gz" HEAD
+          zypper --non-interactive install -y --no-recommends $(rpmspec -q --buildrequires packaging/islet.spec | sed 's/ >= .*//')
+      - name: Construir o RPM (roda os testes no %check)
+        run: rpmbuild -bb packaging/islet.spec
+      - name: Reunir o pacote (sem os de depuração, com nome próprio)
+        run: |
+          mkdir -p out
+          for f in $(rpm --eval %_rpmdir)/*/islet-[0-9]*.rpm; do
+            b=$(basename "$f" .rpm)
+            cp "$f" "out/${b%.x86_64}.opensuse.x86_64.rpm"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpm-opensuse
+          path: out/*.rpm
+
   deb:
     runs-on: ubuntu-latest
     container: debian:trixie
@@ -53,7 +83,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [rpm, deb]
+    needs: [rpm, suse, deb]
     runs-on: ubuntu-latest
     permissions:
       contents: write

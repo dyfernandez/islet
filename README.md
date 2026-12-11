@@ -91,7 +91,7 @@ and a settings panel. Everything in detail is in [docs/behavior.md](docs/behavio
 
 Needs **Plasma 6** in a **Wayland** session. It is developed and tested on Fedora KDE
 (Plasma 6.8, Qt 6.11). The packages below are built and tested (all unit tests run during the
-build) in clean Fedora, Arch and Debian 13 environments, but only the Fedora one has been used on
+build) in clean Fedora, openSUSE Tumbleweed, Arch and Debian 13 environments, but only the Fedora one has been used on
 a real desktop.
 
 ### Packages
@@ -102,6 +102,7 @@ CI on every tag):
 | Distribution | Install |
 |---|---|
 | **Fedora** | `sudo dnf install ./islet-*.rpm` |
+| **openSUSE Tumbleweed** | `sudo zypper install ./islet-*.opensuse.x86_64.rpm` |
 | **Debian 13, Kubuntu with Plasma 6** | `sudo apt install ./islet_*.deb` |
 | **Arch** | `PKGBUILD` in [packaging/](packaging/): `makepkg -si` in a folder with it (an AUR package is planned) |
 
