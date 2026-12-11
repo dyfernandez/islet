@@ -98,4 +98,6 @@ jobs:
         run: |
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
             || gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Islet ${GITHUB_REF_NAME#v}" --generate-notes
-          gh release upload "$GITHUB_REF_NAME" pkgs/* --repo "$GITHUB_REPOSITORY" --clobber
+          # Só os pacotes de instalação: sem pastas e sem os de depuração.
+          find pkgs -type f \( -name '*.rpm' -o -name '*.deb' \) ! -name '*debuginfo*' ! -name '*debugsource*' ! -name '*dbgsym*' -print0 \
+            | xargs -0 gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber
