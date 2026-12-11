@@ -28,14 +28,14 @@ Column {
             width: list.width
             height: 30
             radius: 15
-            color: Theme.fill
+            color: Theme.surfaceInner
 
             Rectangle {
                 id: rowIconBox
                 width: 20
                 height: 20
-                radius: 5
-                color: Theme.fill
+                radius: 6
+                color: Theme.surfaceInner2
                 anchors.left: parent.left
                 anchors.leftMargin: 8
                 anchors.verticalCenter: parent.verticalCenter

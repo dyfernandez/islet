@@ -60,8 +60,9 @@ How each part behaves. For install and the short tour, see the [README](../READM
 
 - The expanded island shows the phone's charge in the top corner (for example `48%` next to a phone
   icon, with a lightning bolt while charging; it turns red at 15% or less, when not charging).
+  The phone battery and the settings gear are in the **Home**, not in the expanded player.
 - A **"Low battery"** notification shows up when it drops to **20%** and again at **10%**
-  (only when not charging). It re-arms after the phone is charged back above 30%.
+  (only when not charging). The icon box is **orange** at 20% and **red** at 10%. It re-arms after the phone is charged back above 30%.
 - Starting Islet with the battery already low does not raise an alert, it only records the level.
 
 ## Priority
@@ -148,3 +149,15 @@ so a timer, a call or the Home (mouse at the top edge) still show over a video. 
 settings (**Show over fullscreen videos and games**, `OverFullscreen=false` under `[Display]`)
 and the island stays below fullscreen windows. Tested with a fullscreen window; not yet with a
 real video player or game.
+
+## Motion
+
+- The island is one shape that grows and shrinks (width, height and corner radius together): 520 ms
+  with a light spring (a small overshoot). Content that leaves fades out in 140 ms; content that
+  enters waits 30% of the morph and fades in over 260 ms.
+- Icons only move where they ask for attention, one at a time, and only while the state exists:
+  a ringing call swings (`ring`), a low phone battery pulses (`pulse`), a charging phone fills up
+  bar by bar (`fillup`), a finished timer shakes (`shake`). All of it lives in `qml/components/Icon.qml`.
+- With **Reduce motion** on (in the settings, or animations off in Plasma): no spring, no icon
+  animation, no spinning disc, no dancing bars; changes become a short fade (120 ms). Colors still
+  change with the state.
