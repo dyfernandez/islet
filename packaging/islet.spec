@@ -52,7 +52,7 @@ Everything runs on your computer: Islet has no network code of its own.
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/org.islet.Islet.desktop
 appstreamcli validate --no-net %{buildroot}%{_datadir}/metainfo/org.islet.Islet.metainfo.xml
-QT_QPA_PLATFORM=offscreen %ctest
+CTEST_OUTPUT_ON_FAILURE=1 QT_QPA_PLATFORM=offscreen %ctest
 
 %post
 %systemd_user_post islet.service
