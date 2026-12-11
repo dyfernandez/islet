@@ -16,7 +16,7 @@ QtObject {
     readonly property color track: "#2EEBEBF5"       // trilhos de barra
 
     readonly property color text: "white"
-    readonly property color textSecondary: "#99EBEBF5"   // 5,9:1 sobre a superfície
+    readonly property color textSecondary: "#A1A1A6"     // 7:1 sobre o preto
     // Terciário (30 %) só para decoração: 2,5:1, não serve para texto lido.
 
     readonly property color orange: "#FF9F0A"    // timer
@@ -29,16 +29,13 @@ QtObject {
     readonly property var easeOut: [0.23, 1, 0.32, 1, 1, 1]
     readonly property int enterMs: 280
     readonly property int exitMs: 200
-    readonly property int morphMs: 280
+    readonly property int morphMs: 520    // morph com mola (ver MorphAnimation.qml)
     readonly property int fadeMs: 180
 
-    // ---- Visual 2.0 (docs/DESIGN.md): tokens novos. Ainda não usados pelas telas; cada passo
-    // do visual troca os valores antigos por estes. `textSecondary` muda de
-    // valor no passo 3, quando as telas passarem a usar o preto e o cinza novos.
+    // ---- Visual 2.0 (docs/DESIGN.md): superfícies internas, raios, espaçamento e tipografia.
     readonly property color surfaceInner: "#1C1C1E"       // cartões e chips dentro da ilha
     readonly property color surfaceInner2: "#2C2C2E"      // botões dentro de cartões
     readonly property color trackColor: "#3A3A3C"         // trilho da barra de progresso
-    readonly property color textSecondaryNew: "#A1A1A6"   // 7:1 sobre preto (vai substituir `textSecondary`)
     readonly property color textBody: "#E5E5EA"
     readonly property color replyBlue: "#0071E3"          // botão "Responder": 4,7:1 com texto branco
 

@@ -25,6 +25,7 @@ Notification Notification::fromVariantMap(const QVariantMap &map)
     n.critical = map.value(QStringLiteral("critical")).toBool();
     n.phoneId = map.value(QStringLiteral("phoneId")).toString();
     n.time = map.value(QStringLiteral("time")).toLongLong();
+    n.level = map.value(QStringLiteral("level"), -1).toInt();
     // `reply` é { device, id } quando dá para responder; null ou ausente quando não dá.
     const QVariant reply = map.value(QStringLiteral("reply"));
     if (reply.typeId() == QMetaType::QVariantMap) {
@@ -47,6 +48,7 @@ QVariantMap Notification::toVariantMap() const
         {QStringLiteral("critical"), critical},
         {QStringLiteral("phoneId"), phoneId},
         {QStringLiteral("time"), time},
+        {QStringLiteral("level"), level},
     };
     if (hasReply)
         map.insert(QStringLiteral("reply"), QVariantMap{{QStringLiteral("device"), replyDevice},

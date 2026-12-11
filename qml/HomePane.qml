@@ -17,9 +17,8 @@ Item {
     property real discAngle: 0
     signal nowPlayingClicked()
 
-    opacity: view.shown ? 1 : 0
     visible: opacity > 0
-    Behavior on opacity { NumberAnimation { duration: motion.duration(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+    Reveal { target: view; shown: view.shown }
 
     // Linha de cima: relógio 32/600 e data à esquerda; bateria do celular e engrenagem à direita.
     Item {
@@ -44,7 +43,7 @@ Item {
             anchors.leftMargin: 10
             anchors.baseline: homeClock.baseline
             text: view.date
-            color: Theme.textSecondaryNew
+            color: Theme.textSecondary
             font.pixelSize: Theme.fontSecondary
         }
 
@@ -58,7 +57,7 @@ Item {
                 spacing: Theme.space1
                 anchors.verticalCenter: parent.verticalCenter
                 readonly property bool low: view.battery.charge <= 15 && !view.battery.charging
-                readonly property color tone: low ? Theme.red : Theme.textSecondaryNew
+                readonly property color tone: low ? Theme.red : Theme.textSecondary
                 Icon {
                     name: view.battery.charging ? "battery-charging" : parent.low ? "battery-low" : "smartphone"
                     animation: view.battery.charging ? "fillup" : parent.low ? "pulse" : "none"
@@ -86,7 +85,7 @@ Item {
                     anchors.centerIn: parent
                     name: "settings"
                     size: 16
-                    color: homeGearArea.containsMouse ? Theme.text : Theme.textSecondaryNew
+                    color: homeGearArea.containsMouse ? Theme.text : Theme.textSecondary
                 }
                 MouseArea {
                     id: homeGearArea
@@ -142,7 +141,7 @@ Item {
             Text {
                 width: parent.width
                 text: view.player.artist
-                color: Theme.textSecondaryNew
+                color: Theme.textSecondary
                 font.pixelSize: 12
                 elide: Text.ElideRight
             }

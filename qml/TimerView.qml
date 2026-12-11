@@ -10,9 +10,8 @@ Item {
     property bool shown: false
     required property var timer              // o Countdown
 
-    opacity: view.shown ? 1 : 0
     visible: opacity > 0
-    Behavior on opacity { NumberAnimation { duration: motion.duration(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+    Reveal { target: view; shown: view.shown }
     Row {
         anchors.centerIn: parent
         spacing: 7
@@ -25,7 +24,7 @@ Item {
         Text {
             text: TimeFormat.remaining(view.timer.remainingMs)
             color: view.timer.paused ? Theme.textSecondary : Theme.orange
-            font.pixelSize: 15
+            font.pixelSize: Theme.fontSecondary
             font.weight: Font.DemiBold
             font.features: { "tnum": 1 }
             anchors.verticalCenter: parent.verticalCenter

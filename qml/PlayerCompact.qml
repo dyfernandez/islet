@@ -15,9 +15,8 @@ Item {
     property real phase: 0                   // relógio das barrinhas, em segundos
     property bool marqueeActive: true
 
-    opacity: view.shown ? 1 : 0
     visible: opacity > 0
-    Behavior on opacity { NumberAnimation { duration: motion.duration(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+    Reveal { target: view; shown: view.shown }
 
     ArtImage {
         id: smallArt
@@ -27,40 +26,27 @@ Item {
         disc: true
         rotation: view.discAngle
         anchors.left: parent.left
-        anchors.leftMargin: 8
+        anchors.leftMargin: 6
         anchors.verticalCenter: parent.verticalCenter
         source: view.player.artUrl
     }
 
-    // Sino vermelho com a quantidade de notificações recentes (some quando não há).
-    Rectangle {
+    // Sino vermelho com a quantidade de avisos guardados (some quando não há).
+    Row {
         id: bellBadge
         visible: view.notifCount > 0 && !view.timer.active
         anchors.right: bars.left
-        anchors.rightMargin: 8
+        anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
-        height: 18
-        width: bellRow.implicitWidth + 12
-        radius: 9
-        color: Theme.red
-
-        Row {
-            id: bellRow
-            anchors.centerIn: parent
-            spacing: 2
-            Icon {
-                name: "bell"
-                filled: true
-                size: 11
-                anchors.verticalCenter: parent.verticalCenter
-            }
-            Text {
-                text: view.notifCount
-                color: "white"
-                font.pixelSize: 12
-                font.bold: true
-                anchors.verticalCenter: parent.verticalCenter
-            }
+        spacing: 4
+        Icon { name: "bell"; filled: true; size: 14; color: Theme.red; anchors.verticalCenter: parent.verticalCenter }
+        Text {
+            text: view.notifCount
+            color: Theme.red
+            font.pixelSize: 12
+            font.weight: Font.DemiBold
+            font.features: { "tnum": 1 }
+            anchors.verticalCenter: parent.verticalCenter
         }
     }
 
@@ -81,11 +67,11 @@ Item {
         id: compactTime
         visible: view.timer.active
         anchors.right: parent.right
-        anchors.rightMargin: 16
+        anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
         text: TimeFormat.remaining(view.timer.remainingMs)
         color: view.timer.paused ? Theme.textSecondary : Theme.orange
-        font.pixelSize: 14
+        font.pixelSize: Theme.fontSecondary
         font.weight: Font.DemiBold
         font.features: { "tnum": 1 }
     }
@@ -95,13 +81,13 @@ Item {
         id: bars
         visible: !view.timer.active
         anchors.right: parent.right
-        anchors.rightMargin: 16
+        anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 2
+        spacing: 3.5
         height: 14
 
         Repeater {
-            model: 4
+            model: 3
             Rectangle {
                 id: bar
                 required property int index

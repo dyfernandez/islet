@@ -223,7 +223,7 @@ Window {
         // Só avisa quando a queda acontece com a ilha rodando; ao ligar, só anota o nível.
         if (phoneBattery.update(charge, charging))
             pushNotif({ app: "Celular", icon: "", title: "Bateria baixa",
-                        body: "O celular está com " + charge + "%", kind: "battery" }, false)
+                        body: "O celular está com " + charge + "%", kind: "battery", level: charge }, false)
     }
 
     // ---- Chamadas da linha do celular ---------------------------------------
@@ -304,31 +304,25 @@ Window {
         homeTrigger: config.homeTrigger
         homeShowsNow: root.homeShowsNow
         homeTimersShown: config.homeTimers
+        customTimerOpen: root.customTimerOpen
         visibleHistoryRows: root.visibleHistoryRows
         replyExtra: root.replyExtra
         onHoverChanged: hovered => island.pillHoverChanged(hovered, restOnly)
         onClicked: island.pillClicked(restOnly)
 
         // ---- Só o sino (sem player, com notificações guardadas) ----------
-        Rectangle {
+        Row {
             visible: pill.bellOnly && !root.expanded && !root.notifying && !root.homeOpen && !countdown.active && !root.timerAlert
             anchors.centerIn: parent
-            height: 22
-            width: soloRow.implicitWidth + 16
-            radius: 11
-            color: Theme.red
-            Row {
-                id: soloRow
-                anchors.centerIn: parent
-                spacing: 3
-                Icon { name: "bell"; filled: true; size: 13; anchors.verticalCenter: parent.verticalCenter }
-                Text {
-                    text: history.count
-                    color: "white"
-                    font.pixelSize: 13
-                    font.bold: true
-                    anchors.verticalCenter: parent.verticalCenter
-                }
+            spacing: 6
+            Icon { name: "bell"; filled: true; size: 16; color: Theme.red; anchors.verticalCenter: parent.verticalCenter }
+            Text {
+                text: history.count
+                color: "white"
+                font.pixelSize: Theme.fontSecondary
+                font.weight: Font.DemiBold
+                font.features: { "tnum": 1 }
+                anchors.verticalCenter: parent.verticalCenter
             }
         }
 
@@ -342,7 +336,7 @@ Window {
             color: Theme.orange
             opacity: countdown.paused ? 0.45 : 1
             cornerRadius: pill.radius
-            lineWidth: 2.5
+            lineWidth: 2
         }
 
         // ---- Timer sozinho (sem música): ícone e tempo --------------------

@@ -23,9 +23,8 @@ Item {
     // Altura do bloco do player (sem a lista de recentes): 16 + 96 + 14 + 4 + 6 + 13 + 16.
     readonly property int contentHeight: 165
 
-    opacity: view.shown ? 1 : 0
     visible: opacity > 0
-    Behavior on opacity { NumberAnimation { duration: motion.duration(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+    Reveal { target: view; shown: view.shown }
 
     Item {
         id: mediaPane
@@ -67,7 +66,7 @@ Item {
                 width: parent.width
                 text: view.player.artist
                 visible: text !== ""   // sem artista, a linha some (o Column fecha o espaço)
-                color: Theme.textSecondaryNew
+                color: Theme.textSecondary
                 font.pixelSize: Theme.fontBody
                 elide: Text.ElideRight
             }
@@ -124,7 +123,7 @@ Item {
                     anchors.centerIn: parent
                     name: view.player.volume <= 0 ? "volume-mute" : view.player.volume < 0.5 ? "volume-low" : "volume-high"
                     size: 20
-                    color: Theme.textSecondaryNew
+                    color: Theme.textSecondary
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: view.volumeModeToggled() }
             }
@@ -246,7 +245,7 @@ Item {
             anchors.left: track.left
             anchors.top: track.bottom
             anchors.topMargin: 6
-            color: Theme.textSecondaryNew
+            color: Theme.textSecondary
             font.pixelSize: Theme.fontCaption
             font.features: { "tnum": 1 }   // dígitos de mesma largura: o texto não "dança"
             visible: view.player.positionSeconds > 0 || view.player.lengthSeconds > 0
@@ -256,7 +255,7 @@ Item {
             anchors.right: track.right
             anchors.top: track.bottom
             anchors.topMargin: 6
-            color: Theme.textSecondaryNew
+            color: Theme.textSecondary
             font.pixelSize: Theme.fontCaption
             font.features: { "tnum": 1 }
             visible: view.player.lengthSeconds > 0

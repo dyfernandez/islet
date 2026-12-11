@@ -21,6 +21,7 @@ struct Notification
     QString replyId;
     QString phoneId;         // "dispositivo/id" no celular; vazio se veio do PC
     qint64 time = 0;         // quando chegou (ms desde 1970)
+    int level = -1;          // só no aviso de bateria: a carga (0 a 100); -1 nos outros
 
     // Quem espera na fila passa na frente por nível; dentro do mesmo nível vale a ordem
     // de chegada. Ninguém interrompe o que já está na tela (só a chamada, que fura).

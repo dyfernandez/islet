@@ -20,6 +20,7 @@ Rectangle {
     property string homeTrigger: "edge"
     property bool homeShowsNow: false
     property bool homeTimersShown: false
+    property bool customTimerOpen: false      // o campo de "+ outro" está aberto no Início
     property int visibleHistoryRows: 0
     property int replyExtra: 0
     readonly property alias hovered: hover.hovered
@@ -41,24 +42,24 @@ Rectangle {
                                     || pill.hasPlayer || bellOnly || restOnly
     width: pill.notifying ? 400
            : pill.homeOpen ? 408
-           : pill.timerAlert ? 420
+           : pill.timerAlert ? 400
            : timerOnly && !pill.expanded ? 132
-           : pill.timerActive && pill.hasPlayer && !pill.expanded ? 264
+           : (pill.timerActive || pill.historyCount > 0) && pill.hasPlayer && !pill.expanded ? 264
            : restOnly ? 96
-           : !present ? 230
-           : pill.expanded ? 408 : bellOnly ? 78 : 230
+           : !present ? 232
+           : pill.expanded ? 408 : bellOnly ? 72 : 232
     height: pill.notifying ? 76 + pill.replyExtra
-            : pill.timerAlert ? 84
-            : pill.homeOpen ? 64 + (pill.homeShowsNow ? 72 : 0) + (pill.homeTimersShown ? 44 : 0)
+            : pill.timerAlert ? 76
+            : pill.homeOpen ? 64 + (pill.homeShowsNow ? 72 : 0) + (pill.homeTimersShown ? (pill.timerActive ? 72 : pill.customTimerOpen ? 74 : 44) : 0)
             : restOnly ? 22
-            : !present ? 38
+            : !present ? 36
             : pill.expanded
               ? (bellOnly ? 20 + pill.visibleHistoryRows * 34 - 4 + pill.replyExtra
                           : 165 + (pill.visibleHistoryRows > 0 ? 8 + pill.visibleHistoryRows * 34 : 0) + pill.replyExtra)
-              : 38
+              : 36
     radius: pill.notifying ? Theme.radiusCard
             : pill.expanded || pill.homeOpen ? Theme.radiusIsland
-            : pill.timerAlert ? 30 : height / 2
+            : pill.timerAlert ? Theme.radiusCard : height / 2
     color: Theme.surface
     border.width: 0
     clip: true
@@ -95,9 +96,12 @@ Rectangle {
         }
     }
 
-    Behavior on width  { NumberAnimation { duration: motion.duration(Theme.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
-    Behavior on height { NumberAnimation { duration: motion.duration(Theme.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
-    Behavior on radius { NumberAnimation { duration: motion.duration(Theme.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+
+    // O morph: largura, altura e raio andam juntos, com mola leve (OutBack). Com "reduzir
+    // movimento", um fade curto sem mola.
+    Behavior on width  { MorphAnimation {} }
+    Behavior on height { MorphAnimation {} }
+    Behavior on radius { MorphAnimation {} }
 
     // Mouse dentro por 1 s: expande. Mouse dentro: não recolhe.
     // Mouse fora: espera 1 s e recolhe.

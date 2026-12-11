@@ -16,11 +16,11 @@ Item {
     signal customStarted()
 
     function focusCustom() { customField.forceActiveFocus() }
+    function startCustom() { if (countdown.start(customField.text, "")) view.customStarted() }
 
-    height: 32
-    opacity: view.shown ? 1 : 0
+    height: countdown.active ? 60 : view.customOpen ? 62 : 32
     visible: opacity > 0
-    Behavior on opacity { NumberAnimation { duration: motion.duration(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+    Reveal { target: view; shown: view.shown }
 
     // Sem timer: 5, 10, 25 e "+ outro".
     Row {
@@ -44,7 +44,7 @@ Item {
             height: 32
             radius: 16
             color: otherArea.pressed ? Theme.trackColor : otherArea.containsMouse ? Theme.surfaceInner2 : Theme.surfaceInner
-            Text { id: otherText; anchors.centerIn: parent; text: "+ outro"; color: Theme.textSecondaryNew; font.pixelSize: Theme.fontSecondary; font.weight: Font.Medium }
+            Text { id: otherText; anchors.centerIn: parent; text: "+ outro"; color: Theme.textSecondary; font.pixelSize: Theme.fontSecondary; font.weight: Font.Medium }
             MouseArea {
                 id: otherArea
                 anchors.fill: parent
@@ -55,93 +55,134 @@ Item {
         }
     }
 
-    // "+ outro": digita a duração (7, 7m, 90s, 1h30, 25:00).
-    Rectangle {
+    // "+ outro": digita a duração (7, 7m, 90s, 1h30, 25:00). Campo de 40 com anel de foco
+    // laranja, botão "Iniciar" e a dica embaixo.
+    Item {
         visible: view.customOpen && !countdown.active
-        anchors.verticalCenter: parent.verticalCenter
-        width: parent.width
-        height: 32
-        radius: 16
-        color: Theme.fill
-        border.width: 1
-        border.color: customField.activeFocus ? Theme.blue : Theme.hairline
-        TextInput {
-            id: customField
+        anchors.fill: parent
+        Rectangle {
+            id: customBox
             anchors.left: parent.left
-            anchors.right: startHint.left
-            anchors.leftMargin: 14
-            anchors.rightMargin: 8
-            anchors.verticalCenter: parent.verticalCenter
-            color: Theme.text
-            font.pixelSize: 14
-            clip: true
-            onVisibleChanged: if (visible) { text = ""; forceActiveFocus() }
-            onAccepted: { if (countdown.start(text, "")) view.customStarted() }
-            Keys.onEscapePressed: view.customClosed()
-            Text {
-                visible: customField.text === ""
-                text: "Ex.: 7, 90s, 1h30, 25:00"
-                color: Theme.textSecondary
-                font.pixelSize: 14
+            anchors.right: startButton.left
+            anchors.rightMargin: Theme.space2
+            height: 40
+            radius: 20
+            color: Theme.surfaceInner
+            border.width: customField.activeFocus ? 2 : 0
+            border.color: Theme.orange
+            TextInput {
+                id: customField
+                anchors.fill: parent
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                verticalAlignment: TextInput.AlignVCenter
+                color: Theme.text
+                font.pixelSize: Theme.fontBody
+                clip: true
+                onVisibleChanged: if (visible) { text = ""; forceActiveFocus() }
+                onAccepted: view.startCustom()
+                Keys.onEscapePressed: view.customClosed()
+                Text {
+                    visible: customField.text === ""
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Ex.: 7, 90s, 1h30, 25:00"
+                    color: Theme.textSecondary
+                    font.pixelSize: Theme.fontBody
+                }
             }
         }
-        Text {
-            id: startHint
+        Rectangle {
+            id: startButton
             anchors.right: parent.right
-            anchors.rightMargin: 14
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Enter"
+            width: startLabel.implicitWidth + 36
+            height: 40
+            radius: 20
+            color: startArea.pressed ? "#CCFF9F0A" : Theme.orange
+            Text { id: startLabel; anchors.centerIn: parent; text: "Iniciar"; color: "black"; font.pixelSize: Theme.fontSecondary; font.weight: Font.DemiBold }
+            MouseArea { id: startArea; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: view.startCustom() }
+        }
+        Text {
+            anchors.top: customBox.bottom
+            anchors.topMargin: Theme.space1 + 2
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: "Enter inicia · Esc cancela"
             color: Theme.textSecondary
-            font.pixelSize: 12
+            font.pixelSize: Theme.fontCaption
         }
     }
 
-    // Timer em andamento: tempo, pausar e cancelar.
-    Item {
+    // Timer em andamento: cartão com o anel, o tempo, quando toca e os botões.
+    Rectangle {
         visible: countdown.active
         anchors.fill: parent
-        Icon {
-            id: runIcon
-            name: "timer"
-            size: 18
-            color: countdown.paused ? Theme.textSecondary : Theme.orange
+        radius: Theme.radiusInner
+        color: Theme.surfaceInner
+
+        Item {
+            id: runRing
+            x: 10
+            width: 40
+            height: 40
             anchors.verticalCenter: parent.verticalCenter
-            x: 4
+            Rectangle {   // trilho
+                anchors.fill: parent
+                radius: 20
+                color: "transparent"
+                border.width: 3
+                border.color: Theme.trackColor
+            }
+            Ring {
+                anchors.fill: parent
+                progress: countdown.durationMs > 0 ? countdown.remainingMs / countdown.durationMs : 0
+                color: countdown.paused ? Theme.textSecondary : Theme.orange
+                cornerRadius: 20
+                lineWidth: 3
+            }
+            Icon {
+                anchors.centerIn: parent
+                name: "timer"
+                size: 16
+                color: countdown.paused ? Theme.textSecondary : Theme.orange
+            }
         }
-        Text {
-            anchors.left: runIcon.right
-            anchors.leftMargin: 8
-            anchors.verticalCenter: parent.verticalCenter
-            text: TimeFormat.remaining(countdown.remainingMs)
-            color: countdown.paused ? Theme.textSecondary : Theme.orange
-            font.pixelSize: 20
-            font.weight: Font.DemiBold
-            font.features: { "tnum": 1 }
-        }
-        Text {
+        Column {
+            anchors.left: runRing.right
+            anchors.leftMargin: Theme.space3
             anchors.right: runButtons.left
-            anchors.rightMargin: 12
+            anchors.rightMargin: Theme.space2
             anchors.verticalCenter: parent.verticalCenter
-            text: "toca às " + countdown.endsAtText
-            color: Theme.textSecondary
-            font.pixelSize: 12
-            visible: !countdown.paused
+            Text {
+                text: TimeFormat.remaining(countdown.remainingMs)
+                color: countdown.paused ? Theme.textSecondary : Theme.orange
+                font.pixelSize: 20
+                font.weight: Font.DemiBold
+                font.features: { "tnum": 1 }
+            }
+            Text {
+                width: parent.width
+                text: countdown.paused ? "pausado"
+                      : (countdown.label !== "" ? countdown.label + " · " : "") + "toca às " + countdown.endsAtText
+                color: Theme.textSecondary
+                font.pixelSize: 12
+                elide: Text.ElideRight
+            }
         }
         Row {
             id: runButtons
             anchors.right: parent.right
+            anchors.rightMargin: 10
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 8
+            spacing: Theme.space2
             Rectangle {
-                width: 32; height: 32; radius: 16
-                color: pauseArea.pressed ? "#40EBEBF5" : Theme.fill
+                width: 36; height: 36; radius: 18
+                color: pauseArea.pressed ? Theme.trackColor : Theme.surfaceInner2
                 Icon { anchors.centerIn: parent; name: countdown.paused ? "play" : "pause"; filled: true; size: 16 }
                 MouseArea { id: pauseArea; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: countdown.paused ? countdown.resume() : countdown.pause() }
             }
             Rectangle {
-                width: 32; height: 32; radius: 16
-                color: cancelArea.pressed ? "#40EBEBF5" : Theme.fill
-                Icon { anchors.centerIn: parent; name: "close"; size: 14 }
+                width: 36; height: 36; radius: 18
+                color: cancelArea.pressed ? Theme.trackColor : Theme.surfaceInner2
+                Icon { anchors.centerIn: parent; name: "close"; size: 16 }
                 MouseArea { id: cancelArea; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: countdown.cancel() }
             }
         }

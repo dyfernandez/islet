@@ -15,6 +15,9 @@ Item {
     readonly property bool canReply: notification !== null && notification.reply !== null
     readonly property string kind: notification && notification.kind ? notification.kind : ""
     readonly property bool isCall: kind === "call"
+    // Bateria baixa: laranja a 20%, vermelho a 10% (a cor vem do nível, não da animação).
+    readonly property color batteryTone: notification && notification.level !== undefined && notification.level >= 0
+                                         && notification.level <= 10 ? Theme.red : Theme.orange
     readonly property bool isPerson: kind === "call" || kind === "missed"   // avatar redondo com inicial
     readonly property string title: notification ? notification.title : ""
     signal activated()                        // clicou no cartão
@@ -22,9 +25,8 @@ Item {
     signal dismissRequested()
 
     height: 76
-    opacity: view.shown ? 1 : 0
     visible: opacity > 0
-    Behavior on opacity { NumberAnimation { duration: motion.duration(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+    Reveal { target: view; shown: view.shown }
 
     MouseArea {
         anchors.fill: parent
@@ -38,7 +40,7 @@ Item {
         height: 48
         radius: view.isPerson ? 24 : Theme.radiusIcon
         color: view.isPerson ? Theme.trackColor
-               : view.kind === "battery" ? Theme.red : Theme.surfaceInner2
+               : view.kind === "battery" ? view.batteryTone : Theme.surfaceInner2
         anchors.left: parent.left
         anchors.leftMargin: Theme.space4 - 2
         anchors.verticalCenter: parent.verticalCenter
@@ -134,7 +136,7 @@ Item {
             Icon {
                 anchors.centerIn: parent
                 name: "close"
-                color: Theme.textSecondaryNew
+                color: Theme.textSecondary
                 size: 12
             }
             MouseArea {
@@ -160,7 +162,7 @@ Item {
             // Chamada: "CHAMADA RECEBIDA" em vermelho. Aviso comum: "App · agora".
             text: view.isPerson ? (view.notification ? view.notification.app.toUpperCase() : "")
                   : view.notification && view.notification.app !== "" ? view.notification.app + " · agora" : "agora"
-            color: view.isPerson ? Theme.red : Theme.textSecondaryNew
+            color: view.isPerson ? Theme.red : Theme.textSecondary
             font.pixelSize: Theme.fontCaption
             font.weight: view.isPerson ? Font.DemiBold : Font.Medium
             font.letterSpacing: view.isPerson ? 0.4 : 0.2
@@ -179,7 +181,7 @@ Item {
             width: parent.width
             text: view.notification ? view.notification.body : ""
             visible: text !== ""
-            color: view.isPerson ? Theme.textSecondaryNew : Theme.textBody
+            color: view.isPerson ? Theme.textSecondary : Theme.textBody
             font.pixelSize: Theme.fontSecondary
             font.features: { "tnum": 1 }
             maximumLineCount: 1

@@ -43,6 +43,7 @@ private slots:
     void changedSignal();
     void variantMapRoundTrip();
     void variantMapWithNullReply();
+    void batteryLevelTravels();
 };
 
 void TestPriorityQueue::priorities_data()
@@ -166,6 +167,16 @@ void TestPriorityQueue::variantMapWithNullReply()
     // E ao voltar para o QML a resposta continua sendo null (não um objeto vazio).
     const QVariant back = Notification::fromVariantMap(in).toVariantMap().value("reply");
     QVERIFY(back.typeId() == QMetaType::Nullptr);
+}
+
+void TestPriorityQueue::batteryLevelTravels()
+{
+    // O nível da bateria vai e volta pelo mapa (o QML pinta o aviso de laranja ou vermelho);
+    // nos avisos comuns fica em -1.
+    const QVariantMap battery{{"title", "Bateria baixa"}, {"kind", "battery"}, {"level", 10}};
+    QCOMPARE(Notification::fromVariantMap(battery).level, 10);
+    QCOMPARE(Notification::fromVariantMap(battery).toVariantMap().value("level").toInt(), 10);
+    QCOMPARE(Notification::fromVariantMap({{"title", "Oi"}}).level, -1);
 }
 
 QTEST_MAIN(TestPriorityQueue)
