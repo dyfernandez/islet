@@ -960,147 +960,28 @@ Window {
         }
 
         // ---- Visual de notificação --------------------------------------
-        Item {
+        NotificationView {
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
-            height: 92
-            opacity: root.notifying ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: motion.duration(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
-
+            shown: root.notifying
+            notification: root.currentNotif
+            replyActive: reply.active
             // Mensagem que aceita resposta: clicar abre o campo; só o ✕ dispensa.
             // As outras notificações continuam sumindo com um clique.
-            MouseArea {
-                anchors.fill: parent
-                onClicked: {
-                    if (root.currentNotif && root.currentNotif.reply !== null) {
-                        if (!reply.active)
-                            root.openReply(root.currentNotif)
-                    } else {
-                        flow.dismiss()
-                    }
+            onActivated: {
+                if (root.currentNotif && root.currentNotif.reply !== null) {
+                    if (!reply.active)
+                        root.openReply(root.currentNotif)
+                } else {
+                    flow.dismiss()
                 }
             }
-
-            Rectangle {
-                id: popCloseBtn
-                visible: root.currentNotif !== null && root.currentNotif.reply !== null
-                width: 28
-                height: 28
-                radius: 14
-                color: Theme.fill
-                anchors.right: parent.right
-                anchors.rightMargin: 14
-                anchors.top: parent.top
-                anchors.topMargin: 52
-                z: 2
-                Icon {
-                    anchors.centerIn: parent
-                    name: "x-bold"
-                    tint: Theme.textSecondary
-                    size: 12
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        if (reply.active)
-                            root.closeReply()
-                        flow.dismiss()
-                    }
-                }
-            }
-
-            // Responder (só mensagens do celular que aceitam resposta).
-            Rectangle {
-                id: popReplyBtn
-                visible: root.currentNotif !== null && root.currentNotif.reply !== null
-                         && !reply.active
-                width: 28
-                height: 28
-                radius: 14
-                color: Theme.fill
-                anchors.right: parent.right
-                anchors.rightMargin: 14
-                anchors.top: parent.top
-                anchors.topMargin: 10
-                z: 2
-                Icon {
-                    anchors.centerIn: parent
-                    name: "arrow-bend-up-left-bold"
-                    size: 15
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: root.openReply(root.currentNotif)
-                }
-            }
-
-            Rectangle {
-                id: notifIconBox
-                width: 48
-                height: 48
-                radius: 12
-                color: Theme.fill
-                anchors.left: parent.left
-                anchors.leftMargin: 18
-                anchors.verticalCenter: parent.verticalCenter
-
-                // Reserva enquanto não há ícone (ou ele não existe no tema).
-                Icon {
-                    anchors.centerIn: parent
-                    readonly property string kind: root.currentNotif && root.currentNotif.kind ? root.currentNotif.kind : ""
-                    name: kind === "battery" ? "battery-warning" : kind ? "phone-incoming-fill" : "bell-fill"
-                    tint: kind ? Theme.red : Theme.text
-                    size: kind ? 28 : 24
-                    visible: notifIcon.status !== Image.Ready
-                }
-                Image {
-                    id: notifIcon
-                    anchors.fill: parent
-                    anchors.margins: 4
-                    source: root.currentNotif ? root.currentNotif.icon : ""
-                    sourceSize: Qt.size(96, 96)
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: false   // ícone do tema: tem que carregar na thread principal
-                }
-            }
-
-            Column {
-                anchors.left: notifIconBox.right
-                anchors.leftMargin: 14
-                anchors.right: parent.right
-                anchors.rightMargin: popCloseBtn.visible ? 52 : 20
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
-
-                Text {
-                    width: parent.width
-                    text: root.currentNotif ? root.currentNotif.app : ""
-                    visible: text !== ""
-                    color: Theme.textSecondary
-                    font.pixelSize: 12
-                    elide: Text.ElideRight
-                }
-                Text {
-                    width: parent.width
-                    text: root.currentNotif ? root.currentNotif.title : ""
-                    visible: text !== ""
-                    color: "white"
-                    font.pixelSize: 15
-                    font.bold: true
-                    elide: Text.ElideRight
-                }
-                Text {
-                    width: parent.width
-                    text: root.currentNotif ? root.currentNotif.body : ""
-                    visible: text !== ""
-                    color: Theme.text
-                    font.pixelSize: 13
-                    wrapMode: Text.Wrap
-                    maximumLineCount: 2
-                    elide: Text.ElideRight
-                }
+            onReplyRequested: root.openReply(root.currentNotif)
+            onDismissRequested: {
+                if (reply.active)
+                    root.closeReply()
+                flow.dismiss()
             }
         }
 
