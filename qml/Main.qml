@@ -230,11 +230,11 @@ Window {
                 collapseTimer.restart()
             }
         }
-        onFocusRequested: replyInput.forceActiveFocus()
+        onFocusRequested: replyField.focusInput()
         onSendRequested: (device, id, text) => kdeconnect.sendReply(device, id, text)
     }
     // Campo de resposta (52) + a mensagem inteira em cima dele (altura variável, com folga).
-    readonly property int replyExtra: reply.active ? 52 + replyPreview.height + 10 : 0
+    readonly property int replyExtra: reply.active ? 52 + replyField.previewHeight + 10 : 0
 
     KdeConnect {
         id: kdeconnect
@@ -1520,141 +1520,17 @@ Window {
             }
         }
 
-        // ---- Mensagem inteira que está sendo respondida -------------------
-        // A linha da lista corta o texto com "…"; aqui dá pra ler tudo antes de responder.
-        // Mensagem muito grande rola com a roda do mouse.
-        Flickable {
-            id: replyPreview
-            visible: reply.active
-            anchors.left: parent.left
-            anchors.leftMargin: 20
-            anchors.right: parent.right
-            anchors.rightMargin: 20
-            anchors.bottom: replyBar.top
-            anchors.bottomMargin: 10
-            height: reply.active ? Math.min(previewColumn.implicitHeight + 6, 190) : 0
-            contentWidth: width
-            contentHeight: previewColumn.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            topMargin: 4
-            bottomMargin: 2
-            // Cada resposta nova começa lendo do topo da mensagem.
-            Connections {
-                target: reply
-                function onTargetChanged() { replyPreview.contentY = -replyPreview.topMargin }
-            }
-
-            Column {
-                id: previewColumn
-                width: replyPreview.width
-                spacing: 2
-
-                Text {
-                    width: parent.width
-                    text: reply.active ? reply.target.title : ""
-                    color: Theme.textSecondary
-                    font.pixelSize: 12
-                    font.bold: true
-                    elide: Text.ElideRight
-                }
-                Text {
-                    width: parent.width
-                    text: reply.active ? reply.target.body : ""
-                    color: Theme.text
-                    font.pixelSize: 14
-                    wrapMode: Text.Wrap
-                    textFormat: Text.PlainText
-                }
-            }
-        }
-
-        // ---- Barra de resposta (base da pílula) -------------------------
-        Rectangle {
-            id: replyBar
-            visible: reply.active
-            anchors.left: parent.left
-            anchors.leftMargin: 16
-            anchors.right: parent.right
-            anchors.rightMargin: 16
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 12
-            height: 34
-            radius: 17
-            color: Theme.fill
-            border.width: 1
-            border.color: replyInput.activeFocus ? Theme.blue : Theme.hairline
-
-            Text {
-                id: replyHint
-                anchors.left: parent.left
-                anchors.leftMargin: 14
-                anchors.verticalCenter: parent.verticalCenter
-                visible: replyInput.text === "" && !reply.sent
-                text: reply.active ? "Responder a " + reply.target.title + "…" : ""
-                color: Theme.textSecondary
-                font.pixelSize: 13
-                width: parent.width - 60
-                elide: Text.ElideRight
-            }
-
-            TextInput {
-                id: replyInput
-                anchors.left: parent.left
-                anchors.leftMargin: 14
-                anchors.right: sendBtn.left
-                anchors.rightMargin: 8
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !reply.sent
-                color: "white"
-                font.pixelSize: 13
-                selectionColor: "#44ffffff"
-                clip: true
-                onAccepted: root.sendReplyText(text)
-                Keys.onEscapePressed: {
-                    // Esc fecha o campo e já recolhe a ilha (sem esperar os temporizadores).
-                    root.closeReply()
-                    flow.dismiss()
-                    root.expanded = false
-                }
-                onTextChanged: reply.touch()
-                // limpa o campo a cada resposta nova
-                Connections {
-                    target: reply
-                    function onTargetChanged() { replyInput.text = "" }
-                }
-            }
-
-            Text {
-                anchors.left: parent.left
-                anchors.leftMargin: 14
-                anchors.verticalCenter: parent.verticalCenter
-                visible: reply.sent
-                text: "Enviado ✓"
-                color: Theme.green
-                font.pixelSize: 13
-            }
-
-            Rectangle {
-                id: sendBtn
-                visible: !reply.sent
-                width: 26
-                height: 26
-                radius: 13
-                anchors.right: parent.right
-                anchors.rightMargin: 4
-                anchors.verticalCenter: parent.verticalCenter
-                color: replyInput.text.trim() !== "" ? Theme.blue : Theme.fill
-                Icon {
-                    anchors.centerIn: parent
-                    name: "arrow-up-bold"
-                    size: 14
-                    tint: replyInput.text.trim() !== "" ? Theme.text : Theme.textSecondary
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: root.sendReplyText(replyInput.text)
-                }
+        // ---- Resposta: a mensagem inteira em cima e a barra de texto na base -------------
+        ReplyField {
+            id: replyField
+            anchors.fill: parent
+            session: reply
+            onSendRequested: text => root.sendReplyText(text)
+            onEscaped: {
+                // Esc fecha o campo e já recolhe a ilha (sem esperar os temporizadores).
+                root.closeReply()
+                flow.dismiss()
+                root.expanded = false
             }
         }
     }
