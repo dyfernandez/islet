@@ -144,7 +144,7 @@ Window {
 
     // Quando verdadeiro, a barra de volume ocupa o lugar dos botões.
     property bool volumeMode: false
-    onExpandedChanged: if (!expanded) { volumeMode = false; historyOpen = false; if (!notifying && replyTarget !== null) closeReply() }
+    onExpandedChanged: if (!expanded) { volumeMode = false; historyOpen = false; if (!notifying && reply.active) closeReply() }
     property string lastTitle: ""
 
     Mpris {
@@ -158,7 +158,7 @@ Window {
                 root.lastTitle = title
                 // Espiar é o evento de menor prioridade: não abre por cima de um aviso,
                 // de uma chamada ou de uma resposta em andamento.
-                if (!root.notifying && !root.homeOpen && !root.timerAlert && root.replyTarget === null) {
+                if (!root.notifying && !root.homeOpen && !root.timerAlert && !reply.active) {
                     root.expanded = true
                     collapseTimer.interval = 4000   // espiar: fica 4 s se ninguém mexer
                     collapseTimer.restart()
@@ -192,7 +192,7 @@ Window {
         id: history
         onChanged: {
             if (count <= 1) root.historyOpen = false
-            if (count === 0 && !mpris.hasPlayer && root.replyTarget === null) root.expanded = false
+            if (count === 0 && !mpris.hasPlayer && !reply.active) root.expanded = false
         }
     }
 
@@ -207,10 +207,30 @@ Window {
     }
 
     // ---- Responder (mensagens do celular via KDE Connect) -------------------
-    property var replyTarget: null           // a notificação que está sendo respondida
-    property bool replySent: false           // mostra "Enviado" um instante
+    // Quando a resposta abre, envia e fecha sozinha está em src/core/replysession.h; aqui
+    // ficam só os efeitos sobre a ilha (parar de recolher, pedir o teclado).
+    ReplySession {
+        id: reply
+        onOpened: {
+            notifTimer.stop()
+            collapseTimer.stop()
+            layerControl.setKeyboardFocus(true)
+        }
+        onClosed: {
+            layerControl.setKeyboardFocus(false)
+            if (root.notifying) {                  // volta a contar o tempo do aviso
+                notifTimer.interval = 1500
+                notifTimer.restart()
+            } else if (root.expanded && !hover.hovered) {
+                collapseTimer.interval = 1000
+                collapseTimer.restart()
+            }
+        }
+        onFocusRequested: replyInput.forceActiveFocus()
+        onSendRequested: (device, id, text) => kdeconnect.sendReply(device, id, text)
+    }
     // Campo de resposta (52) + a mensagem inteira em cima dele (altura variável, com folga).
-    readonly property int replyExtra: replyTarget !== null ? 52 + replyPreview.height + 10 : 0
+    readonly property int replyExtra: reply.active ? 52 + replyPreview.height + 10 : 0
 
     KdeConnect {
         id: kdeconnect
@@ -231,6 +251,8 @@ Window {
         timer: countdown
         onHomeRequested: root.openHome()
         onPlayerRequested: if (mpris.hasPlayer && !root.notifying) root.expanded = true
+        onReplyRequested: if (root.currentNotif !== null && root.currentNotif.reply) root.openReply(root.currentNotif)
+        onReplyDismissed: root.closeReply()
     }
     Component.onCompleted: if (demoMode) demo.start()
 
@@ -264,7 +286,7 @@ Window {
         const call = callTracker.describe(event, number, name)
         if (call.kind === CallTracker.Ringing) {
             endCall()
-            if (replyTarget !== null) closeReply()
+            if (reply.active) closeReply()
             // a notificação que estava aparecendo volta pro começo da fila
             if (currentNotif !== null) waiting.enqueue(currentNotif)
             currentNotif = { kind: "call", app: "Chamada recebida", icon: "", title: call.who, body: call.detail,
@@ -283,70 +305,16 @@ Window {
     function phoneRemoved(phoneId) {
         history.removeByPhoneId(phoneId)
         waiting.removeByPhoneId(phoneId)
-        if (currentNotif && currentNotif.phoneId === phoneId && replyTarget === null)
+        if (currentNotif && currentNotif.phoneId === phoneId && !reply.active)
             dismissNotif()
     }
 
-    // Clicar fora: o Plasma tira o foco da ilha e o campo de resposta fecha, devolvendo o
-    // teclado ao outro programa. (Só vale depois de a ilha ter ganhado o foco uma vez.)
-    property bool replyHadFocus: false
-    onActiveChanged: {
-        if (active) {
-            if (replyTarget !== null) replyHadFocus = true
-        } else if (replyTarget !== null && replyHadFocus) {
-            closeReply()
-        }
-    }
+    // Clicar fora: o Plasma tira o foco da ilha e o campo de resposta fecha.
+    onActiveChanged: reply.windowActiveChanged(active)
 
-    function openReply(n) {
-        replySent = false
-        replyHadFocus = active
-        replyTarget = n
-        notifTimer.stop()
-        collapseTimer.stop()
-        layerControl.setKeyboardFocus(true)
-        replyFocusTimer.restart()
-    }
-
-    function closeReply() {
-        replyTarget = null
-        replySent = false
-        layerControl.setKeyboardFocus(false)
-        replyIdleTimer.stop()
-        if (notifying) {                       // volta a contar o tempo do aviso
-            notifTimer.interval = 1500
-            notifTimer.restart()
-        } else if (expanded && !hover.hovered) {
-            collapseTimer.interval = 1000
-            collapseTimer.restart()
-        }
-    }
-
-    function sendReplyText(text) {
-        const t = text.trim()
-        if (t === "" || replyTarget === null || replyTarget.reply === null)
-            return
-        replyIdleTimer.stop()
-        kdeconnect.sendReply(replyTarget.reply.device, replyTarget.reply.id, t)
-        replySent = true
-        replySentTimer.restart()
-    }
-
-    Timer {                                  // dá tempo da ilha aparecer antes de pedir o foco
-        id: replyFocusTimer
-        interval: 120
-        onTriggered: { replyInput.forceActiveFocus(); replyIdleTimer.restart() }
-    }
-    Timer {                                  // esqueceu o campo aberto: solta o teclado
-        id: replyIdleTimer
-        interval: 60000
-        onTriggered: root.closeReply()
-    }
-    Timer {
-        id: replySentTimer
-        interval: 1100
-        onTriggered: root.closeReply()
-    }
+    function openReply(n) { reply.open(n, active) }
+    function closeReply() { reply.close() }
+    function sendReplyText(text) { reply.send(text) }
 
     // Mesma mensagem chegando por dois caminhos (celular e navegador) vira uma só.
     function sameText(a, b) { return a.title === b.title && a.body === b.body }
@@ -368,7 +336,7 @@ Window {
         }
         if (outcome !== History.Added)
             return
-        if (silent || replyTarget !== null)
+        if (silent || reply.active)
             return
         if (!notifying) {
             showNotif(n)
@@ -395,7 +363,7 @@ Window {
     Timer {
         id: notifTimer
         // Com o mouse em cima, continua lendo: só passa quando o mouse sai.
-        onTriggered: if ((hover.hovered && !(root.currentNotif && root.currentNotif.kind === "call")) || root.replyTarget !== null) restart(); else root.dismissNotif()
+        onTriggered: if ((hover.hovered && !(root.currentNotif && root.currentNotif.kind === "call")) || reply.active) restart(); else root.dismissNotif()
     }
 
     Timer {
@@ -411,7 +379,7 @@ Window {
     Timer {
         id: collapseTimer
         interval: 1000
-        onTriggered: if (!hover.hovered && root.replyTarget === null) root.expanded = false
+        onTriggered: if (!hover.hovered && !reply.active) root.expanded = false
     }
 
     Rectangle {
@@ -1048,7 +1016,7 @@ Window {
                 anchors.fill: parent
                 onClicked: {
                     if (root.currentNotif && root.currentNotif.reply !== null) {
-                        if (root.replyTarget === null)
+                        if (!reply.active)
                             root.openReply(root.currentNotif)
                     } else {
                         root.dismissNotif()
@@ -1077,7 +1045,7 @@ Window {
                 MouseArea {
                     anchors.fill: parent
                     onClicked: {
-                        if (root.replyTarget !== null)
+                        if (reply.active)
                             root.closeReply()
                         root.dismissNotif()
                     }
@@ -1088,7 +1056,7 @@ Window {
             Rectangle {
                 id: popReplyBtn
                 visible: root.currentNotif !== null && root.currentNotif.reply !== null
-                         && root.replyTarget === null
+                         && !reply.active
                 width: 28
                 height: 28
                 radius: 14
@@ -1511,7 +1479,7 @@ Window {
 
                         Icon {
                             id: rowReply
-                            visible: row.modelData.reply !== null && root.replyTarget === null
+                            visible: row.modelData.reply !== null && !reply.active
                             anchors.right: rowBadge.visible ? rowBadge.left : parent.right
                             anchors.rightMargin: 10
                             anchors.verticalCenter: parent.verticalCenter
@@ -1598,14 +1566,14 @@ Window {
         // Mensagem muito grande rola com a roda do mouse.
         Flickable {
             id: replyPreview
-            visible: root.replyTarget !== null
+            visible: reply.active
             anchors.left: parent.left
             anchors.leftMargin: 20
             anchors.right: parent.right
             anchors.rightMargin: 20
             anchors.bottom: replyBar.top
             anchors.bottomMargin: 10
-            height: root.replyTarget !== null ? Math.min(previewColumn.implicitHeight + 6, 190) : 0
+            height: reply.active ? Math.min(previewColumn.implicitHeight + 6, 190) : 0
             contentWidth: width
             contentHeight: previewColumn.implicitHeight
             clip: true
@@ -1614,8 +1582,8 @@ Window {
             bottomMargin: 2
             // Cada resposta nova começa lendo do topo da mensagem.
             Connections {
-                target: root
-                function onReplyTargetChanged() { replyPreview.contentY = -replyPreview.topMargin }
+                target: reply
+                function onTargetChanged() { replyPreview.contentY = -replyPreview.topMargin }
             }
 
             Column {
@@ -1625,7 +1593,7 @@ Window {
 
                 Text {
                     width: parent.width
-                    text: root.replyTarget ? root.replyTarget.title : ""
+                    text: reply.active ? reply.target.title : ""
                     color: Theme.textSecondary
                     font.pixelSize: 12
                     font.bold: true
@@ -1633,7 +1601,7 @@ Window {
                 }
                 Text {
                     width: parent.width
-                    text: root.replyTarget ? root.replyTarget.body : ""
+                    text: reply.active ? reply.target.body : ""
                     color: Theme.text
                     font.pixelSize: 14
                     wrapMode: Text.Wrap
@@ -1645,7 +1613,7 @@ Window {
         // ---- Barra de resposta (base da pílula) -------------------------
         Rectangle {
             id: replyBar
-            visible: root.replyTarget !== null
+            visible: reply.active
             anchors.left: parent.left
             anchors.leftMargin: 16
             anchors.right: parent.right
@@ -1663,8 +1631,8 @@ Window {
                 anchors.left: parent.left
                 anchors.leftMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
-                visible: replyInput.text === "" && !root.replySent
-                text: root.replyTarget ? "Responder a " + root.replyTarget.title + "…" : ""
+                visible: replyInput.text === "" && !reply.sent
+                text: reply.active ? "Responder a " + reply.target.title + "…" : ""
                 color: Theme.textSecondary
                 font.pixelSize: 13
                 width: parent.width - 60
@@ -1678,7 +1646,7 @@ Window {
                 anchors.right: sendBtn.left
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                visible: !root.replySent
+                visible: !reply.sent
                 color: "white"
                 font.pixelSize: 13
                 selectionColor: "#44ffffff"
@@ -1690,11 +1658,11 @@ Window {
                     root.dismissNotif()
                     root.expanded = false
                 }
-                onTextChanged: replyIdleTimer.restart()
+                onTextChanged: reply.touch()
                 // limpa o campo a cada resposta nova
                 Connections {
-                    target: root
-                    function onReplyTargetChanged() { replyInput.text = "" }
+                    target: reply
+                    function onTargetChanged() { replyInput.text = "" }
                 }
             }
 
@@ -1702,7 +1670,7 @@ Window {
                 anchors.left: parent.left
                 anchors.leftMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
-                visible: root.replySent
+                visible: reply.sent
                 text: "Enviado ✓"
                 color: Theme.green
                 font.pixelSize: 13
@@ -1710,7 +1678,7 @@ Window {
 
             Rectangle {
                 id: sendBtn
-                visible: !root.replySent
+                visible: !reply.sent
                 width: 26
                 height: 26
                 radius: 13

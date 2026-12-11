@@ -48,6 +48,8 @@ signals:
     // player de música do usuário: mostra o que ele já está tocando.
     void homeRequested();
     void playerRequested();
+    void replyRequested();   // abre o campo de resposta na mensagem que está na tela
+    void replyDismissed();   // fecha o campo de resposta
 
 private:
     struct Step {

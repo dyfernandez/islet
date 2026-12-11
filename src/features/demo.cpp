@@ -69,6 +69,13 @@ void Demo::buildSteps()
              if (t && t->finished())
                  t->dismiss();
          }},
+        {6000, "outra mensagem do celular, com resposta", [p] {
+             emit p->posted(kDevice, QStringLiteral("2"), QStringLiteral("WhatsApp"), QString(),
+                            QStringLiteral("Bruno"), QStringLiteral("Chegou o orçamento? Preciso fechar hoje."),
+                            true, false);
+         }},
+        {2000, "abre o campo de resposta", [this] { emit replyRequested(); }},
+        {5000, "fecha o campo de resposta", [this] { emit replyDismissed(); }},
     };
 }
 

@@ -72,3 +72,9 @@ add_executable(tst_calltracker tst_calltracker.cpp ${CMAKE_SOURCE_DIR}/src/core/
 target_include_directories(tst_calltracker PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_calltracker PRIVATE Qt6::Test Qt6::Qml)
 add_test(NAME calltracker COMMAND tst_calltracker)
+
+add_executable(tst_replysession tst_replysession.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/replysession.cpp ${CMAKE_SOURCE_DIR}/src/core/notification.cpp)
+target_include_directories(tst_replysession PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_replysession PRIVATE Qt6::Test Qt6::Qml)
+add_test(NAME replysession COMMAND tst_replysession)
