@@ -137,7 +137,7 @@ Item {
             color: input.text.trim() !== "" ? Theme.blue : Theme.fill
             Icon {
                 anchors.centerIn: parent
-                name: "send"
+                name: "arrow-up"
                 size: 14
                 color: input.text.trim() !== "" ? Theme.text : Theme.textSecondary
             }

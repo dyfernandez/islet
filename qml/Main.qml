@@ -363,7 +363,7 @@ Window {
         HomeTimers {
             id: homeTimers
             x: 16
-            y: 52 + (root.homeShowsNow ? 60 : 0)
+            y: 60 + (root.homeShowsNow ? 72 : 0)
             width: parent.width - 32
             shown: root.homeOpen && !root.notifying && !root.timerAlert && config.homeTimers
             customOpen: root.customTimerOpen

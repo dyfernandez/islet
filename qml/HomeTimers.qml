@@ -31,20 +31,20 @@ Item {
             model: [{t: "5 min", s: 300}, {t: "10 min", s: 600}, {t: "25 min", s: 1500}]
             Rectangle {
                 required property var modelData
-                width: chipText.implicitWidth + 26
+                width: chipText.implicitWidth + 28
                 height: 32
                 radius: 16
-                color: chipArea.pressed ? "#40EBEBF5" : chipArea.containsMouse ? "#33EBEBF5" : Theme.fill
-                Text { id: chipText; anchors.centerIn: parent; text: modelData.t; color: Theme.text; font.pixelSize: 13 }
+                color: chipArea.pressed ? Theme.trackColor : chipArea.containsMouse ? Theme.surfaceInner2 : Theme.surfaceInner
+                Text { id: chipText; anchors.centerIn: parent; text: modelData.t; color: Theme.text; font.pixelSize: Theme.fontSecondary; font.weight: Font.Medium }
                 MouseArea { id: chipArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: view.timerChosen(modelData.s) }
             }
         }
         Rectangle {
-            width: otherText.implicitWidth + 26
+            width: otherText.implicitWidth + 28
             height: 32
             radius: 16
-            color: otherArea.containsMouse ? "#33EBEBF5" : Theme.fill
-            Text { id: otherText; anchors.centerIn: parent; text: "+ outro"; color: Theme.textSecondary; font.pixelSize: 13 }
+            color: otherArea.pressed ? Theme.trackColor : otherArea.containsMouse ? Theme.surfaceInner2 : Theme.surfaceInner
+            Text { id: otherText; anchors.centerIn: parent; text: "+ outro"; color: Theme.textSecondaryNew; font.pixelSize: Theme.fontSecondary; font.weight: Font.Medium }
             MouseArea {
                 id: otherArea
                 anchors.fill: parent
