@@ -90,7 +90,7 @@ Item {
             Item {
                 width: 36; height: 36
                 anchors.verticalCenter: parent.verticalCenter
-                Icon { anchors.centerIn: parent; size: 22; name: "skip-back-fill" }
+                Icon { anchors.centerIn: parent; size: 22; name: "previous"; filled: true }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: view.player.previous() }
             }
             Rectangle {
@@ -100,15 +100,16 @@ Item {
                 Icon {
                     anchors.centerIn: parent
                     size: 22
-                    tint: "black"
-                    name: view.player.playing ? "pause-fill" : "play-fill"
+                    color: "black"
+                    name: view.player.playing ? "pause" : "play"
+                    filled: true
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: view.player.playPause() }
             }
             Item {
                 width: 36; height: 36
                 anchors.verticalCenter: parent.verticalCenter
-                Icon { anchors.centerIn: parent; size: 22; name: "skip-forward-fill" }
+                Icon { anchors.centerIn: parent; size: 22; name: "next"; filled: true }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: view.player.next() }
             }
             Item { width: controls.width - 36 - 44 - 36 - (volumeButton.visible ? 36 + 6 : 0) - 3 * 6; height: 1 }
@@ -119,9 +120,10 @@ Item {
                 width: 36; height: 36
                 anchors.verticalCenter: parent.verticalCenter
                 visible: view.player.volume >= 0
-                VolumeIcon {
+                Icon {
                     anchors.centerIn: parent
-                    level: view.player.volume
+                    name: view.player.volume <= 0 ? "volume-mute" : view.player.volume < 0.5 ? "volume-low" : "volume-high"
+                    size: 20
                     color: Theme.textSecondaryNew
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: view.volumeModeToggled() }
@@ -149,9 +151,10 @@ Item {
                 anchors.left: parent.left
                 cursorShape: Qt.PointingHandCursor
                 onClicked: view.volumeModeToggled()
-                VolumeIcon {
+                Icon {
                     anchors.centerIn: parent
-                    level: view.player.volume
+                    name: view.player.volume <= 0 ? "volume-mute" : view.player.volume < 0.5 ? "volume-low" : "volume-high"
+                    size: 20
                     color: Theme.green
                 }
             }

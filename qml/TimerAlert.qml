@@ -16,9 +16,10 @@ Item {
 
     Icon {
         id: alertIcon
-        name: "timer-fill"
+        name: "timer"
+        animation: view.shown ? "shake" : "none"
         size: 28
-        tint: Theme.orange
+        color: Theme.orange
         x: 22
         anchors.verticalCenter: parent.verticalCenter
     }

@@ -30,10 +30,9 @@ qt_add_executable(islet
 # (assim "Main" e "ArtImage" são carregados por nome).
 set_source_files_properties(qml/Main.qml PROPERTIES QT_RESOURCE_ALIAS Main.qml)
 set_source_files_properties(qml/ArtImage.qml PROPERTIES QT_RESOURCE_ALIAS ArtImage.qml)
-set_source_files_properties(qml/VolumeIcon.qml PROPERTIES QT_RESOURCE_ALIAS VolumeIcon.qml)
 set_source_files_properties(qml/MarqueeText.qml PROPERTIES QT_RESOURCE_ALIAS MarqueeText.qml)
 set_source_files_properties(qml/ListEditor.qml PROPERTIES QT_RESOURCE_ALIAS ListEditor.qml)
-set_source_files_properties(qml/Icon.qml PROPERTIES QT_RESOURCE_ALIAS Icon.qml)
+set_source_files_properties(qml/components/Icon.qml PROPERTIES QT_RESOURCE_ALIAS Icon.qml)
 set_source_files_properties(qml/Ring.qml PROPERTIES QT_RESOURCE_ALIAS Ring.qml)
 set_source_files_properties(qml/ReplyField.qml PROPERTIES QT_RESOURCE_ALIAS ReplyField.qml)
 set_source_files_properties(qml/HistoryList.qml PROPERTIES QT_RESOURCE_ALIAS HistoryList.qml)
@@ -51,7 +50,7 @@ set_source_files_properties(qml/SettingsWindow.qml PROPERTIES QT_RESOURCE_ALIAS 
 qt_add_qml_module(islet
     URI Islet
     VERSION 1.0
-    QML_FILES qml/Main.qml qml/ArtImage.qml qml/VolumeIcon.qml qml/MarqueeText.qml qml/ListEditor.qml qml/SettingsWindow.qml qml/Icon.qml qml/Theme.qml qml/Ring.qml qml/ReplyField.qml qml/HistoryList.qml qml/NotificationView.qml qml/TimerAlert.qml qml/HomePane.qml qml/PlayerCompact.qml qml/PlayerExpanded.qml qml/Pill.qml qml/HomeTimers.qml qml/TimerView.qml
+    QML_FILES qml/Main.qml qml/ArtImage.qml qml/MarqueeText.qml qml/ListEditor.qml qml/SettingsWindow.qml qml/components/Icon.qml qml/Theme.qml qml/Ring.qml qml/ReplyField.qml qml/HistoryList.qml qml/NotificationView.qml qml/TimerAlert.qml qml/HomePane.qml qml/PlayerCompact.qml qml/PlayerExpanded.qml qml/Pill.qml qml/HomeTimers.qml qml/TimerView.qml
     SOURCES src/sources/mpris.cpp src/sources/mpris.h src/sources/notifications.cpp src/sources/notifications.h src/sources/kdeconnect.cpp src/sources/kdeconnect.h
             src/features/countdown.cpp src/features/countdown.h src/features/demo.cpp src/features/demo.h
             src/settings/config.cpp src/settings/config.h
@@ -59,29 +58,13 @@ qt_add_qml_module(islet
             src/core/notification.cpp src/core/notification.h src/core/priorityqueue.cpp src/core/priorityqueue.h src/core/timeformat.cpp src/core/timeformat.h src/core/history.cpp src/core/history.h src/core/phonebattery.cpp src/core/phonebattery.h src/core/calltracker.cpp src/core/calltracker.h src/core/replysession.cpp src/core/replysession.h src/core/notificationflow.cpp src/core/notificationflow.h src/core/islandcoordinator.cpp src/core/islandcoordinator.h
 )
 
-# Ícones Phosphor (MIT) embutidos no executável: ficam em :/icons/<nome>.svg.
+# Ícones do Islet (qml/icons/, ver ICONS.md) embutidos no executável: ficam em
+# :/icons/outline/<nome>.svg e :/icons/fill/<nome>.svg. O QML usa só o Icon.qml.
+file(GLOB_RECURSE ISLET_ICON_FILES CONFIGURE_DEPENDS qml/icons/*/*.svg)
 qt_add_resources(islet icons
     PREFIX /icons
-    BASE assets/icons
-    FILES
-    assets/icons/arrow-bend-up-left-bold.svg
-    assets/icons/arrow-up-bold.svg
-    assets/icons/battery-charging.svg
-    assets/icons/battery-low.svg
-    assets/icons/battery-warning.svg
-    assets/icons/bell-fill.svg
-    assets/icons/bell.svg
-    assets/icons/device-mobile.svg
-    assets/icons/gear.svg
-    assets/icons/lightning-fill.svg
-    assets/icons/pause-fill.svg
-    assets/icons/phone-incoming-fill.svg
-    assets/icons/play-fill.svg
-    assets/icons/skip-back-fill.svg
-    assets/icons/skip-forward-fill.svg
-    assets/icons/timer-fill.svg
-    assets/icons/timer.svg
-    assets/icons/x-bold.svg
+    BASE qml/icons
+    FILES ${ISLET_ICON_FILES}
 )
 
 # Os fontes incluem por "pasta/arquivo.h" (a raiz é src/). As subpastas entram também

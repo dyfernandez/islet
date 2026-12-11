@@ -321,7 +321,7 @@ Window {
                 id: soloRow
                 anchors.centerIn: parent
                 spacing: 3
-                Icon { name: "bell-fill"; size: 13; anchors.verticalCenter: parent.verticalCenter }
+                Icon { name: "bell"; filled: true; size: 13; anchors.verticalCenter: parent.verticalCenter }
                 Text {
                     text: history.count
                     color: "white"

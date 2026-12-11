@@ -58,8 +58,9 @@ Item {
                 readonly property bool low: view.battery.charge <= 15 && !view.battery.charging
                 readonly property color tone: low ? Theme.red : Theme.textSecondary
                 Icon {
-                    name: view.battery.charging ? "battery-charging" : parent.low ? "battery-warning" : "device-mobile"
-                    tint: parent.tone
+                    name: view.battery.charging ? "battery-charging" : parent.low ? "battery-low" : "smartphone"
+                    animation: view.battery.charging ? "fillup" : parent.low ? "pulse" : "none"
+                    color: parent.tone
                     size: 16
                     anchors.verticalCenter: parent.verticalCenter
                 }
@@ -71,9 +72,9 @@ Item {
                 }
             }
             Icon {
-                name: "gear"
+                name: "settings"
                 size: 18
-                tint: homeGearArea.containsMouse ? Theme.text : Theme.textSecondary
+                color: homeGearArea.containsMouse ? Theme.text : Theme.textSecondary
                 anchors.verticalCenter: parent.verticalCenter
                 MouseArea {
                     id: homeGearArea
@@ -137,7 +138,8 @@ Item {
         }
         Icon {
             id: homePlay
-            name: view.player.playing ? "pause-fill" : "play-fill"
+            name: view.player.playing ? "pause" : "play"
+            filled: true
             size: 20
             anchors.right: parent.right
             anchors.rightMargin: 14

@@ -90,3 +90,11 @@ add_executable(tst_islandcoordinator tst_islandcoordinator.cpp ${CMAKE_SOURCE_DI
 target_include_directories(tst_islandcoordinator PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_islandcoordinator PRIVATE Qt6::Test Qt6::Qml)
 add_test(NAME islandcoordinator COMMAND tst_islandcoordinator)
+
+# O provider de ícones lê os SVGs embutidos: o teste leva os mesmos arquivos.
+file(GLOB_RECURSE ISLET_TEST_ICON_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/qml/icons/*/*.svg)
+add_executable(tst_glyphs tst_glyphs.cpp ${CMAKE_SOURCE_DIR}/src/ui/glyphs.cpp)
+qt_add_resources(tst_glyphs icons PREFIX /icons BASE ${CMAKE_SOURCE_DIR}/qml/icons FILES ${ISLET_TEST_ICON_FILES})
+target_include_directories(tst_glyphs PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_glyphs PRIVATE Qt6::Test Qt6::Quick)
+add_test(NAME glyphs COMMAND tst_glyphs)

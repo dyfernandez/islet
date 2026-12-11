@@ -102,9 +102,9 @@ Item {
         anchors.fill: parent
         Icon {
             id: runIcon
-            name: "timer-fill"
+            name: "timer"
             size: 18
-            tint: countdown.paused ? Theme.textSecondary : Theme.orange
+            color: countdown.paused ? Theme.textSecondary : Theme.orange
             anchors.verticalCenter: parent.verticalCenter
             x: 4
         }
@@ -135,13 +135,13 @@ Item {
             Rectangle {
                 width: 32; height: 32; radius: 16
                 color: pauseArea.pressed ? "#40EBEBF5" : Theme.fill
-                Icon { anchors.centerIn: parent; name: countdown.paused ? "play-fill" : "pause-fill"; size: 16 }
+                Icon { anchors.centerIn: parent; name: countdown.paused ? "play" : "pause"; filled: true; size: 16 }
                 MouseArea { id: pauseArea; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: countdown.paused ? countdown.resume() : countdown.pause() }
             }
             Rectangle {
                 width: 32; height: 32; radius: 16
                 color: cancelArea.pressed ? "#40EBEBF5" : Theme.fill
-                Icon { anchors.centerIn: parent; name: "x-bold"; size: 14 }
+                Icon { anchors.centerIn: parent; name: "close"; size: 14 }
                 MouseArea { id: cancelArea; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: countdown.cancel() }
             }
         }

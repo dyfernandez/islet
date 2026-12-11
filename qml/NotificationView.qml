@@ -46,8 +46,10 @@ Item {
         // Reserva enquanto não há ícone (ou ele não existe no tema).
         Icon {
             anchors.centerIn: parent
-            name: view.kind === "battery" ? "battery-warning" : view.isPerson ? "phone-incoming-fill" : "bell-fill"
-            tint: Theme.text
+            name: view.kind === "battery" ? "battery-low" : view.isPerson ? "phone-incoming" : "bell"
+            filled: view.kind !== "battery"
+            animation: view.shown && view.kind === "battery" ? "pulse" : "none"
+            color: Theme.text
             size: view.kind === "battery" ? 28 : 24
             visible: appIcon.status !== Image.Ready && !initial.visible
         }
@@ -113,9 +115,11 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             Icon {
                 anchors.centerIn: parent
-                name: "phone-incoming-fill"
+                name: "phone-incoming"
+                filled: true
+                animation: view.shown && view.isCall ? "ring" : "none"   // só enquanto toca
                 size: 20
-                tint: "white"
+                color: "white"
             }
         }
 
@@ -129,8 +133,8 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             Icon {
                 anchors.centerIn: parent
-                name: "x-bold"
-                tint: Theme.textSecondaryNew
+                name: "close"
+                color: Theme.textSecondaryNew
                 size: 12
             }
             MouseArea {

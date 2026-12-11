@@ -139,7 +139,7 @@ KDE Connect ───┘
 ```
 
 - **Core** in C++ with Qt 6: talks to the session D-Bus and decides what to show.
-- **Interface** in QML: the pill, its animations and the icons ([Phosphor](https://phosphoricons.com), MIT, embedded).
+- **Interface** in QML: the pill, its animations and the icons (an own set in `qml/icons/`, embedded).
 - **Window** through `layer-shell`: floats above other windows, borderless, and never steals
   focus. Only the pill accepts clicks.
 - Islet **only listens** to notifications: it observes the session bus with `busctl monitor` and
@@ -178,4 +178,4 @@ your phone, so read the code before you trust it.
 
 ## License
 
-GPL-3.0-or-later. See [LICENSE](LICENSE). Icons: Phosphor, MIT (`assets/icons/LICENSE-phosphor`).
+GPL-3.0-or-later. See [LICENSE](LICENSE). Icons: drawn for Islet, same license.

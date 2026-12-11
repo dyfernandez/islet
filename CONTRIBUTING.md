@@ -31,7 +31,7 @@ notify-send -a Chat "Ana" "Lunch at noon?"           # a single desktop notifica
 - `src/ui/`: icon providers and the click mask.
 - `tests/`: unit tests (`ctest --test-dir build`).
 - `qml/`: the interface. `Main.qml` is the pill; `Theme.qml` has the colors and motion curves.
-- `assets/icons/`: Phosphor icons (MIT), embedded in the executable.
+- `qml/icons/`: the icon set (`outline/` and `fill/`, drawing rules in `ICONS.md`), embedded in the executable. In QML, use only `Icon { name: "bell"; filled: true }` (`qml/components/Icon.qml`); never build an SVG path by hand.
 - `docs/behavior.md`: how each part behaves.
 
 ## Please keep in mind

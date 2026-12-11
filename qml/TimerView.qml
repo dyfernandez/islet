@@ -17,9 +17,9 @@ Item {
         anchors.centerIn: parent
         spacing: 7
         Icon {
-            name: "timer-fill"
+            name: "timer"
             size: 16
-            tint: view.timer.paused ? Theme.textSecondary : Theme.orange
+            color: view.timer.paused ? Theme.textSecondary : Theme.orange
             anchors.verticalCenter: parent.verticalCenter
         }
         Text {

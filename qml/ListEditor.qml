@@ -67,8 +67,8 @@ ColumnLayout {
                 anchors.right: parent.right
                 anchors.rightMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
-                name: "x-bold"
-                tint: removeArea.containsMouse ? Theme.red : Theme.textSecondary
+                name: "close"
+                color: removeArea.containsMouse ? Theme.red : Theme.textSecondary
                 size: 12
                 MouseArea {
                     id: removeArea

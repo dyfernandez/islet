@@ -42,9 +42,10 @@ Column {
 
                 Icon {
                     anchors.centerIn: parent
-                    name: row.modelData.kind === "battery" ? "battery-warning"
-                          : row.modelData.kind ? "phone-incoming-fill" : "bell-fill"
-                    tint: row.modelData.kind ? Theme.red : Theme.text
+                    name: row.modelData.kind === "battery" ? "battery-low"
+                          : row.modelData.kind ? "phone-incoming" : "bell"
+                    filled: row.modelData.kind !== "battery"
+                    color: row.modelData.kind ? Theme.red : Theme.text
                     size: 14
                     visible: rowIcon.status !== Image.Ready
                 }
@@ -65,7 +66,7 @@ Column {
                 anchors.right: rowBadge.visible ? rowBadge.left : parent.right
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
-                name: "arrow-bend-up-left-bold"
+                name: "reply"
                 size: 14
                 z: 2
                 MouseArea {
@@ -98,8 +99,8 @@ Column {
                 Icon {
                     visible: rowBadge.isClose
                     anchors.centerIn: parent
-                    name: "x-bold"
-                    tint: Theme.textSecondary
+                    name: "close"
+                    color: Theme.textSecondary
                     size: 12
                 }
                 MouseArea {

@@ -137,9 +137,9 @@ Item {
             color: input.text.trim() !== "" ? Theme.blue : Theme.fill
             Icon {
                 anchors.centerIn: parent
-                name: "arrow-up-bold"
+                name: "send"
                 size: 14
-                tint: input.text.trim() !== "" ? Theme.text : Theme.textSecondary
+                color: input.text.trim() !== "" ? Theme.text : Theme.textSecondary
             }
             MouseArea {
                 anchors.fill: parent

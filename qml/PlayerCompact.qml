@@ -49,7 +49,8 @@ Item {
             anchors.centerIn: parent
             spacing: 2
             Icon {
-                name: "bell-fill"
+                name: "bell"
+                filled: true
                 size: 11
                 anchors.verticalCenter: parent.verticalCenter
             }
