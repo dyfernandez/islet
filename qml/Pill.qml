@@ -39,13 +39,14 @@ Rectangle {
     readonly property bool timerOnly: pill.timerActive && !pill.hasPlayer && !pill.notifying && !pill.homeOpen
     readonly property bool present: pill.notifying || pill.homeOpen || pill.timerAlert || pill.timerActive
                                     || pill.hasPlayer || bellOnly || restOnly
-    width: pill.notifying || pill.homeOpen || pill.timerAlert ? 420
+    width: pill.notifying ? 400
+           : pill.homeOpen || pill.timerAlert ? 420
            : timerOnly && !pill.expanded ? 132
            : pill.timerActive && pill.hasPlayer && !pill.expanded ? 264
            : restOnly ? 96
            : !present ? 230
            : pill.expanded ? 420 : bellOnly ? 78 : 230
-    height: pill.notifying ? 92 + pill.replyExtra
+    height: pill.notifying ? 76 + pill.replyExtra
             : pill.timerAlert ? 84
             : pill.homeOpen ? 56 + (pill.homeShowsNow ? 60 : 0) + (pill.homeTimersShown ? 40 : 0)
             : restOnly ? 22
@@ -54,7 +55,8 @@ Rectangle {
               ? (bellOnly ? 20 + pill.visibleHistoryRows * 34 - 4 + pill.replyExtra
                           : 128 + (pill.visibleHistoryRows > 0 ? 8 + pill.visibleHistoryRows * 34 : 0) + pill.replyExtra)
               : 38
-    radius: pill.notifying || pill.expanded || pill.homeOpen || pill.timerAlert ? 30 : height / 2
+    radius: pill.notifying ? Theme.radiusCard
+            : pill.expanded || pill.homeOpen || pill.timerAlert ? 30 : height / 2
     color: Theme.surface
     border.width: 0
     clip: true

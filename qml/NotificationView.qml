@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// O cartão de aviso (e de chamada recebida): ícone, app, título e texto, com os botões de
-// responder e dispensar quando é uma mensagem do celular. Só desenha; o que fazer com os
-// cliques fica com quem usa (sinais abaixo), e qual aviso aparece é do NotificationFlow.
+// O cartão de aviso e de chamada (400 x 76, raio 28, padding 14): ícone do app ou avatar,
+// "App · agora", título e texto, e à direita o botão Responder (mensagens do celular) e o ✕, ou
+// o círculo vermelho da chamada. Só desenha; o que fazer com os cliques fica com quem usa
+// (sinais abaixo), e qual aviso aparece é do NotificationFlow (src/core/notificationflow.h).
 import QtQuick
 
 Item {
@@ -10,13 +11,17 @@ Item {
 
     property bool shown: false
     property var notification: null          // { app, icon, title, body, reply, kind } ou null
-    property bool replyActive: false         // a resposta já está aberta: esconde o atalho
+    property bool replyActive: false         // a resposta já está aberta: esconde o botão Responder
     readonly property bool canReply: notification !== null && notification.reply !== null
+    readonly property string kind: notification && notification.kind ? notification.kind : ""
+    readonly property bool isCall: kind === "call"
+    readonly property bool isPerson: kind === "call" || kind === "missed"   // avatar redondo com inicial
+    readonly property string title: notification ? notification.title : ""
     signal activated()                        // clicou no cartão
     signal replyRequested()
     signal dismissRequested()
 
-    height: 92
+    height: 76
     opacity: view.shown ? 1 : 0
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: motion.duration(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
@@ -26,118 +31,154 @@ Item {
         onClicked: view.activated()
     }
 
+    // ---- Ícone do app, ou avatar de quem ligou --------------------------------------
     Rectangle {
-        id: popCloseBtn
-        visible: view.canReply
-        width: 28
-        height: 28
-        radius: 14
-        color: Theme.fill
-        anchors.right: parent.right
-        anchors.rightMargin: 14
-        anchors.top: parent.top
-        anchors.topMargin: 52
-        z: 2
-        Icon {
-            anchors.centerIn: parent
-            name: "x-bold"
-            tint: Theme.textSecondary
-            size: 12
-        }
-        MouseArea {
-            anchors.fill: parent
-            onClicked: view.dismissRequested()
-        }
-    }
-
-    // Responder (só mensagens do celular que aceitam resposta).
-    Rectangle {
-        id: popReplyBtn
-        visible: view.canReply
-                 && !reply.active
-        width: 28
-        height: 28
-        radius: 14
-        color: Theme.fill
-        anchors.right: parent.right
-        anchors.rightMargin: 14
-        anchors.top: parent.top
-        anchors.topMargin: 10
-        z: 2
-        Icon {
-            anchors.centerIn: parent
-            name: "arrow-bend-up-left-bold"
-            size: 15
-        }
-        MouseArea {
-            anchors.fill: parent
-            onClicked: view.replyRequested()
-        }
-    }
-
-    Rectangle {
-        id: notifIconBox
+        id: iconBox
         width: 48
         height: 48
-        radius: 12
-        color: Theme.fill
+        radius: view.isPerson ? 24 : Theme.radiusIcon
+        color: view.isPerson ? Theme.trackColor
+               : view.kind === "battery" ? Theme.red : Theme.surfaceInner2
         anchors.left: parent.left
-        anchors.leftMargin: 18
+        anchors.leftMargin: Theme.space4 - 2
         anchors.verticalCenter: parent.verticalCenter
 
         // Reserva enquanto não há ícone (ou ele não existe no tema).
         Icon {
             anchors.centerIn: parent
-            readonly property string kind: view.notification && view.notification.kind ? view.notification.kind : ""
-            name: kind === "battery" ? "battery-warning" : kind ? "phone-incoming-fill" : "bell-fill"
-            tint: kind ? Theme.red : Theme.text
-            size: kind ? 28 : 24
-            visible: notifIcon.status !== Image.Ready
+            name: view.kind === "battery" ? "battery-warning" : view.isPerson ? "phone-incoming-fill" : "bell-fill"
+            tint: Theme.text
+            size: view.kind === "battery" ? 28 : 24
+            visible: appIcon.status !== Image.Ready && !initial.visible
+        }
+        Text {
+            id: initial
+            anchors.centerIn: parent
+            visible: view.isPerson && /^[A-Za-zÀ-ÿ]/.test(view.title)
+            text: view.title.charAt(0).toUpperCase()
+            color: Theme.text
+            font.pixelSize: Theme.fontTitle
+            font.weight: Font.DemiBold
         }
         Image {
-            id: notifIcon
+            id: appIcon
             anchors.fill: parent
             anchors.margins: 4
-            source: view.notification ? view.notification.icon : ""
+            source: view.notification && !view.isPerson ? view.notification.icon : ""
             sourceSize: Qt.size(96, 96)
             fillMode: Image.PreserveAspectFit
             asynchronous: false   // ícone do tema: tem que carregar na thread principal
         }
     }
 
-    Column {
-        anchors.left: notifIconBox.right
-        anchors.leftMargin: 14
+    // ---- Ações à direita ---------------------------------------------------------------
+    Row {
+        id: actions
         anchors.right: parent.right
-        anchors.rightMargin: popCloseBtn.visible ? 52 : 20
+        anchors.rightMargin: Theme.space4 - 2
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: Theme.space2
+
+        // Mensagem do celular que aceita resposta: o botão com texto.
+        Rectangle {
+            visible: view.canReply && !view.replyActive
+            height: 32
+            width: replyLabel.implicitWidth + 28
+            radius: 16
+            color: replyArea.pressed ? Qt.darker(Theme.replyBlue, 1.2) : Theme.replyBlue
+            anchors.verticalCenter: parent.verticalCenter
+            Text {
+                id: replyLabel
+                anchors.centerIn: parent
+                text: "Responder"
+                color: "white"
+                font.pixelSize: Theme.fontSecondary
+                font.weight: Font.DemiBold
+            }
+            MouseArea {
+                id: replyArea
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: view.replyRequested()
+            }
+        }
+
+        // Chamada tocando: só avisa (o KDE Connect não atende nem recusa).
+        Rectangle {
+            visible: view.isCall
+            width: 40
+            height: 40
+            radius: 20
+            color: Theme.red
+            anchors.verticalCenter: parent.verticalCenter
+            Icon {
+                anchors.centerIn: parent
+                name: "phone-incoming-fill"
+                size: 20
+                tint: "white"
+            }
+        }
+
+        // Dispensar.
+        Rectangle {
+            visible: !view.isCall
+            width: 32
+            height: 32
+            radius: 16
+            color: closeArea.pressed ? Theme.trackColor : Theme.surfaceInner2
+            anchors.verticalCenter: parent.verticalCenter
+            Icon {
+                anchors.centerIn: parent
+                name: "x-bold"
+                tint: Theme.textSecondaryNew
+                size: 12
+            }
+            MouseArea {
+                id: closeArea
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: view.dismissRequested()
+            }
+        }
+    }
+
+    // ---- Texto -----------------------------------------------------------------------------
+    Column {
+        anchors.left: iconBox.right
+        anchors.leftMargin: Theme.space3
+        anchors.right: actions.left
+        anchors.rightMargin: Theme.space3
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
 
         Text {
             width: parent.width
-            text: view.notification ? view.notification.app : ""
-            visible: text !== ""
-            color: Theme.textSecondary
-            font.pixelSize: 12
+            // Chamada: "CHAMADA RECEBIDA" em vermelho. Aviso comum: "App · agora".
+            text: view.isPerson ? (view.notification ? view.notification.app.toUpperCase() : "")
+                  : view.notification && view.notification.app !== "" ? view.notification.app + " · agora" : "agora"
+            color: view.isPerson ? Theme.red : Theme.textSecondaryNew
+            font.pixelSize: Theme.fontCaption
+            font.weight: view.isPerson ? Font.DemiBold : Font.Medium
+            font.letterSpacing: view.isPerson ? 0.4 : 0.2
             elide: Text.ElideRight
         }
         Text {
             width: parent.width
-            text: view.notification ? view.notification.title : ""
+            text: view.title
             visible: text !== ""
-            color: "white"
-            font.pixelSize: 15
-            font.bold: true
+            color: Theme.text
+            font.pixelSize: view.isPerson ? Theme.fontTitle : 15
+            font.weight: Font.DemiBold
             elide: Text.ElideRight
         }
         Text {
             width: parent.width
             text: view.notification ? view.notification.body : ""
             visible: text !== ""
-            color: Theme.text
-            font.pixelSize: 13
-            wrapMode: Text.Wrap
-            maximumLineCount: 2
+            color: view.isPerson ? Theme.textSecondaryNew : Theme.textBody
+            font.pixelSize: Theme.fontSecondary
+            font.features: { "tnum": 1 }
+            maximumLineCount: 1
             elide: Text.ElideRight
         }
     }

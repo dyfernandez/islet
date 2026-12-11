@@ -39,7 +39,7 @@ How each part behaves. For install and the short tour, see the [README](../READM
 
 - Islet talks to the KDE Connect daemon directly, so phone notifications arrive with their
   app icon and, for chat apps (WhatsApp, Telegram...), a way to reply.
-- A chat message shows a **↩** button. Clicking the message (or ↩) opens a text field at the
+- A chat message shows a **Reply** button. Clicking the message (or the button) opens a text field at the
   bottom of the island; **Enter** sends the reply through the phone, **Esc** (or clicking
   another window) cancels (the field closes and the island collapses). Only the **✕** dismisses a message you can reply to.
 - Only while the field is open does the island ask for keyboard focus; the rest of the time
