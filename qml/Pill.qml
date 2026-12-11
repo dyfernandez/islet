@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// A pílula: a cápsula preta que muda de tamanho e forma conforme o que a ilha mostra (aviso,
+// Início, timer, player). Só decide tamanho, forma e animação de entrada e saída; o que
+// aparece dentro são as views, e quando abrir ou recolher é do IslandCoordinator.
+import QtQuick
+
+Rectangle {
+    id: pill
+
+    // O que a ilha sabe do mundo; a pílula só escolhe o tamanho e a forma a partir disso.
+    property bool notifying: false
+    property bool homeOpen: false
+    property bool timerAlert: false
+    property bool expanded: false
+    property bool timerActive: false          // há um timer rodando
+    property bool hasPlayer: false
+    property int historyCount: 0
+    property string homeTrigger: "edge"
+    property bool homeShowsNow: false
+    property bool homeTimersShown: false
+    property int visibleHistoryRows: 0
+    property int replyExtra: 0
+    readonly property alias hovered: hover.hovered
+    signal hoverChanged(bool hovered)
+    signal clicked()
+
+    // O que fica dentro da pílula (as views) entra aqui.
+    default property alias content: inner.data
+    // Sem player, a ilha só aparece se houver notificação guardada: um sino com o
+    // contador (e, aberta, só a lista).
+    readonly property bool bellOnly: !pill.hasPlayer && pill.historyCount > 0
+    // Presente = tem algo a mostrar. Ausente, a pílula mantém o tamanho compacto e some
+    // por fade e escala (não encolhe até zero).
+    // Pílula de repouso (opção A): uma cápsula pequena, só quando não há mais nada a mostrar.
+    readonly property bool restOnly: pill.homeTrigger === "rest" && !pill.notifying && !pill.homeOpen
+                                     && !pill.hasPlayer && !bellOnly && !pill.timerActive && !pill.timerAlert
+    readonly property bool timerOnly: pill.timerActive && !pill.hasPlayer && !pill.notifying && !pill.homeOpen
+    readonly property bool present: pill.notifying || pill.homeOpen || pill.timerAlert || pill.timerActive
+                                    || pill.hasPlayer || bellOnly || restOnly
+    width: pill.notifying || pill.homeOpen || pill.timerAlert ? 420
+           : timerOnly && !pill.expanded ? 132
+           : pill.timerActive && pill.hasPlayer && !pill.expanded ? 264
+           : restOnly ? 96
+           : !present ? 230
+           : pill.expanded ? 420 : bellOnly ? 78 : 230
+    height: pill.notifying ? 92 + pill.replyExtra
+            : pill.timerAlert ? 84
+            : pill.homeOpen ? 56 + (pill.homeShowsNow ? 60 : 0) + (pill.homeTimersShown ? 40 : 0)
+            : restOnly ? 22
+            : !present ? 38
+            : pill.expanded
+              ? (bellOnly ? 20 + pill.visibleHistoryRows * 34 - 4 + pill.replyExtra
+                          : 128 + (pill.visibleHistoryRows > 0 ? 8 + pill.visibleHistoryRows * 34 : 0) + pill.replyExtra)
+              : 38
+    radius: pill.notifying || pill.expanded || pill.homeOpen || pill.timerAlert ? 30 : height / 2
+    color: Theme.surface
+    border.width: 1
+    border.color: Theme.hairline
+    clip: true
+
+    // Entrada: nasce da borda de cima (escala 0,6 a 1 com fade). Saída: o mesmo caminho de
+    // volta, mais curta. Com movimento reduzido, só o fade.
+    transformOrigin: Item.Top
+    opacity: present ? 1 : 0
+    scale: present || motion.reduce ? 1 : 0.6
+    visible: opacity > 0
+    Behavior on opacity {
+        NumberAnimation {
+            duration: motion.duration(pill.present ? Theme.enterMs : Theme.exitMs)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.easeOut
+        }
+    }
+    Behavior on scale {
+        NumberAnimation {
+            duration: motion.duration(pill.present ? Theme.enterMs : Theme.exitMs)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.easeOut
+        }
+    }
+
+    Behavior on width  { NumberAnimation { duration: motion.duration(Theme.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+    Behavior on height { NumberAnimation { duration: motion.duration(Theme.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+    Behavior on radius { NumberAnimation { duration: motion.duration(Theme.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+
+    // Mouse dentro por 1 s: expande. Mouse dentro: não recolhe.
+    // Mouse fora: espera 1 s e recolhe.
+    HoverHandler {
+        id: hover
+        onHoveredChanged: pill.hoverChanged(hovered)
+    }
+
+    // Clique em qualquer lugar da pílula alterna entre compacta e expandida.
+    // Os botões ficam por cima e capturam o clique antes.
+    MouseArea {
+        anchors.fill: parent
+        // Com o mouse em cima, o timer não corre; ao sair, o HoverHandler cuida.
+        onClicked: pill.clicked()
+    }
+
+    // As views ficam por cima do clique da pílula: os botões delas pegam o clique antes.
+    Item {
+        id: inner
+        anchors.fill: parent
+    }
+}

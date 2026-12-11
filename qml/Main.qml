@@ -133,7 +133,7 @@ Window {
     // src/core/notificationflow.h; aqui só entram as condições (mouse em cima, resposta aberta).
     NotificationFlow {
         id: flow
-        hovering: hover.hovered
+        hovering: pill.hovered
         replying: reply.active
     }
     readonly property var currentNotif: flow.current    // { app, icon, title, body } ou null
@@ -288,82 +288,25 @@ Window {
         flow.offer(n)   // as que ficarem de fora continuam no histórico
     }
 
-    Rectangle {
+    Pill {
         id: pill
 
         x: (root.width - width) / 2
         y: 6   // folga no topo; o pixel 0 da janela é da borda ativa
-        // Sem player, a ilha só aparece se houver notificação guardada: um sino com o
-        // contador (e, aberta, só a lista).
-        readonly property bool bellOnly: !mpris.hasPlayer && history.count > 0
-        // Presente = tem algo a mostrar. Ausente, a pílula mantém o tamanho compacto e some
-        // por fade e escala (não encolhe até zero).
-        // Pílula de repouso (opção A): uma cápsula pequena, só quando não há mais nada a mostrar.
-        readonly property bool restOnly: config.homeTrigger === "rest" && !root.notifying && !root.homeOpen
-                                         && !mpris.hasPlayer && !bellOnly && !countdown.active && !root.timerAlert
-        readonly property bool timerOnly: countdown.active && !mpris.hasPlayer && !root.notifying && !root.homeOpen
-        readonly property bool present: root.notifying || root.homeOpen || root.timerAlert || countdown.active
-                                        || mpris.hasPlayer || bellOnly || restOnly
-        width: root.notifying || root.homeOpen || root.timerAlert ? 420
-               : timerOnly && !root.expanded ? 132
-               : countdown.active && mpris.hasPlayer && !root.expanded ? 264
-               : restOnly ? 96
-               : !present ? 230
-               : root.expanded ? 420 : bellOnly ? 78 : 230
-        height: root.notifying ? 92 + root.replyExtra
-                : root.timerAlert ? 84
-                : root.homeOpen ? 56 + (root.homeShowsNow ? 60 : 0) + (config.homeTimers ? 40 : 0)
-                : restOnly ? 22
-                : !present ? 38
-                : root.expanded
-                  ? (bellOnly ? 20 + root.visibleHistoryRows * 34 - 4 + root.replyExtra
-                              : 128 + (root.visibleHistoryRows > 0 ? 8 + root.visibleHistoryRows * 34 : 0) + root.replyExtra)
-                  : 38
-        radius: root.notifying || root.expanded || root.homeOpen || root.timerAlert ? 30 : height / 2
-        color: Theme.surface
-        border.width: 1
-        border.color: Theme.hairline
-        clip: true
-
-        // Entrada: nasce da borda de cima (escala 0,6 a 1 com fade). Saída: o mesmo caminho de
-        // volta, mais curta. Com movimento reduzido, só o fade.
-        transformOrigin: Item.Top
-        opacity: present ? 1 : 0
-        scale: present || motion.reduce ? 1 : 0.6
-        visible: opacity > 0
-        Behavior on opacity {
-            NumberAnimation {
-                duration: motion.duration(pill.present ? Theme.enterMs : Theme.exitMs)
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.easeOut
-            }
-        }
-        Behavior on scale {
-            NumberAnimation {
-                duration: motion.duration(pill.present ? Theme.enterMs : Theme.exitMs)
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.easeOut
-            }
-        }
-
-        Behavior on width  { NumberAnimation { duration: motion.duration(Theme.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
-        Behavior on height { NumberAnimation { duration: motion.duration(Theme.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
-        Behavior on radius { NumberAnimation { duration: motion.duration(Theme.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
-
-        // Mouse dentro por 1 s: expande. Mouse dentro: não recolhe.
-        // Mouse fora: espera 1 s e recolhe.
-        HoverHandler {
-            id: hover
-            onHoveredChanged: island.pillHoverChanged(hovered, pill.restOnly)
-        }
-
-        // Clique em qualquer lugar da pílula alterna entre compacta e expandida.
-        // Os botões ficam por cima e capturam o clique antes.
-        MouseArea {
-            anchors.fill: parent
-            // Com o mouse em cima, o timer não corre; ao sair, o HoverHandler cuida.
-            onClicked: island.pillClicked(pill.restOnly)
-        }
+        notifying: root.notifying
+        homeOpen: root.homeOpen
+        timerAlert: root.timerAlert
+        expanded: root.expanded
+        timerActive: countdown.active
+        hasPlayer: mpris.hasPlayer
+        historyCount: history.count
+        homeTrigger: config.homeTrigger
+        homeShowsNow: root.homeShowsNow
+        homeTimersShown: config.homeTimers
+        visibleHistoryRows: root.visibleHistoryRows
+        replyExtra: root.replyExtra
+        onHoverChanged: hovered => island.pillHoverChanged(hovered, restOnly)
+        onClicked: island.pillClicked(restOnly)
 
         // ---- Só o sino (sem player, com notificações guardadas) ----------
         Rectangle {
