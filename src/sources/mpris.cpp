@@ -49,6 +49,9 @@ MprisPlayer::MprisPlayer(const QString &service, QObject *parent)
     : QObject(parent)
     , service(service)
 {
+    // Sem nome de serviço é o player falso do --snapshot: não há nada no barramento a ouvir.
+    if (service.isEmpty())
+        return;
     // Pede para ser avisado quando qualquer propriedade do player mudar.
     QDBusConnection::sessionBus().connect(
         service, kPath, kPropsIface, QStringLiteral("PropertiesChanged"), this,
@@ -198,6 +201,13 @@ void MprisPlayer::apply(const QVariantMap &props)
 MprisController::MprisController(QObject *parent)
     : QObject(parent)
 {
+    // `islet --snapshot` (teste visual): uma faixa fixa, para o quadro não depender do que toca
+    // na máquina. Não ouve o barramento nem atualiza a posição.
+    if (qEnvironmentVariableIsSet("ISLET_FAKE_PLAYER")) {
+        useFakePlayer();
+        return;
+    }
+
     auto bus = QDBusConnection::sessionBus();
 
     // Players que abrem ou fecham depois de nós.
@@ -224,6 +234,20 @@ MprisController::MprisController(QObject *parent)
             pickCurrent(false); // o prazo do player pausado pode ter acabado
     });
     m_positionTimer.start();
+}
+
+void MprisController::useFakePlayer()
+{
+    auto *player = new MprisPlayer(QString(), this);
+    player->status = QStringLiteral("Playing");
+    player->title = QStringLiteral("Carry You Home");
+    player->artist = QStringLiteral("Alex Warren");
+    player->lengthUs = 160'000'000;
+    player->positionUs = 37'000'000;
+    player->volume = 0.7;
+    player->playOrder = ++s_playCounter;
+    m_players.insert(QStringLiteral("fake"), player);
+    m_current = player;
 }
 
 qreal MprisController::progress() const

@@ -99,6 +99,7 @@ private slots:
     void onNameOwnerChanged(const QString &name, const QString &oldOwner, const QString &newOwner);
 
 private:
+    void useFakePlayer();   // só com ISLET_FAKE_PLAYER (teste visual)
     void scanPlayers();
     void addPlayer(const QString &service);
     void removePlayer(const QString &service);

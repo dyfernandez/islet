@@ -36,61 +36,76 @@ void Demo::buildSteps()
         {1500, "notificação do PC", [n] {
              emit n->received(QStringLiteral("Firefox"), QString(), QStringLiteral("Download concluído"),
                               QStringLiteral("relatorio-final.pdf foi salvo em Downloads."), false, false);
-         }},
+         }, "notification"},
         {7000, "mensagem do celular, com resposta", [p] {
              emit p->posted(kDevice, QStringLiteral("1"), QStringLiteral("WhatsApp"), QString(),
                             QStringLiteral("Ana Souza"), QStringLiteral("Vamos almoçar hoje? Achei um lugar novo perto do trabalho."),
                             true, false);
-         }},
+         }, "message"},
         {7000, "chamada recebida", [p] {
              emit p->call(kDevice, QStringLiteral("callReceived"), QStringLiteral("+55 65 99999-0000"),
                           QStringLiteral("Mãe"));
-         }},
+         }, "call"},
         {6000, "chamada atendida (o cartão some)", [p] {
              emit p->call(kDevice, QStringLiteral("callEnded"), QString(), QString());
-         }},
+         }, "call-ended"},
         {2000, "chamada perdida", [p] {
              emit p->call(kDevice, QStringLiteral("missedCall"), QStringLiteral("+55 65 3333-1111"), QString());
-         }},
-        {7000, "bateria do celular em 80% (só anota)", [p] { emit p->battery(kDevice, 80, false); }},
-        {1000, "bateria baixa: 18%", [p] { emit p->battery(kDevice, 18, false); }},
+         }, "missed-call"},
+        {7000, "bateria do celular em 80% (só anota)", [p] { emit p->battery(kDevice, 80, false); }, "battery-80"},
+        {1000, "bateria baixa: 18%", [p] { emit p->battery(kDevice, 18, false); }, "battery-low"},
         {7000, "notificação urgente", [n] {
              emit n->received(QStringLiteral("Sistema"), QString(), QStringLiteral("Disco quase cheio"),
                               QStringLiteral("Restam 2 GB na partição /home."), false, true);
-         }},
-        {7000, "bateria carregando: 18% no carregador", [p] { emit p->battery(kDevice, 18, true); }},
-        {6000, "início (Home) com a música que estiver tocando", [this] { emit homeRequested(); }},
-        {7000, "player expandido", [this] { emit playerRequested(); }},
+         }, "urgent"},
+        {7000, "bateria carregando: 18% no carregador", [p] { emit p->battery(kDevice, 18, true); }, "charging"},
+        {6000, "início (Home) com a música que estiver tocando", [this] { emit homeRequested(); }, "home"},
+        {7000, "player expandido", [this] { emit playerRequested(); }, "player"},
         {6000, "timer de 8 s (se você não tiver um rodando)", [t] {
              if (t && !t->active() && !t->finished())
                  t->startSeconds(8, QStringLiteral("Massa"));
-         }},
+         }, "timer", 12000},
         {11000, "fecha o aviso de timer acabado", [t] {
              if (t && t->finished())
                  t->dismiss();
-         }},
+         }, "timer-closed"},
         {6000, "outra mensagem do celular, com resposta", [p] {
              emit p->posted(kDevice, QStringLiteral("2"), QStringLiteral("WhatsApp"), QString(),
                             QStringLiteral("Bruno"), QStringLiteral("Chegou o orçamento? Preciso fechar hoje."),
                             true, false);
-         }},
-        {2000, "abre o campo de resposta", [this] { emit replyRequested(); }},
-        {5000, "fecha o campo de resposta", [this] { emit replyDismissed(); }},
-        {5000, "player expandido de novo", [this] { emit playerRequested(); }},
-        {2000, "abre a lista de recentes", [this] { emit historyRequested(); }},
+         }, "message-2"},
+        {2000, "abre o campo de resposta", [this] { emit replyRequested(); }, "reply-open"},
+        {5000, "fecha o campo de resposta", [this] { emit replyDismissed(); }, "reply-closed"},
+        {5000, "player expandido de novo", [this] { emit playerRequested(); }, "player-again"},
+        {2000, "abre a lista de recentes", [this] { emit historyRequested(); }, "recents"},
     };
 }
 
-void Demo::next()
+void Demo::runStep()
 {
     const Step &step = m_steps[m_index];
     qInfo("islet demo: %zu/%zu %s", m_index + 1, m_steps.size(), step.name);
+    m_lastKey = QString::fromLatin1(step.key);
+    m_lastAfterMs = step.afterMs;
     m_injecting = true;   // os sinais são síncronos: os handlers do QML rodam dentro do run()
     step.run();
     m_injecting = false;
     ++m_index;
+}
+
+void Demo::next()
+{
+    runStep();
     if (m_index < m_steps.size())
         m_stepTimer.start(m_steps[m_index].delayMs);
     else
         qInfo("islet demo: fim da sequência.");
+}
+
+bool Demo::advance()
+{
+    if (m_index >= m_steps.size())
+        return false;
+    runStep();
+    return true;
 }

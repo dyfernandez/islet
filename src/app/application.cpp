@@ -4,6 +4,8 @@
 #include "app/doctorprobe.h"
 #include "app/ipcservice.h"
 #include "app/layerwindow.h"
+#include "app/snapshotrunner.h"
+#include "features/demo.h"
 #include "features/countdown.h"
 #include "settings/autostart.h"
 #include "settings/config.h"
@@ -12,10 +14,12 @@
 #include "sources/notifications.h"
 #include "ui/glyphs.h"
 
+#include <QDir>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
 #include <QScreen>
+#include <QStandardPaths>
 
 Application::Application(int &argc, char **argv)
     : m_app(argc, argv)
@@ -49,7 +53,13 @@ std::optional<int> Application::prepare()
         return DoctorReport::hasFailure(checks) ? 1 : 0;
     }
 
-    if (m_app.platformName() != QLatin1String("wayland")) {
+    // `islet --snapshot`: desenha fora da tela (QT_QPA_PLATFORM=offscreen) com configurações de
+    // teste e sem movimento, para os quadros saírem iguais em qualquer máquina.
+    if (m_cli.snapshotDir()) {
+        QStandardPaths::setTestModeEnabled(true);   // não lê nem grava o islet.conf de quem roda
+        qputenv("ISLET_MOTION_SCALE", "0");
+        qputenv("ISLET_FAKE_PLAYER", "1");   // faixa fixa no lugar do player de quem roda
+    } else if (m_app.platformName() != QLatin1String("wayland")) {
         qCritical("islet: só funciona em sessão Wayland (plataforma atual: %s)",
                   qPrintable(m_app.platformName()));
         return 1;
@@ -65,6 +75,8 @@ std::optional<int> Application::prepare()
             return 0;
     }
 
+    if (m_cli.snapshotDir())
+        return std::nullopt;   // sem tela de verdade, sem pedir nome no barramento
     m_targetScreen = m_screenPicker->pick();
     if (m_screenPicker->isForced() && !m_targetScreen) {
         qCritical("islet: monitor '%s' não encontrado. Disponíveis: %s", qPrintable(m_screenPicker->forcedName()),
@@ -95,7 +107,8 @@ int Application::start()
     m_ipc = std::make_unique<IpcService>(m_countdown.get());
     m_settingsPanel = std::make_unique<SettingsPanel>(m_engine.get(), m_config.get());
     QObject::connect(m_ipc.get(), &IpcService::settingsRequested, m_settingsPanel.get(), &SettingsPanel::show);
-    m_ipc->publish();
+    if (!m_cli.snapshotDir())
+        m_ipc->publish();
 
     // Os nomes que o QML enxerga. "settings" são os comandos de fora (abrir o painel,
     // atalhos do timer...); "layerControl" é o teclado sob demanda.
@@ -104,7 +117,7 @@ int Application::start()
     context->setContextProperty(QStringLiteral("config"), m_config.get());
     context->setContextProperty(QStringLiteral("autostart"), m_autostart.get());
     context->setContextProperty(QStringLiteral("motion"), m_motion.get());
-    context->setContextProperty(QStringLiteral("demoMode"), m_cli.demo());
+    context->setContextProperty(QStringLiteral("demoMode"), m_cli.demo() || m_cli.snapshotDir().has_value());
     context->setContextProperty(QStringLiteral("settings"), m_ipc.get());
     context->setContextProperty(QStringLiteral("layerControl"), m_layerWindow.get());
     m_engine->addImageProvider(QStringLiteral("icon"), new IconProvider);   // o engine passa a ser o dono
@@ -117,6 +130,20 @@ int Application::start()
     if (!window) {
         qCritical("islet: o item raiz do QML não é uma janela");
         return 1;
+    }
+
+    if (const auto dir = m_cli.snapshotDir()) {
+        auto *demo = window->findChild<Demo *>();
+        if (!demo) {
+            qCritical("islet: não achei a demo no QML");
+            return 1;
+        }
+        demo->takeManualControl();
+        m_snapshot = std::make_unique<SnapshotRunner>(window, demo, QDir(*dir));
+        QObject::connect(m_snapshot.get(), &SnapshotRunner::finished, &m_app, [this](int code) { m_app.exit(code); });
+        window->show();
+        m_snapshot->start();
+        return m_app.exec();
     }
 
     m_layerWindow->attach(window, m_targetScreen);

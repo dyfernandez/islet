@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Lê e valida os argumentos de `islet` (--screen, --settings, --toggle, --timer, --demo).
+// Lê e valida os argumentos de `islet` (--screen, --settings, --toggle, --timer, --demo, --snapshot).
 #pragma once
 
 #include <QCommandLineParser>
@@ -26,6 +26,8 @@ public:
     bool settings() const { return m_parser.isSet(m_settingsOption); }
     bool toggle() const { return m_parser.isSet(m_toggleOption); }
     bool demo() const { return m_parser.isSet(m_demoOption); }
+    // --snapshot PASTA (para quem desenvolve): desenha cada estado da demo sem tela e grava um PNG.
+    std::optional<QString> snapshotDir() const;
     // `islet doctor`: diagnostica a instalação e sai (o "doctor" é a primeira palavra solta).
     bool doctor() const { return !hasTimer() && m_parser.positionalArguments().value(0) == QLatin1String("doctor"); }
     bool hasTimer() const { return m_parser.isSet(m_timerOption); }
@@ -42,5 +44,6 @@ private:
     QCommandLineOption m_toggleOption;
     QCommandLineOption m_timerOption;
     QCommandLineOption m_demoOption;
+    QCommandLineOption m_snapshotOption;
     QString m_error;
 };

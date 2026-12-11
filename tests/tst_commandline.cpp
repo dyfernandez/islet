@@ -18,6 +18,7 @@ private slots:
     void invalidTimer();
     void unknownOption();
     void doctor();
+    void snapshot();
 };
 
 // O primeiro argumento é o nome do programa, como em app.arguments().
@@ -92,6 +93,17 @@ void TestCommandLine::doctor()
     CommandLine plain;
     QVERIFY(plain.parse({"islet"}));
     QVERIFY(!plain.doctor());
+}
+
+void TestCommandLine::snapshot()
+{
+    CommandLine cli;
+    QVERIFY(cli.parse(args({"--snapshot", "/tmp/quadros"})));
+    QCOMPARE(cli.snapshotDir(), QString("/tmp/quadros"));
+
+    CommandLine plain;
+    QVERIFY(plain.parse(args({})));
+    QVERIFY(!plain.snapshotDir().has_value());
 }
 
 QTEST_MAIN(TestCommandLine)

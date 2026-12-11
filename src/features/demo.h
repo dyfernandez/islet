@@ -43,6 +43,16 @@ public:
     // Começa a sequência (uma vez). Não faz nada sem as duas fontes.
     Q_INVOKABLE void start();
 
+    // Para o modo --snapshot: em vez de seguir os tempos, quem chama avança um passo por vez.
+    void takeManualControl() { m_stepTimer.stop(); }
+    bool advance();                                  // roda o próximo passo; false quando acabou
+    // Espera (ms) que a demo faria antes do próximo passo; 0 se não há mais passos.
+    int nextDelayMs() const { return m_index < m_steps.size() ? m_steps[m_index].delayMs : 0; }
+    QString lastKey() const { return m_lastKey; }    // nome estável do passo (vira nome de arquivo)
+    // Se > 0, o passo tem um segundo quadro, tirado quando o timer termina (espera no máximo isso).
+    int lastAfterMs() const { return m_lastAfterMs; }
+    bool timerFinished() const { return m_timer && m_timer->finished(); }
+
 signals:
     // Pedidos para a interface (abre o início, abre o player). A demo não controla o
     // player de música do usuário: mostra o que ele já está tocando.
@@ -57,9 +67,12 @@ private:
         int delayMs;                  // espera depois do passo anterior
         const char *name;             // aparece no log, para conferir o que a ilha deveria mostrar
         std::function<void()> run;
+        const char *key;              // nome curto e sem acento, usado nos arquivos do --snapshot
+        int afterMs = 0;              // no --snapshot, um segundo quadro quando o timer acaba (espera no máximo isso; 0 = não)
     };
 
     void buildSteps();
+    void runStep();
     void next();
 
     NotificationMonitor *m_notifications = nullptr;
@@ -68,5 +81,7 @@ private:
     std::vector<Step> m_steps;
     size_t m_index = 0;
     bool m_injecting = false;
+    QString m_lastKey;
+    int m_lastAfterMs = 0;
     QTimer m_stepTimer;
 };

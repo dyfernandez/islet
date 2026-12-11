@@ -20,6 +20,7 @@ class MotionPreferences;
 class QQmlApplicationEngine;
 class QScreen;
 class SettingsPanel;
+class SnapshotRunner;
 
 class Application
 {
@@ -52,4 +53,5 @@ private:
     std::unique_ptr<Countdown> m_countdown;
     std::unique_ptr<IpcService> m_ipc;
     std::unique_ptr<SettingsPanel> m_settingsPanel;
+    std::unique_ptr<SnapshotRunner> m_snapshot;   // só no --snapshot
 };

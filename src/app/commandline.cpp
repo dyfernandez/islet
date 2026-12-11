@@ -17,6 +17,9 @@ CommandLine::CommandLine()
                     QStringLiteral("duração"))
     , m_demoOption(QStringLiteral("demo"),
                    QStringLiteral("Mostra, em sequência, avisos falsos de cada estado da ilha (precisa que a ilha de verdade esteja parada)."))
+    , m_snapshotOption(QStringLiteral("snapshot"),
+                       QStringLiteral("Para quem desenvolve: percorre a demo sem abrir janela de verdade e grava um PNG de cada estado na pasta indicada."),
+                       QStringLiteral("pasta"))
 {
     m_parser.setApplicationDescription(QStringLiteral("Dynamic island for KDE Plasma"));
     m_parser.addHelpOption();
@@ -28,6 +31,7 @@ CommandLine::CommandLine()
     m_parser.addOption(m_toggleOption);
     m_parser.addOption(m_timerOption);
     m_parser.addOption(m_demoOption);
+    m_parser.addOption(m_snapshotOption);
 }
 
 bool CommandLine::timerIsValid() const
@@ -64,4 +68,11 @@ std::optional<QString> CommandLine::screen() const
     if (!m_parser.isSet(m_screenOption))
         return std::nullopt;
     return m_parser.value(m_screenOption);
+}
+
+std::optional<QString> CommandLine::snapshotDir() const
+{
+    if (!m_parser.isSet(m_snapshotOption))
+        return std::nullopt;
+    return m_parser.value(m_snapshotOption);
 }
