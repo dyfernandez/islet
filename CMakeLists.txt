@@ -14,7 +14,11 @@ find_package(LayerShellQt REQUIRED)
 
 qt_standard_project_setup(REQUIRES 6.5)
 
-qt_add_executable(islet src/app/main.cpp)
+qt_add_executable(islet
+    src/app/main.cpp
+    src/app/commandline.cpp src/app/commandline.h
+    src/app/screenpicker.cpp src/app/screenpicker.h
+)
 
 # Os arquivos QML ficam em qml/, mas dentro do módulo aparecem na raiz
 # (assim "Main" e "ArtImage" são carregados por nome).

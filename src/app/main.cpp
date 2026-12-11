@@ -1,16 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include <QCommandLineParser>
 #include <QDBusConnection>
 #include <QDBusInterface>
 #include <QGuiApplication>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QDBusMessage>
-#include <QProcess>
-#include <QSettings>
-#include <QStandardPaths>
 #include <QScreen>
 #include <QTimer>
 #include <QQmlApplicationEngine>
@@ -20,40 +13,14 @@
 
 #include <LayerShellQt/Window>
 
+#include "app/commandline.h"
+#include "app/screenpicker.h"
 #include "settings/config.h"
 #include "features/countdown.h"
 #include "ui/glyphs.h"
 #include "sources/notifications.h"
 
 namespace {
-
-// Pergunta ao KDE qual é o monitor principal (o de menor número de prioridade
-// entre os ligados). No Wayland o Qt não sabe isso sozinho. Devolve "" se o
-// kscreen-doctor não existir ou falhar; aí a ilha usa o monitor padrão do Qt.
-QString kdePrimaryOutputName()
-{
-    QProcess process;
-    process.start(QStringLiteral("kscreen-doctor"), {QStringLiteral("-j")});
-    if (!process.waitForFinished(2000)) {
-        process.kill();
-        return {};
-    }
-
-    const QJsonDocument doc = QJsonDocument::fromJson(process.readAllStandardOutput());
-    QString best;
-    int bestPriority = INT_MAX;
-    for (const QJsonValue &value : doc.object().value(QLatin1String("outputs")).toArray()) {
-        const QJsonObject output = value.toObject();
-        if (!output.value(QLatin1String("enabled")).toBool())
-            continue;
-        const int priority = output.value(QLatin1String("priority")).toInt(INT_MAX);
-        if (priority < bestPriority) {
-            bestPriority = priority;
-            best = output.value(QLatin1String("name")).toString();
-        }
-    }
-    return best;
-}
 
 // Deixa o QML pedir o teclado só quando precisa (campo de resposta). No resto do
 // tempo a ilha nunca recebe teclado, para não roubar o foco de quem você está usando.
@@ -147,92 +114,39 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    // --screen NOME força o monitor (nomes: kscreen-doctor -o). Sem a opção, a ilha
-    // usa o monitor principal do KDE.
-    QCommandLineParser parser;
-    parser.setApplicationDescription(QStringLiteral("Dynamic island for KDE Plasma"));
-    parser.addHelpOption();
-    QCommandLineOption screenOption(QStringLiteral("screen"),
-                                    QStringLiteral("Monitor onde a ilha aparece (ex.: HDMI-A-1). "
-                                                   "Sem isto, usa o monitor principal do KDE."),
-                                    QStringLiteral("nome"));
-    parser.addOption(screenOption);
-    QCommandLineOption settingsOption(QStringLiteral("settings"),
-                                      QStringLiteral("Abre o painel de configurações (e inicia a ilha, se ela não estiver rodando)."));
-    parser.addOption(settingsOption);
-    QCommandLineOption toggleOption(QStringLiteral("toggle"),
-                                    QStringLiteral("Abre ou fecha o início da ilha (para ligar a um atalho do KDE)."));
-    parser.addOption(toggleOption);
-    QCommandLineOption timerOption(QStringLiteral("timer"),
-                                   QStringLiteral("Começa um timer (ex.: 10, 10m, 90s, 1h30). O nome opcional vai depois: islet --timer 10m massa."),
-                                   QStringLiteral("duração"));
-    parser.addOption(timerOption);
-    QCommandLineOption demoOption(QStringLiteral("demo"),
-                                  QStringLiteral("Mostra, em sequência, avisos falsos de cada estado da ilha (precisa que a ilha de verdade esteja parada)."));
-    parser.addOption(demoOption);
-    parser.process(app);
-
-    // Escolhe o monitor: o forçado por --screen ou o principal do KDE. Roda no
-    // começo e de novo sempre que as telas mudam (ver mais abaixo).
-    const bool forced = parser.isSet(screenOption);
-    const QString forcedName = parser.value(screenOption);
-    // Ordem: --screen, o monitor escolhido no painel, o principal do KDE.
-    auto findScreen = [&](const QString &name) -> QScreen * {
-        for (QScreen *screen : app.screens()) {
-            if (!screen->name().isEmpty() && screen->name() == name)
-                return screen;
-        }
-        return nullptr;
-    };
-    auto pickScreen = [&]() -> QScreen * {
-        if (forced)
-            return findScreen(forcedName);
-        QSettings saved(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
-                            + QStringLiteral("/islet/islet.conf"),
-                        QSettings::IniFormat);
-        if (QScreen *chosen = findScreen(saved.value(QStringLiteral("Display/Screen")).toString()))
-            return chosen;
-        return findScreen(kdePrimaryOutputName());   // sem escolha: o Qt usa o monitor dele
-    };
-
-    const QString timerSpec = parser.value(timerOption);
-    const QString timerLabel = parser.positionalArguments().join(QLatin1Char(' '));
-    if (parser.isSet(timerOption) && Countdown::parseSeconds(timerSpec) < 0) {
-        qCritical("islet: duração '%s' não entendida. Exemplos: 10, 10m, 90s, 1h30, 25:00", qPrintable(timerSpec));
-        return 2;
-    }
+    CommandLine cli;
+    if (const auto exitCode = cli.process(app.arguments()))
+        return *exitCode;
+    const ScreenPicker screenPicker(cli.screen());
 
     // `islet --settings` / `--toggle` / `--timer` com a ilha já rodando: só pedem a ela.
-    if (parser.isSet(settingsOption) || parser.isSet(toggleOption) || parser.isSet(timerOption)) {
+    if (cli.settings() || cli.toggle() || cli.hasTimer()) {
         QDBusInterface running(QStringLiteral("org.islet.Islet"), QStringLiteral("/Islet"),
                                QStringLiteral("org.islet.Islet"), QDBusConnection::sessionBus());
         if (running.isValid()) {
-            if (parser.isSet(timerOption))
-                running.call(QStringLiteral("startTimer"), timerSpec, timerLabel);
+            if (cli.hasTimer())
+                running.call(QStringLiteral("startTimer"), cli.timerSpec(), cli.timerLabel());
             else
-                running.call(parser.isSet(settingsOption) ? QStringLiteral("open") : QStringLiteral("toggleHome"));
+                running.call(cli.settings() ? QStringLiteral("open") : QStringLiteral("toggleHome"));
             return 0;
         }
     }
 
-    QScreen *targetScreen = pickScreen();
-    if (forced && !targetScreen) {
-        QStringList names;
-        for (QScreen *screen : app.screens())
-            names << screen->name();
-        qCritical("islet: monitor '%s' não encontrado. Disponíveis: %s", qPrintable(forcedName),
-                  qPrintable(names.join(QStringLiteral(", "))));
+    QScreen *targetScreen = screenPicker.pick();
+    if (screenPicker.isForced() && !targetScreen) {
+        qCritical("islet: monitor '%s' não encontrado. Disponíveis: %s", qPrintable(screenPicker.forcedName()),
+                  qPrintable(ScreenPicker::availableNames().join(QStringLiteral(", "))));
         return 1;
     }
 
     // Só uma ilha por sessão: uma segunda cópia (por exemplo, rodada à mão com o
     // serviço ligado) sai em silêncio em vez de mostrar duas pílulas.
     if (!QDBusConnection::sessionBus().registerService(QStringLiteral("org.islet.Islet"))) {
-        if (parser.isSet(demoOption))
+        if (cli.demo())
             qWarning("islet: o --demo precisa da ilha parada. Rode: systemctl --user stop islet");
         else
             qWarning("islet: já existe outra instância rodando; saindo.");
-        return parser.isSet(demoOption) ? 1 : 0;
+        return cli.demo() ? 1 : 0;
     }
 
     QQmlApplicationEngine engine;
@@ -241,7 +155,7 @@ int main(int argc, char *argv[])
     Countdown countdown;
     engine.rootContext()->setContextProperty(QStringLiteral("countdown"), &countdown);
     engine.rootContext()->setContextProperty(QStringLiteral("config"), &config);
-    engine.rootContext()->setContextProperty(QStringLiteral("demoMode"), parser.isSet(demoOption));
+    engine.rootContext()->setContextProperty(QStringLiteral("demoMode"), cli.demo());
     SettingsLauncher settings(&engine, &config, &countdown);
     engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
     QDBusConnection::sessionBus().registerObject(QStringLiteral("/Islet"), &settings,
@@ -285,10 +199,10 @@ int main(int argc, char *argv[])
     layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
 
     window->show();
-    if (parser.isSet(settingsOption))
+    if (cli.settings())
         settings.open();
-    if (parser.isSet(timerOption))
-        countdown.start(timerSpec, timerLabel);
+    if (cli.hasTimer())
+        countdown.start(cli.timerSpec(), cli.timerLabel());
 
     // Ao bloquear a tela (ou o monitor apagar/reconectar) o Plasma pode ficar sem
     // nenhuma saída por um instante; o Qt cria uma tela fantasma e a janela da ilha
@@ -299,7 +213,7 @@ int main(int argc, char *argv[])
     rescreen->setSingleShot(true);
     rescreen->setInterval(700);
     QObject::connect(rescreen, &QTimer::timeout, &app, [&]() {
-        QScreen *screen = pickScreen();
+        QScreen *screen = screenPicker.pick();
         if (!screen)
             return;
         qInfo("islet: telas mudaram; movendo a ilha para %s", qPrintable(screen->name()));
