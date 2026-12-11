@@ -31,4 +31,36 @@ QtObject {
     readonly property int exitMs: 200
     readonly property int morphMs: 280
     readonly property int fadeMs: 180
+
+    // ---- Visual 2.0 (docs/DESIGN.md): tokens novos. Ainda não usados pelas telas; cada passo
+    // do visual troca os valores antigos por estes. `surface` e `textSecondary` mudam de
+    // valor nos passos 2 e 3, quando as telas passarem a usar o preto e o cinza novos.
+    readonly property color surfaceNew: "#000000"         // ilha preta (vai substituir `surface`)
+    readonly property color surfaceInner: "#1C1C1E"       // cartões e chips dentro da ilha
+    readonly property color surfaceInner2: "#2C2C2E"      // botões dentro de cartões
+    readonly property color trackColor: "#3A3A3C"         // trilho da barra de progresso
+    readonly property color textSecondaryNew: "#A1A1A6"   // 7:1 sobre preto (vai substituir `textSecondary`)
+    readonly property color textBody: "#E5E5EA"
+    readonly property color replyBlue: "#0071E3"          // botão "Responder": 4,7:1 com texto branco
+
+    // Raios concêntricos: raio interno = raio externo - espaçamento.
+    readonly property int radiusIsland: 32    // expandida (player, Início)
+    readonly property int radiusCard: 28      // notificação e chamada
+    readonly property int radiusPill: 18      // compacta (altura 36 / 2)
+    readonly property int radiusInner: 16     // cartão interno (32 - 16)
+    readonly property int radiusIcon: 14      // ícone do app na notificação (28 - 14)
+
+    // Espaçamento (grade de 4).
+    readonly property int space1: 4
+    readonly property int space2: 8
+    readonly property int space3: 12
+    readonly property int space4: 16
+    readonly property int space6: 24
+
+    // Tipografia (números sempre tabulares).
+    readonly property int fontClock: 32       // 600, espaço entre letras -0,5
+    readonly property int fontTitle: 17       // 600
+    readonly property int fontBody: 14
+    readonly property int fontSecondary: 13
+    readonly property int fontCaption: 11
 }
