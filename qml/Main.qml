@@ -169,10 +169,15 @@ Window {
 
     // ---- Notificações do desktop ----------------------------------------
     // Uma por vez; as que chegam enquanto outra aparece esperam na fila.
-    property var currentNotif: null          // { app, icon, title, body } ou null
-    readonly property bool notifying: currentNotif !== null
-    // Quem espera a vez (a ordem por prioridade está em src/core/priorityqueue.h).
-    PriorityQueue { id: waiting }
+    // Qual aviso está na tela, por quanto tempo e quem espera a vez estão em
+    // src/core/notificationflow.h; aqui só entram as condições (mouse em cima, resposta aberta).
+    NotificationFlow {
+        id: flow
+        hovering: hover.hovered
+        replying: reply.active
+    }
+    readonly property var currentNotif: flow.current    // { app, icon, title, body } ou null
+    readonly property bool notifying: flow.notifying
 
     // Em modo demo, só vale o que a própria demo injeta (ver src/features/demo.h).
     function acceptsSource() { return !demoMode || demo.injecting }
@@ -212,15 +217,14 @@ Window {
     ReplySession {
         id: reply
         onOpened: {
-            notifTimer.stop()
+            flow.stopTimer()
             collapseTimer.stop()
             layerControl.setKeyboardFocus(true)
         }
         onClosed: {
             layerControl.setKeyboardFocus(false)
             if (root.notifying) {                  // volta a contar o tempo do aviso
-                notifTimer.interval = 1500
-                notifTimer.restart()
+                flow.rearm(1500)
             } else if (root.expanded && !hover.hovered) {
                 collapseTimer.interval = 1000
                 collapseTimer.restart()
@@ -272,12 +276,7 @@ Window {
     // frente de qualquer notificação, que espera na fila). Perdida: vira uma
     // notificação comum, que fica no histórico e no sino. Atender/recusar não dá: o
     // KDE Connect só avisa, não controla a chamada.
-    readonly property int callRingingMs: 45000   // rede de segurança se o aviso de fim não vier
-
-    function endCall() {
-        if (currentNotif !== null && currentNotif.kind === "call")
-            dismissNotif()
-    }
+    function endCall() { flow.endCall() }
 
     // Entender o evento (tocando, perdida, terminou; nome ou número) está em src/core/calltracker.h.
     CallTracker { id: callTracker }
@@ -287,12 +286,8 @@ Window {
         if (call.kind === CallTracker.Ringing) {
             endCall()
             if (reply.active) closeReply()
-            // a notificação que estava aparecendo volta pro começo da fila
-            if (currentNotif !== null) waiting.enqueue(currentNotif)
-            currentNotif = { kind: "call", app: "Chamada recebida", icon: "", title: call.who, body: call.detail,
-                             reply: null, phoneId: "", time: Date.now() }
-            notifTimer.interval = callRingingMs
-            notifTimer.restart()
+            flow.showCall({ kind: "call", app: "Chamada recebida", icon: "", title: call.who, body: call.detail,
+                            reply: null, phoneId: "", time: Date.now() })
         } else if (call.kind === CallTracker.Missed) {
             endCall()
             pushNotif({ app: "Chamada perdida", icon: "", title: call.who, body: call.detail, kind: "missed" }, false)
@@ -304,9 +299,7 @@ Window {
     // O celular limpou a notificação (você leu lá, ou respondeu): some daqui também.
     function phoneRemoved(phoneId) {
         history.removeByPhoneId(phoneId)
-        waiting.removeByPhoneId(phoneId)
-        if (currentNotif && currentNotif.phoneId === phoneId && !reply.active)
-            dismissNotif()
+        flow.removeByPhoneId(phoneId, !reply.active)
     }
 
     // Clicar fora: o Plasma tira o foco da ilha e o campo de resposta fecha.
@@ -331,48 +324,14 @@ Window {
         const outcome = history.push(n)
         if (outcome === History.Merged) {
             // Já tinha chegado por outro caminho: se é o que está na tela, passa a valer esta cópia.
-            if (currentNotif && sameText(currentNotif, n)) currentNotif = n
+            if (currentNotif && sameText(currentNotif, n)) flow.replaceCurrent(n)
             return
         }
         if (outcome !== History.Added)
             return
         if (silent || reply.active)
             return
-        if (!notifying) {
-            showNotif(n)
-        } else {
-            waiting.enqueue(n)   // as que ficarem de fora continuam no histórico
-        }
-    }
-
-    function showNotif(n) {
-        currentNotif = n
-        // 5 s, mais um pouco se o texto for longo (até +4 s).
-        const extra = Math.min(4000, Math.max(0, (n.title + n.body).length - 60) * 40)
-        notifTimer.interval = 5000 + extra
-        notifTimer.restart()
-    }
-
-    function dismissNotif() {
-        notifTimer.stop()
-        currentNotif = null
-        if (!waiting.empty)
-            nextNotifTimer.restart()   // pequena pausa: a pílula encolhe e já abre a próxima
-    }
-
-    Timer {
-        id: notifTimer
-        // Com o mouse em cima, continua lendo: só passa quando o mouse sai.
-        onTriggered: if ((hover.hovered && !(root.currentNotif && root.currentNotif.kind === "call")) || reply.active) restart(); else root.dismissNotif()
-    }
-
-    Timer {
-        id: nextNotifTimer
-        interval: 450
-        onTriggered: {
-            if (waiting.empty) return   // o celular pode ter limpado a última enquanto a pílula encolhia
-            root.showNotif(waiting.takeFirstMap())
-        }
+        flow.offer(n)   // as que ficarem de fora continuam no histórico
     }
 
     // Recolhe a pílula. O intervalo muda conforme o motivo (veja o uso abaixo).
@@ -1019,7 +978,7 @@ Window {
                         if (!reply.active)
                             root.openReply(root.currentNotif)
                     } else {
-                        root.dismissNotif()
+                        flow.dismiss()
                     }
                 }
             }
@@ -1047,7 +1006,7 @@ Window {
                     onClicked: {
                         if (reply.active)
                             root.closeReply()
-                        root.dismissNotif()
+                        flow.dismiss()
                     }
                 }
             }
@@ -1655,7 +1614,7 @@ Window {
                 Keys.onEscapePressed: {
                     // Esc fecha o campo e já recolhe a ilha (sem esperar os temporizadores).
                     root.closeReply()
-                    root.dismissNotif()
+                    flow.dismiss()
                     root.expanded = false
                 }
                 onTextChanged: reply.touch()

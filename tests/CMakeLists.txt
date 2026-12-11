@@ -78,3 +78,10 @@ add_executable(tst_replysession tst_replysession.cpp
 target_include_directories(tst_replysession PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_replysession PRIVATE Qt6::Test Qt6::Qml)
 add_test(NAME replysession COMMAND tst_replysession)
+
+add_executable(tst_notificationflow tst_notificationflow.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/notificationflow.cpp ${CMAKE_SOURCE_DIR}/src/core/priorityqueue.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/notification.cpp)
+target_include_directories(tst_notificationflow PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_notificationflow PRIVATE Qt6::Test Qt6::Qml)
+add_test(NAME notificationflow COMMAND tst_notificationflow)
