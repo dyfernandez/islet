@@ -16,6 +16,8 @@ private slots:
     void scale();
     void effectiveReduce_data();
     void effectiveReduce();
+    void duration_data();
+    void duration();
     void followsTheUserSetting();
 };
 
@@ -70,6 +72,29 @@ void TestMotionPreferences::effectiveReduce()
     QFETCH(bool, userSetting);
     QFETCH(bool, expected);
     QCOMPARE(MotionPreferences::effectiveReduce(scale, userSetting), expected);
+}
+
+void TestMotionPreferences::duration_data()
+{
+    QTest::addColumn<int>("ms");
+    QTest::addColumn<qreal>("scale");
+    QTest::addColumn<bool>("reduce");
+    QTest::addColumn<int>("expected");
+    QTest::newRow("velocidade normal") << 520 << 1.0 << false << 520;
+    QTest::newRow("o dobro mais lento") << 200 << 2.0 << false << 400;
+    QTest::newRow("arredonda") << 100 << 1.5 << false << 150;
+    QTest::newRow("Plasma sem animação: instantâneo") << 520 << 0.0 << false << 0;
+    QTest::newRow("movimento reduzido: fade curto") << 520 << 1.0 << true << 120;
+    QTest::newRow("sem animação vence o reduzido") << 520 << 0.0 << true << 0;
+}
+
+void TestMotionPreferences::duration()
+{
+    QFETCH(int, ms);
+    QFETCH(qreal, scale);
+    QFETCH(bool, reduce);
+    QFETCH(int, expected);
+    QCOMPARE(MotionPreferences::durationFor(ms, scale, reduce), expected);
 }
 
 void TestMotionPreferences::followsTheUserSetting()

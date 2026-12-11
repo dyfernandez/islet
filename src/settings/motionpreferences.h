@@ -30,6 +30,10 @@ public:
     // vazio ou ilegível = 1) e da variável ISLET_MOTION_SCALE, que só serve para desenvolver
     // (8 = animações 8 vezes mais lentas) e vence o Plasma quando é um número.
     static qreal scaleFrom(const QVariant &kdeFactor, const std::optional<QString> &devOverride);
+    // Quanto dura uma animação de `ms` no ritmo atual: 0 se o Plasma não anima; um fade
+    // curto (120 ms) com movimento reduzido; senão `ms` na velocidade do Plasma.
+    Q_INVOKABLE int duration(int ms) const { return durationFor(ms, m_scale, m_reduce); }
+    static int durationFor(int ms, qreal scale, bool reduce);
     // Reduz se o Plasma está sem animações ou se o usuário pediu.
     static bool effectiveReduce(qreal scale, bool userSetting);
 

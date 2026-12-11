@@ -40,24 +40,6 @@ Window {
     readonly property bool timerAlert: countdown.finished && !notifying
     property bool customTimerOpen: false
     property bool timerCompact: false
-    function fmtRemaining(ms) {
-        const total = Math.ceil(ms / 1000)
-        const h = Math.floor(total / 3600)
-        const m = Math.floor((total % 3600) / 60)
-        const sec = total % 60
-        const two = n => (n < 10 ? "0" : "") + n
-        return h > 0 ? h + ":" + two(m) + ":" + two(sec) : m + ":" + two(sec)
-    }
-    // 300000 -> "5 min"; 90000 -> "1 min 30 s"; 5400000 -> "1 h 30 min"
-    function fmtDuration(ms) {
-        const total = Math.round(ms / 1000)
-        const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), sec = total % 60
-        const parts = []
-        if (h) parts.push(h + " h")
-        if (m) parts.push(m + " min")
-        if (sec) parts.push(sec + " s")
-        return parts.join(" ")
-    }
     function closeCustomTimer() {
         customTimerOpen = false
         layerControl.setKeyboardFocus(false)
@@ -131,13 +113,6 @@ Window {
                 }
             }
         }
-    }
-
-    // Duração de uma animação, respeitando a velocidade do Plasma (0 = instantâneo) e o
-    // movimento reduzido (só um fade curto).
-    function dur(ms) {
-        if (motion.scale <= 0) return 0
-        return motion.reduce ? 120 : Math.round(ms * motion.scale)
     }
 
     property bool expanded: false
@@ -476,13 +451,6 @@ Window {
         onTriggered: if (!hover.hovered && root.replyTarget === null) root.expanded = false
     }
 
-    // 83 -> "1:23"
-    function formatTime(totalSeconds) {
-        const m = Math.floor(totalSeconds / 60)
-        const sec = totalSeconds % 60
-        return m + ":" + (sec < 10 ? "0" : "") + sec
-    }
-
     Rectangle {
         id: pill
 
@@ -528,22 +496,22 @@ Window {
         visible: opacity > 0
         Behavior on opacity {
             NumberAnimation {
-                duration: root.dur(pill.present ? Theme.enterMs : Theme.exitMs)
+                duration: motion.duration(pill.present ? Theme.enterMs : Theme.exitMs)
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.easeOut
             }
         }
         Behavior on scale {
             NumberAnimation {
-                duration: root.dur(pill.present ? Theme.enterMs : Theme.exitMs)
+                duration: motion.duration(pill.present ? Theme.enterMs : Theme.exitMs)
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.easeOut
             }
         }
 
-        Behavior on width  { NumberAnimation { duration: root.dur(Theme.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
-        Behavior on height { NumberAnimation { duration: root.dur(Theme.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
-        Behavior on radius { NumberAnimation { duration: root.dur(Theme.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+        Behavior on width  { NumberAnimation { duration: motion.duration(Theme.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+        Behavior on height { NumberAnimation { duration: motion.duration(Theme.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+        Behavior on radius { NumberAnimation { duration: motion.duration(Theme.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 
         // Mouse dentro por 1 s: expande. Mouse dentro: não recolhe.
         // Mouse fora: espera 1 s e recolhe.
@@ -633,7 +601,7 @@ Window {
             anchors.fill: parent
             opacity: pill.timerOnly && !root.expanded ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: root.dur(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+            Behavior on opacity { NumberAnimation { duration: motion.duration(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
             Row {
                 anchors.centerIn: parent
                 spacing: 7
@@ -644,7 +612,7 @@ Window {
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Text {
-                    text: root.fmtRemaining(countdown.remainingMs)
+                    text: TimeFormat.remaining(countdown.remainingMs)
                     color: countdown.paused ? Theme.textSecondary : Theme.orange
                     font.pixelSize: 15
                     font.weight: Font.DemiBold
@@ -659,7 +627,7 @@ Window {
             anchors.fill: parent
             opacity: root.timerAlert ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: root.dur(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+            Behavior on opacity { NumberAnimation { duration: motion.duration(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 
             Icon {
                 id: alertIcon
@@ -683,7 +651,7 @@ Window {
                 }
                 Text {
                     width: parent.width
-                    text: countdown.label !== "" ? countdown.label : "Timer de " + root.fmtDuration(countdown.durationMs)
+                    text: countdown.label !== "" ? countdown.label : "Timer de " + TimeFormat.duration(countdown.durationMs)
                     color: Theme.textSecondary
                     font.pixelSize: 12
                     elide: Text.ElideRight
@@ -723,7 +691,7 @@ Window {
             height: 32
             opacity: root.homeOpen && !root.notifying && !root.timerAlert && config.homeTimers ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: root.dur(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+            Behavior on opacity { NumberAnimation { duration: motion.duration(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 
             // Sem timer: 5, 10, 25 e "+ outro".
             Row {
@@ -815,7 +783,7 @@ Window {
                     anchors.left: runIcon.right
                     anchors.leftMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
-                    text: root.fmtRemaining(countdown.remainingMs)
+                    text: TimeFormat.remaining(countdown.remainingMs)
                     color: countdown.paused ? Theme.textSecondary : Theme.orange
                     font.pixelSize: 20
                     font.weight: Font.DemiBold
@@ -857,7 +825,7 @@ Window {
             anchors.fill: parent
             opacity: root.homeOpen && !root.notifying && !root.timerAlert ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: root.dur(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+            Behavior on opacity { NumberAnimation { duration: motion.duration(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 
             // Linha de cima: hora e data à esquerda; bateria do celular e engrenagem à direita.
             Item {
@@ -995,7 +963,7 @@ Window {
             anchors.fill: parent
             opacity: root.expanded || root.notifying || root.homeOpen || root.timerAlert || !mpris.hasPlayer ? 0 : 1
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: root.dur(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+            Behavior on opacity { NumberAnimation { duration: motion.duration(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 
             ArtImage {
                 id: smallArt
@@ -1060,7 +1028,7 @@ Window {
                 anchors.right: parent.right
                 anchors.rightMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.fmtRemaining(countdown.remainingMs)
+                text: TimeFormat.remaining(countdown.remainingMs)
                 color: countdown.paused ? Theme.textSecondary : Theme.orange
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
@@ -1094,7 +1062,7 @@ Window {
                                 : 4
                         Behavior on height {
                             enabled: !mpris.playing
-                            NumberAnimation { duration: root.dur(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
+                            NumberAnimation { duration: motion.duration(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
                         }
                     }
                 }
@@ -1109,7 +1077,7 @@ Window {
             height: 92
             opacity: root.notifying ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: root.dur(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+            Behavior on opacity { NumberAnimation { duration: motion.duration(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 
             // Mensagem que aceita resposta: clicar abre o campo; só o ✕ dispensa.
             // As outras notificações continuam sumindo com um clique.
@@ -1251,7 +1219,7 @@ Window {
             anchors.fill: parent
             opacity: root.expanded && !root.notifying && !root.homeOpen && !root.timerAlert ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: root.dur(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+            Behavior on opacity { NumberAnimation { duration: motion.duration(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 
             Item {
                 id: mediaPane
@@ -1379,7 +1347,7 @@ Window {
                 font.pixelSize: 12
                 font.features: { "tnum": 1 }   // dígitos de mesma largura: o texto não "dança"
                 visible: mpris.positionSeconds > 0 || mpris.lengthSeconds > 0
-                text: root.formatTime(mpris.positionSeconds)
+                text: TimeFormat.clock(mpris.positionSeconds)
             }
             Text {
                 anchors.right: track.right
@@ -1389,7 +1357,7 @@ Window {
                 font.features: { "tnum": 1 }
                 visible: mpris.lengthSeconds > 0
                 // Tempo que falta (como no iPhone); se a posição passar do total, mostra zero.
-                text: "\u2212" + root.formatTime(Math.max(0, mpris.lengthSeconds - mpris.positionSeconds))
+                text: "\u2212" + TimeFormat.clock(Math.max(0, mpris.lengthSeconds - mpris.positionSeconds))
             }
 
             // Botões: anterior, tocar/pausar, próxima.
@@ -1401,7 +1369,7 @@ Window {
                 y: 90
                 opacity: root.volumeMode ? 0 : 1
                 visible: opacity > 0
-                Behavior on opacity { NumberAnimation { duration: root.dur(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+                Behavior on opacity { NumberAnimation { duration: motion.duration(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
                 height: 30
                 spacing: 28
                 // Centraliza o conjunto na coluna.
@@ -1462,7 +1430,7 @@ Window {
                 height: 30
                 opacity: root.volumeMode ? 1 : 0
                 visible: opacity > 0
-                Behavior on opacity { NumberAnimation { duration: root.dur(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+                Behavior on opacity { NumberAnimation { duration: motion.duration(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 
                 readonly property real value: Math.max(0, mpris.volume)
 

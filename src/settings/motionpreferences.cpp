@@ -38,6 +38,13 @@ qreal MotionPreferences::scaleFrom(const QVariant &kdeFactor, const std::optiona
     return scale;
 }
 
+int MotionPreferences::durationFor(int ms, qreal scale, bool reduce)
+{
+    if (scale <= 0)
+        return 0;
+    return reduce ? 120 : int(std::floor(ms * scale + 0.5));   // arredonda como o Math.round
+}
+
 bool MotionPreferences::effectiveReduce(qreal scale, bool userSetting)
 {
     return scale <= 0.0 || userSetting;
