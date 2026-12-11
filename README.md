@@ -79,7 +79,7 @@ At run time it also needs:
 
 With nothing playing and nothing notifying the pill is hidden, so it can look as if nothing
 happened. Rest the mouse at the top center of the screen to open the Home, or try it with fake
-data: `python3 tools/fake_player.py cover.png` (a fake player; needs `python3-dbus-next`) or
+data: `islet --demo` (stop the installed copy first: `systemctl --user stop islet`) or
 `notify-send -a Chat Ana "Lunch at noon?"`.
 
 ## Using it

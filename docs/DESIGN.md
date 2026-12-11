@@ -199,7 +199,7 @@ A ilha é uma única forma que cresce e encolhe, sem trocar de janela. Largura, 
 9. Painel de configurações.
 10. Revisão de movimento reduzido e contraste.
 
-Depois de cada passo: compilar, rodar com `python3 tools/fake_player.py cover.png` e `notify-send` para ver os estados, e comparar com a referência visual.
+Depois de cada passo: compilar, rodar com `islet --demo` e `notify-send` para ver os estados, e comparar com a referência visual.
 
 ## Critério de pronto
 

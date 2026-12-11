@@ -16,9 +16,9 @@ The dependencies are in the [README](README.md#install). Logs of an installed co
 ## Testing without real music or a phone
 
 ```bash
-sudo dnf install python3-dbus-next
-python3 tools/fake_player.py /path/to/a/cover.png   # fake MPRIS player
-notify-send -a Chat "Ana" "Lunch at noon?"           # desktop notification
+systemctl --user stop islet                          # --demo needs the installed copy stopped
+./build/islet --demo                                 # fake notification, message, call, battery, Home, player, timer
+notify-send -a Chat "Ana" "Lunch at noon?"           # a single desktop notification
 ./build/islet --timer 20s                            # timer
 ```
 

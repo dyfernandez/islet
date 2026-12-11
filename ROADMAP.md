@@ -11,7 +11,7 @@ Quando houver conflito, vale esta ordem: pedido do Dylan na conversa, este roadm
 ## Como trabalhar com este roadmap
 
 - Uma versão por vez. Cada versão termina com o programa funcionando e algo novo que dá pra ver rodando.
-- Um item por commit, em passos pequenos. Depois de cada passo: compilar sem warnings, rodar os testes e conferir na tela (`python3 tools/fake_player.py cover.png`, `notify-send`).
+- Um item por commit, em passos pequenos. Depois de cada passo: compilar sem warnings, rodar os testes e conferir na tela (`islet --demo`, `notify-send`).
 - Antes de começar um item: ler o item aqui, a seção correspondente do `DESIGN.md` e o `docs/behavior.md`.
 - Ao terminar: marcar a caixinha, atualizar `docs/behavior.md` se o comportamento mudou e resumir em linguagem simples quais classes foram tocadas.
 - Dificuldade (palpite da conversa, a confirmar no código): 🟢 fácil, 🟡 médio, 🔴 difícil ou depende de algo fora do projeto.
@@ -34,7 +34,7 @@ Meta: o projeto arrumado em POO, com testes e CI, e a nova aparência (preto, ca
 ### Base (guia de POO, passos 1 a 6)
 
 - [x] Warnings no CMake (`-Wall -Wextra`), `tests/` com o primeiro teste (`Countdown::parseSeconds`) e GitHub Actions rodando build e testes.
-- [ ] 🟢 **`islet --demo`:** simula todos os estados, um atrás do outro (música, notificação, chamada, timer, bateria, sino...). Serve para conferir cada passo seguinte, tirar prints e gravar o GIF do README. Substitui o `tools/fake_player.py`. Fazer logo depois do CI. **Em andamento:** passo 1 pronto (notificação, mensagem, chamada, bateria); falta o passo 2 (música e timer) e aposentar o `fake_player.py`.
+- [x] 🟢 **`islet --demo`:** simula todos os estados, um atrás do outro (música, notificação, chamada, timer, bateria, sino...). Serve para conferir cada passo seguinte, tirar prints e gravar o GIF do README. Substitui o `tools/fake_player.py` (já removido). Fazer logo depois do CI. **Feito** em dois passos; a música é a que o usuário estiver tocando (a demo não controla o player).
 - [ ] Mover arquivos para as pastas novas (`app/`, `sources/`, `core/`, `features/`, `settings/`, `ui/`), só com ajustes no CMake.
 - [ ] Esvaziar o `main.cpp`: extrair `ScreenPicker`, `LayerWindow`, `IpcService` e `CommandLine`.
 - [ ] Partir o `Config` em `Config`, `Autostart` e `MotionPreferences`.
