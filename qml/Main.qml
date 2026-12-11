@@ -501,279 +501,30 @@ Window {
         }
 
         // ---- Início: atalhos do timer ou o timer em andamento ------------
-        Item {
+        HomeTimers {
             id: homeTimers
             x: 16
             y: 52 + (root.homeShowsNow ? 60 : 0)
             width: parent.width - 32
-            height: 32
-            opacity: root.homeOpen && !root.notifying && !root.timerAlert && config.homeTimers ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: motion.duration(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
-
-            // Sem timer: 5, 10, 25 e "+ outro".
-            Row {
-                visible: !countdown.active && !root.customTimerOpen
-                spacing: 8
-                anchors.verticalCenter: parent.verticalCenter
-                Repeater {
-                    model: [{t: "5 min", s: 300}, {t: "10 min", s: 600}, {t: "25 min", s: 1500}]
-                    Rectangle {
-                        required property var modelData
-                        width: chipText.implicitWidth + 26
-                        height: 32
-                        radius: 16
-                        color: chipArea.pressed ? "#40EBEBF5" : chipArea.containsMouse ? "#33EBEBF5" : Theme.fill
-                        Text { id: chipText; anchors.centerIn: parent; text: modelData.t; color: Theme.text; font.pixelSize: 13 }
-                        MouseArea { id: chipArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.startTimer(modelData.s) }
-                    }
-                }
-                Rectangle {
-                    width: otherText.implicitWidth + 26
-                    height: 32
-                    radius: 16
-                    color: otherArea.containsMouse ? "#33EBEBF5" : Theme.fill
-                    Text { id: otherText; anchors.centerIn: parent; text: "+ outro"; color: Theme.textSecondary; font.pixelSize: 13 }
-                    MouseArea {
-                        id: otherArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: { root.customTimerOpen = true; layerControl.setKeyboardFocus(true); customField.forceActiveFocus() }
-                    }
-                }
-            }
-
-            // "+ outro": digita a duração (7, 7m, 90s, 1h30, 25:00).
-            Rectangle {
-                visible: root.customTimerOpen && !countdown.active
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width
-                height: 32
-                radius: 16
-                color: Theme.fill
-                border.width: 1
-                border.color: customField.activeFocus ? Theme.blue : Theme.hairline
-                TextInput {
-                    id: customField
-                    anchors.left: parent.left
-                    anchors.right: startHint.left
-                    anchors.leftMargin: 14
-                    anchors.rightMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: Theme.text
-                    font.pixelSize: 14
-                    clip: true
-                    onVisibleChanged: if (visible) { text = ""; forceActiveFocus() }
-                    onAccepted: { if (countdown.start(text, "")) { root.closeCustomTimer(); root.closeHome() } }
-                    Keys.onEscapePressed: root.closeCustomTimer()
-                    Text {
-                        visible: customField.text === ""
-                        text: "Ex.: 7, 90s, 1h30, 25:00"
-                        color: Theme.textSecondary
-                        font.pixelSize: 14
-                    }
-                }
-                Text {
-                    id: startHint
-                    anchors.right: parent.right
-                    anchors.rightMargin: 14
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "Enter"
-                    color: Theme.textSecondary
-                    font.pixelSize: 12
-                }
-            }
-
-            // Timer em andamento: tempo, pausar e cancelar.
-            Item {
-                visible: countdown.active
-                anchors.fill: parent
-                Icon {
-                    id: runIcon
-                    name: "timer-fill"
-                    size: 18
-                    tint: countdown.paused ? Theme.textSecondary : Theme.orange
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: 4
-                }
-                Text {
-                    anchors.left: runIcon.right
-                    anchors.leftMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: TimeFormat.remaining(countdown.remainingMs)
-                    color: countdown.paused ? Theme.textSecondary : Theme.orange
-                    font.pixelSize: 20
-                    font.weight: Font.DemiBold
-                    font.features: { "tnum": 1 }
-                }
-                Text {
-                    anchors.right: runButtons.left
-                    anchors.rightMargin: 12
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "toca às " + countdown.endsAtText
-                    color: Theme.textSecondary
-                    font.pixelSize: 12
-                    visible: !countdown.paused
-                }
-                Row {
-                    id: runButtons
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 8
-                    Rectangle {
-                        width: 32; height: 32; radius: 16
-                        color: pauseArea.pressed ? "#40EBEBF5" : Theme.fill
-                        Icon { anchors.centerIn: parent; name: countdown.paused ? "play-fill" : "pause-fill"; size: 16 }
-                        MouseArea { id: pauseArea; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: countdown.paused ? countdown.resume() : countdown.pause() }
-                    }
-                    Rectangle {
-                        width: 32; height: 32; radius: 16
-                        color: cancelArea.pressed ? "#40EBEBF5" : Theme.fill
-                        Icon { anchors.centerIn: parent; name: "x-bold"; size: 14 }
-                        MouseArea { id: cancelArea; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: countdown.cancel() }
-                    }
-                }
-            }
+            shown: root.homeOpen && !root.notifying && !root.timerAlert && config.homeTimers
+            customOpen: root.customTimerOpen
+            onTimerChosen: seconds => root.startTimer(seconds)
+            onCustomRequested: { root.customTimerOpen = true; layerControl.setKeyboardFocus(true); focusCustom() }
+            onCustomClosed: root.closeCustomTimer()
+            onCustomStarted: { root.closeCustomTimer(); root.closeHome() }
         }
 
         // ---- Início ------------------------------------------------------
-        Item {
-            id: homePane
+        HomePane {
             anchors.fill: parent
-            opacity: root.homeOpen && !root.notifying && !root.timerAlert ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: motion.duration(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
-
-            // Linha de cima: hora e data à esquerda; bateria do celular e engrenagem à direita.
-            Item {
-                x: 22
-                y: 16
-                width: parent.width - 44
-                height: 24
-
-                Text {
-                    id: homeClock
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: config.homeClock ? root.clockTime : "Islet"
-                    color: Theme.text
-                    font.pixelSize: 22
-                    font.weight: Font.DemiBold
-                    font.features: { "tnum": 1 }
-                }
-                Text {
-                    visible: config.homeClock
-                    anchors.left: homeClock.right
-                    anchors.leftMargin: 10
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: root.clockDate
-                    color: Theme.textSecondary
-                    font.pixelSize: 13
-                }
-
-                Row {
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 10
-
-                    Row {
-                        visible: config.homeBattery && phoneBattery.charge >= 0
-                        spacing: 4
-                        anchors.verticalCenter: parent.verticalCenter
-                        readonly property bool low: phoneBattery.charge <= 15 && !phoneBattery.charging
-                        readonly property color tone: low ? Theme.red : Theme.textSecondary
-                        Icon {
-                            name: phoneBattery.charging ? "battery-charging" : parent.low ? "battery-warning" : "device-mobile"
-                            tint: parent.tone
-                            size: 16
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                        Text {
-                            text: phoneBattery.charge + "%"
-                            color: parent.tone
-                            font.pixelSize: 13
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                    }
-                    Icon {
-                        name: "gear"
-                        size: 18
-                        tint: homeGearArea.containsMouse ? Theme.text : Theme.textSecondary
-                        anchors.verticalCenter: parent.verticalCenter
-                        MouseArea {
-                            id: homeGearArea
-                            anchors.fill: parent
-                            anchors.margins: -6
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: settings.open()
-                        }
-                    }
-                }
-            }
-
-            // "Tocando agora": clicar abre o player completo.
-            Rectangle {
-                visible: root.homeShowsNow
-                x: 16
-                y: 52
-                width: parent.width - 32
-                height: 48
-                radius: 16   // 30 (pílula) menos a margem de 14: concêntrico
-                color: Theme.fill
-
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: { root.closeHome(); root.expanded = true }
-                }
-                ArtImage {
-                    id: homeArt
-                    width: 34
-                    height: 34
-                    radius: 17
-                    disc: true
-                    rotation: root.discAngle
-                    anchors.left: parent.left
-                    anchors.leftMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    source: mpris.artUrl
-                }
-                Column {
-                    anchors.left: homeArt.right
-                    anchors.leftMargin: 10
-                    anchors.right: homePlay.left
-                    anchors.rightMargin: 10
-                    anchors.verticalCenter: parent.verticalCenter
-                    Text {
-                        width: parent.width
-                        text: mpris.title
-                        color: Theme.text
-                        font.pixelSize: 14
-                        font.weight: Font.DemiBold
-                        elide: Text.ElideRight
-                    }
-                    Text {
-                        width: parent.width
-                        text: mpris.artist
-                        color: Theme.textSecondary
-                        font.pixelSize: 12
-                        elide: Text.ElideRight
-                    }
-                }
-                Icon {
-                    id: homePlay
-                    name: mpris.playing ? "pause-fill" : "play-fill"
-                    size: 20
-                    anchors.right: parent.right
-                    anchors.rightMargin: 14
-                    anchors.verticalCenter: parent.verticalCenter
-                    MouseArea {
-                        anchors.fill: parent
-                        anchors.margins: -8
-                        onClicked: mpris.playPause()
-                    }
-                }
-            }
+            shown: root.homeOpen && !root.notifying && !root.timerAlert
+            clock: root.clockTime
+            date: root.clockDate
+            showsNow: root.homeShowsNow
+            player: mpris
+            battery: phoneBattery
+            discAngle: root.discAngle
+            onNowPlayingClicked: { root.closeHome(); root.expanded = true }
         }
 
         // ---- Visual compacto -------------------------------------------

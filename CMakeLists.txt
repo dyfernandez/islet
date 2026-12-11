@@ -39,6 +39,8 @@ set_source_files_properties(qml/ReplyField.qml PROPERTIES QT_RESOURCE_ALIAS Repl
 set_source_files_properties(qml/HistoryList.qml PROPERTIES QT_RESOURCE_ALIAS HistoryList.qml)
 set_source_files_properties(qml/NotificationView.qml PROPERTIES QT_RESOURCE_ALIAS NotificationView.qml)
 set_source_files_properties(qml/TimerAlert.qml PROPERTIES QT_RESOURCE_ALIAS TimerAlert.qml)
+set_source_files_properties(qml/HomePane.qml PROPERTIES QT_RESOURCE_ALIAS HomePane.qml)
+set_source_files_properties(qml/HomeTimers.qml PROPERTIES QT_RESOURCE_ALIAS HomeTimers.qml)
 set_source_files_properties(qml/TimerView.qml PROPERTIES QT_RESOURCE_ALIAS TimerView.qml)
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_RESOURCE_ALIAS Theme.qml QT_QML_SINGLETON_TYPE TRUE)
 set_source_files_properties(qml/SettingsWindow.qml PROPERTIES QT_RESOURCE_ALIAS SettingsWindow.qml)
@@ -46,7 +48,7 @@ set_source_files_properties(qml/SettingsWindow.qml PROPERTIES QT_RESOURCE_ALIAS 
 qt_add_qml_module(islet
     URI Islet
     VERSION 1.0
-    QML_FILES qml/Main.qml qml/ArtImage.qml qml/VolumeIcon.qml qml/MarqueeText.qml qml/ListEditor.qml qml/SettingsWindow.qml qml/Icon.qml qml/Theme.qml qml/Ring.qml qml/ReplyField.qml qml/HistoryList.qml qml/NotificationView.qml qml/TimerAlert.qml qml/TimerView.qml
+    QML_FILES qml/Main.qml qml/ArtImage.qml qml/VolumeIcon.qml qml/MarqueeText.qml qml/ListEditor.qml qml/SettingsWindow.qml qml/Icon.qml qml/Theme.qml qml/Ring.qml qml/ReplyField.qml qml/HistoryList.qml qml/NotificationView.qml qml/TimerAlert.qml qml/HomePane.qml qml/HomeTimers.qml qml/TimerView.qml
     SOURCES src/sources/mpris.cpp src/sources/mpris.h src/sources/notifications.cpp src/sources/notifications.h src/sources/kdeconnect.cpp src/sources/kdeconnect.h
             src/features/countdown.cpp src/features/countdown.h src/features/demo.cpp src/features/demo.h
             src/settings/config.cpp src/settings/config.h
