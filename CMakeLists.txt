@@ -48,11 +48,15 @@ set_source_files_properties(qml/HomeTimers.qml PROPERTIES QT_RESOURCE_ALIAS Home
 set_source_files_properties(qml/TimerView.qml PROPERTIES QT_RESOURCE_ALIAS TimerView.qml)
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_RESOURCE_ALIAS Theme.qml QT_QML_SINGLETON_TYPE TRUE)
 set_source_files_properties(qml/SettingsWindow.qml PROPERTIES QT_RESOURCE_ALIAS SettingsWindow.qml)
+set_source_files_properties(qml/SettingsGroup.qml PROPERTIES QT_RESOURCE_ALIAS SettingsGroup.qml)
+set_source_files_properties(qml/SettingsToggle.qml PROPERTIES QT_RESOURCE_ALIAS SettingsToggle.qml)
+set_source_files_properties(qml/SettingsSegmented.qml PROPERTIES QT_RESOURCE_ALIAS SettingsSegmented.qml)
+set_source_files_properties(qml/SettingsButton.qml PROPERTIES QT_RESOURCE_ALIAS SettingsButton.qml)
 
 qt_add_qml_module(islet
     URI Islet
     VERSION 1.0
-    QML_FILES qml/Main.qml qml/ArtImage.qml qml/MarqueeText.qml qml/ListEditor.qml qml/SettingsWindow.qml qml/components/Icon.qml qml/components/Reveal.qml qml/components/MorphAnimation.qml qml/Theme.qml qml/Ring.qml qml/ReplyField.qml qml/HistoryList.qml qml/NotificationView.qml qml/TimerAlert.qml qml/HomePane.qml qml/PlayerCompact.qml qml/PlayerExpanded.qml qml/Pill.qml qml/HomeTimers.qml qml/TimerView.qml
+    QML_FILES qml/Main.qml qml/ArtImage.qml qml/MarqueeText.qml qml/ListEditor.qml qml/SettingsWindow.qml qml/SettingsGroup.qml qml/SettingsToggle.qml qml/SettingsSegmented.qml qml/SettingsButton.qml qml/components/Icon.qml qml/components/Reveal.qml qml/components/MorphAnimation.qml qml/Theme.qml qml/Ring.qml qml/ReplyField.qml qml/HistoryList.qml qml/NotificationView.qml qml/TimerAlert.qml qml/HomePane.qml qml/PlayerCompact.qml qml/PlayerExpanded.qml qml/Pill.qml qml/HomeTimers.qml qml/TimerView.qml
     SOURCES src/sources/mpris.cpp src/sources/mpris.h src/sources/notifications.cpp src/sources/notifications.h src/sources/kdeconnect.cpp src/sources/kdeconnect.h
             src/features/countdown.cpp src/features/countdown.h src/features/demo.cpp src/features/demo.h
             src/settings/config.cpp src/settings/config.h

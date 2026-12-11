@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Painel de configurações do Islet: uma janela normal (a ilha em si nunca recebe
-// teclado). Cada assunto é uma seção; para uma opção nova, é só somar uma seção.
-
+// Painel de configurações do Islet: uma janela normal (a ilha em si nunca recebe teclado), em
+// grupos de cartões (docs/DESIGN.md). Para uma opção nova, é só somar uma linha ao grupo.
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
@@ -13,7 +12,7 @@ Window {
 
     title: "Islet — Configurações"
     width: 520
-    height: 680
+    height: 720
     minimumWidth: 420
     minimumHeight: 360
     color: Theme.windowBackground
@@ -24,285 +23,138 @@ Window {
         onActivated: win.close()
     }
 
-    // Uma opção entre várias (só uma vale), com título e explicação.
-    component Choice: Rectangle {
-        id: choice
-        property string value
-        property string label
-        property string hint
-        readonly property bool selected: config.homeTrigger === value
-
-        Layout.fillWidth: true
-        implicitHeight: 54
-        radius: 12
-        color: Theme.fill
-        border.width: selected ? 1 : 0
-        border.color: Theme.blue
-
-        Rectangle {
-            x: 14
-            anchors.verticalCenter: parent.verticalCenter
-            width: 18
-            height: 18
-            radius: 9
-            color: "transparent"
-            border.width: 2
-            border.color: choice.selected ? Theme.blue : Theme.textSecondary
-            Rectangle {
-                anchors.centerIn: parent
-                width: 8
-                height: 8
-                radius: 4
-                color: Theme.blue
-                visible: choice.selected
-            }
-        }
-        Column {
-            x: 46
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - 60
-            Text { text: choice.label; color: Theme.text; font.pixelSize: 14; font.weight: Font.DemiBold }
-            Text { text: choice.hint; color: Theme.textSecondary; font.pixelSize: 12; width: parent.width; elide: Text.ElideRight }
-        }
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: config.homeTrigger = choice.value
-        }
-    }
-
-    // Liga e desliga.
-    component Toggle: Rectangle {
-        id: row
-        property string label
-        property bool on
-        signal flipped(bool value)
-
-        Layout.fillWidth: true
-        implicitHeight: 42
-        radius: 10
-        color: Theme.fill
-
-        Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: row.label; color: Theme.text; font.pixelSize: 14 }
-        Rectangle {
-            anchors.right: parent.right
-            anchors.rightMargin: 12
-            anchors.verticalCenter: parent.verticalCenter
-            width: 42
-            height: 24
-            radius: 12
-            color: row.on ? Theme.green : "#3AEBEBF5"
-            Rectangle {
-                x: row.on ? 20 : 2
-                y: 2
-                width: 20
-                height: 20
-                radius: 10
-                color: "white"
-                Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-            }
-        }
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: row.flipped(!row.on)
-        }
-    }
-
-    // Botão de ação.
-    component ActionButton: Rectangle {
-        id: btn
-        property string label
-        signal clicked
-
-        implicitWidth: btnText.implicitWidth + 28
-        implicitHeight: 34
-        radius: 17
-        color: btnArea.pressed ? "#40EBEBF5" : btnArea.containsMouse ? "#33EBEBF5" : Theme.fill
-        Text { id: btnText; anchors.centerIn: parent; text: btn.label; color: Theme.text; font.pixelSize: 13 }
-        MouseArea {
-            id: btnArea
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: btn.clicked()
-        }
-    }
-
     ScrollView {
         anchors.fill: parent
         contentWidth: availableWidth
         clip: true
 
         ColumnLayout {
-            width: parent.width
-            spacing: 26
+            x: 20
+            width: parent.width - 40
+            spacing: 20
 
-            Item { Layout.preferredHeight: 2 }
+            Item { Layout.preferredHeight: 0 }
 
-            // ---- Seção: geral ---------------------------------------------
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.leftMargin: 24
-                Layout.rightMargin: 24
-                spacing: 10
-
-                Text { text: "Geral"; color: Theme.text; font.pixelSize: 18; font.weight: Font.DemiBold }
-                Toggle {
-                    label: "Mostrar sobre vídeos e jogos em tela cheia"
-                    on: config.overFullscreen
-                    onFlipped: v => config.overFullscreen = v
+            // ---- Início ---------------------------------------------------
+            SettingsGroup {
+                title: "Início"
+                SettingsSegmented {
+                    options: [{ value: "edge", label: "Borda ativa" },
+                              { value: "rest", label: "Pílula de repouso" },
+                              { value: "command", label: "Só comando" }]
+                    current: config.homeTrigger
+                    onPicked: v => config.homeTrigger = v
                 }
-                Toggle {
-                    label: "Iniciar com a sessão"
-                    enabled: autostart.available
-                    opacity: enabled ? 1 : 0.5
-                    on: autostart.enabled
-                    onFlipped: v => autostart.enabled = v
-                }
-                Toggle {
-                    label: "Reduzir movimento (sem animações de escala)"
-                    on: config.reduceMotionSetting
-                    onFlipped: v => config.reduceMotionSetting = v
-                }
-
-                Text { Layout.topMargin: 6; text: "Monitor"; color: Theme.text; font.pixelSize: 14; font.weight: Font.DemiBold }
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: 8
-                    Repeater {
-                        model: [""].concat(config.screenNames())
-                        Rectangle {
-                            required property string modelData
-                            readonly property bool selected: config.screenChoice === modelData
-                            width: screenLabel.implicitWidth + 28
-                            height: 34
-                            radius: 17
-                            color: Theme.fill
-                            border.width: selected ? 1 : 0
-                            border.color: Theme.blue
-                            Text {
-                                id: screenLabel
-                                anchors.centerIn: parent
-                                text: parent.modelData === "" ? "Principal do KDE" : parent.modelData
-                                color: Theme.text
-                                font.pixelSize: 13
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: config.screenChoice = parent.modelData
-                            }
-                        }
-                    }
-                }
-
-                Text {
-                    visible: !autostart.available
-                    Layout.fillWidth: true
-                    text: "O serviço não está instalado (rode cmake --install para ligar isto)."
-                    color: Theme.textSecondary
-                    font.pixelSize: 12
-                    wrapMode: Text.Wrap
-                }
+                SettingsToggle { label: "Relógio e data"; on: config.homeClock; onFlipped: v => config.homeClock = v }
+                SettingsToggle { label: "Bateria do celular"; on: config.homeBattery; onFlipped: v => config.homeBattery = v }
+                SettingsToggle { label: "Tocando agora"; on: config.homeNowPlaying; onFlipped: v => config.homeNowPlaying = v }
+                SettingsToggle { label: "Atalhos de timer"; on: config.homeTimers; onFlipped: v => config.homeTimers = v; last: true }
             }
 
-            // ---- Seção: o início ------------------------------------------
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.leftMargin: 24
-                Layout.rightMargin: 24
-                spacing: 10
-
-                Text { text: "Início"; color: Theme.text; font.pixelSize: 18; font.weight: Font.DemiBold }
-                Text {
-                    Layout.fillWidth: true
-                    text: "Um painel pequeno com hora, bateria do celular e atalhos, que abre mesmo sem música nem avisos."
-                    color: Theme.textSecondary
-                    font.pixelSize: 12
-                    wrapMode: Text.Wrap
-                }
-
-                Text { Layout.topMargin: 6; text: "Como abrir"; color: Theme.text; font.pixelSize: 14; font.weight: Font.DemiBold }
-                Choice { value: "edge"; label: "Borda ativa"; hint: "Encoste o mouse no topo central da tela" }
-                Choice { value: "rest"; label: "Pílula de repouso"; hint: "Borda ativa, mais uma cápsula pequena sempre visível" }
-                Choice { value: "command"; label: "Só por comando"; hint: "islet --toggle, ligado a um atalho do KDE" }
-
-                Text { Layout.topMargin: 10; text: "O que aparece"; color: Theme.text; font.pixelSize: 14; font.weight: Font.DemiBold }
-                Toggle { label: "Hora e data"; on: config.homeClock; onFlipped: v => config.homeClock = v }
-                Toggle { label: "Bateria do celular"; on: config.homeBattery; onFlipped: v => config.homeBattery = v }
-                Toggle { label: "Tocando agora"; on: config.homeNowPlaying; onFlipped: v => config.homeNowPlaying = v }
-            }
-
-            // ---- Seção: testar --------------------------------------------
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.leftMargin: 24
-                Layout.rightMargin: 24
-                spacing: 10
-
-                Text { text: "Testar"; color: Theme.text; font.pixelSize: 18; font.weight: Font.DemiBold }
-                Text {
-                    Layout.fillWidth: true
-                    text: "Para ver a ilha funcionando sem esperar por uma notificação de verdade."
-                    color: Theme.textSecondary
-                    font.pixelSize: 12
-                    wrapMode: Text.Wrap
-                }
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: 8
-                    ActionButton { label: "Abrir o início"; onClicked: settings.toggleHome() }
-                    ActionButton { label: "Notificação de teste"; onClicked: settings.testNotification() }
-                    ActionButton { label: "Timer de 10 s"; onClicked: settings.startTimer("10s", "teste") }
-                }
-            }
-
-            // ---- Seção: filtros de notificação ---------------------------
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.leftMargin: 24
-                Layout.rightMargin: 24
-                spacing: 18
-
-                Text {
-                    text: "Filtros de notificação"
-                    color: Theme.text
-                    font.pixelSize: 18
-                    font.weight: Font.DemiBold
-                }
-
+            // ---- Filtro ---------------------------------------------------
+            SettingsGroup {
+                title: "Filtro"
                 ListEditor {
                     Layout.fillWidth: true
+                    Layout.margins: Theme.space4
                     title: "Apps ignorados"
-                    hint: "Notificações desses apps não abrem a ilha nem entram no histórico. "
-                          + "Use o nome do app como aparece na ilha."
-                    placeholder: "Ex.: Home Assistant"
+                    hint: "Não abrem a ilha nem entram no histórico. Use o nome do app como aparece na ilha."
                     items: config.ignoredApps
                     onEdited: list => config.ignoredApps = list
                 }
-
                 ListEditor {
                     Layout.fillWidth: true
+                    Layout.margins: Theme.space4
+                    Layout.topMargin: 0
                     title: "Títulos ignorados"
                     hint: "Ignora qualquer notificação cujo título contenha o trecho."
-                    placeholder: "Ex.: Updating sensors"
                     items: config.ignoredTitles
                     onEdited: list => config.ignoredTitles = list
                 }
             }
 
+            // ---- Tela -----------------------------------------------------
+            SettingsGroup {
+                title: "Tela"
+                Item {
+                    Layout.fillWidth: true
+                    implicitHeight: monitorColumn.implicitHeight + 2 * Theme.space3
+                    ColumnLayout {
+                        id: monitorColumn
+                        x: Theme.space4
+                        y: Theme.space3
+                        width: parent.width - 2 * Theme.space4
+                        spacing: Theme.space2
+                        Text { text: "Monitor"; color: Theme.text; font.pixelSize: Theme.fontBody }
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: Theme.space2
+                            Repeater {
+                                model: [""].concat(config.screenNames())
+                                Rectangle {
+                                    required property string modelData
+                                    readonly property bool selected: config.screenChoice === modelData
+                                    width: screenLabel.implicitWidth + 28
+                                    height: 28
+                                    radius: 14
+                                    color: selected ? "#48484A" : Theme.surfaceInner
+                                    Text {
+                                        id: screenLabel
+                                        anchors.centerIn: parent
+                                        text: parent.modelData === "" ? "Principal do KDE" : parent.modelData
+                                        color: parent.selected ? Theme.text : Theme.textSecondary
+                                        font.pixelSize: Theme.fontSecondary
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: config.screenChoice = parent.modelData
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                SettingsToggle { label: "Mostrar sobre vídeos e jogos em tela cheia"; on: config.overFullscreen; onFlipped: v => config.overFullscreen = v }
+                SettingsToggle { label: "Reduzir movimento"; on: config.reduceMotionSetting; onFlipped: v => config.reduceMotionSetting = v; last: true }
+            }
+
+            // ---- Sessão ---------------------------------------------------
+            SettingsGroup {
+                title: "Sessão"
+                SettingsToggle {
+                    label: autostart.available ? "Iniciar com a sessão" : "Iniciar com a sessão (rode cmake --install para ligar)"
+                    enabled: autostart.available
+                    opacity: enabled ? 1 : 0.5
+                    on: autostart.enabled
+                    onFlipped: v => autostart.enabled = v
+                    last: true
+                }
+            }
+
+            // ---- Testar ---------------------------------------------------
+            SettingsGroup {
+                title: "Testar"
+                Flow {
+                    Layout.fillWidth: true
+                    Layout.margins: Theme.space3
+                    spacing: Theme.space2
+                    SettingsButton { label: "Abrir o início"; onClicked: settings.toggleHome() }
+                    SettingsButton { label: "Notificação de teste"; onClicked: settings.testNotification() }
+                    SettingsButton { label: "Timer de 10 s"; onClicked: settings.startTimer("10s", "teste") }
+                }
+            }
+
             Text {
                 Layout.fillWidth: true
-                Layout.leftMargin: 24
-                Layout.rightMargin: 24
+                Layout.leftMargin: Theme.space1
                 text: "As mudanças valem na hora. Arquivo: " + config.filePath
                 color: Theme.textSecondary
-                font.pixelSize: 12
+                font.pixelSize: Theme.fontCaption
                 wrapMode: Text.WrapAnywhere
             }
 
-            Item { Layout.preferredHeight: 12 }
+            Item { Layout.preferredHeight: 8 }
         }
     }
 }

@@ -16,48 +16,41 @@ Item {
     function focusInput() { input.forceActiveFocus() }
 
     // ---- Mensagem inteira que está sendo respondida -------------------
-    // A linha da lista corta o texto com "…"; aqui dá pra ler tudo antes de responder.
-    // Mensagem muito grande rola com a roda do mouse.
-    Flickable {
+    // A linha da lista corta o texto com "…"; aqui dá pra ler tudo antes de responder, num
+    // cartão interno (raio 16, padding 12). Mensagem muito grande rola com a roda do mouse.
+    Rectangle {
         id: preview
         visible: session.active
         anchors.left: parent.left
-        anchors.leftMargin: 20
+        anchors.leftMargin: Theme.space4
         anchors.right: parent.right
-        anchors.rightMargin: 20
+        anchors.rightMargin: Theme.space4
         anchors.bottom: bar.top
-        anchors.bottomMargin: 10
-        height: session.active ? Math.min(previewColumn.implicitHeight + 6, 190) : 0
-        contentWidth: width
-        contentHeight: previewColumn.implicitHeight
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-        topMargin: 4
-        bottomMargin: 2
-        // Cada resposta nova começa lendo do topo da mensagem.
-        Connections {
-            target: session
-            function onTargetChanged() { preview.contentY = -preview.topMargin }
-        }
+        anchors.bottomMargin: Theme.space2
+        height: session.active ? Math.min(messageText.implicitHeight + 24, 190) : 0
+        radius: Theme.radiusInner
+        color: Theme.surfaceInner
 
-        Column {
-            id: previewColumn
-            width: preview.width
-            spacing: 2
-
-            Text {
-                width: parent.width
-                text: session.active ? session.target.title : ""
-                color: Theme.textSecondary
-                font.pixelSize: 12
-                font.bold: true
-                elide: Text.ElideRight
+        Flickable {
+            id: scroller
+            anchors.fill: parent
+            anchors.margins: Theme.space3
+            contentWidth: width
+            contentHeight: messageText.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            // Cada resposta nova começa lendo do topo da mensagem.
+            Connections {
+                target: session
+                function onTargetChanged() { scroller.contentY = 0 }
             }
             Text {
-                width: parent.width
+                id: messageText
+                width: scroller.width
                 text: session.active ? session.target.body : ""
-                color: Theme.text
-                font.pixelSize: 14
+                color: Theme.textBody
+                font.pixelSize: Theme.fontBody
+                lineHeight: 1.2
                 wrapMode: Text.Wrap
                 textFormat: Text.PlainText
             }
@@ -69,26 +62,26 @@ Item {
         id: bar
         visible: session.active
         anchors.left: parent.left
-        anchors.leftMargin: 16
+        anchors.leftMargin: Theme.space4
         anchors.right: parent.right
-        anchors.rightMargin: 16
+        anchors.rightMargin: Theme.space4
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 12
-        height: 34
-        radius: 17
-        color: Theme.fill
-        border.width: 1
-        border.color: input.activeFocus ? Theme.blue : Theme.hairline
+        anchors.bottomMargin: 28
+        height: 40
+        radius: 20
+        color: Theme.surfaceInner
+        border.width: input.activeFocus ? 2 : 0
+        border.color: Theme.replyBlue
 
         Text {
             id: hint
             anchors.left: parent.left
-            anchors.leftMargin: 14
+            anchors.leftMargin: 16
             anchors.verticalCenter: parent.verticalCenter
             visible: input.text === "" && !session.sent
             text: session.active ? "Responder a " + session.target.title + "…" : ""
             color: Theme.textSecondary
-            font.pixelSize: 13
+            font.pixelSize: Theme.fontBody
             width: parent.width - 60
             elide: Text.ElideRight
         }
@@ -96,13 +89,13 @@ Item {
         TextInput {
             id: input
             anchors.left: parent.left
-            anchors.leftMargin: 14
+            anchors.leftMargin: 16
             anchors.right: sendBtn.left
             anchors.rightMargin: 8
             anchors.verticalCenter: parent.verticalCenter
             visible: !session.sent
             color: "white"
-            font.pixelSize: 13
+            font.pixelSize: Theme.fontBody
             selectionColor: "#44ffffff"
             clip: true
             onAccepted: root.sendRequested(text)
@@ -128,17 +121,17 @@ Item {
         Rectangle {
             id: sendBtn
             visible: !session.sent
-            width: 26
-            height: 26
-            radius: 13
+            width: 32
+            height: 32
+            radius: 16
             anchors.right: parent.right
             anchors.rightMargin: 4
             anchors.verticalCenter: parent.verticalCenter
-            color: input.text.trim() !== "" ? Theme.blue : Theme.fill
+            color: input.text.trim() !== "" ? Theme.replyBlue : Theme.surfaceInner2
             Icon {
                 anchors.centerIn: parent
                 name: "arrow-up"
-                size: 14
+                size: 16
                 color: input.text.trim() !== "" ? Theme.text : Theme.textSecondary
             }
             MouseArea {
@@ -146,5 +139,16 @@ Item {
                 onClicked: root.sendRequested(input.text)
             }
         }
+    }
+
+    // Dica das teclas, sob a barra.
+    Text {
+        visible: session.active && !session.sent
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: bar.bottom
+        anchors.topMargin: Theme.space2
+        text: "Enter envia · Esc cancela"
+        color: Theme.textSecondary
+        font.pixelSize: Theme.fontCaption
     }
 }
