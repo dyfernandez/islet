@@ -46,7 +46,7 @@ qt_add_qml_module(islet
             src/features/countdown.cpp src/features/countdown.h src/features/demo.cpp src/features/demo.h
             src/settings/config.cpp src/settings/config.h
             src/ui/glyphs.cpp src/ui/glyphs.h src/ui/inputmask.h
-            src/core/notification.cpp src/core/notification.h src/core/priorityqueue.cpp src/core/priorityqueue.h src/core/timeformat.cpp src/core/timeformat.h src/core/history.cpp src/core/history.h
+            src/core/notification.cpp src/core/notification.h src/core/priorityqueue.cpp src/core/priorityqueue.h src/core/timeformat.cpp src/core/timeformat.h src/core/history.cpp src/core/history.h src/core/phonebattery.cpp src/core/phonebattery.h src/core/calltracker.cpp src/core/calltracker.h
 )
 
 # Ícones Phosphor (MIT) embutidos no executável: ficam em :/icons/<nome>.svg.

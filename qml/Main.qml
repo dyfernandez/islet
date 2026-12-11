@@ -235,26 +235,14 @@ Window {
     Component.onCompleted: if (demoMode) demo.start()
 
     // ---- Bateria do celular -------------------------------------------------
-    property int phoneCharge: -1             // -1 = ainda não sei
-    property bool phoneCharging: false
-    property int lowBatteryStep: 0           // 0 nada avisado, 1 avisou 20%, 2 avisou 10%
+    // O nível e quando avisar "bateria baixa" estão em src/core/phonebattery.h.
+    PhoneBattery { id: phoneBattery }
 
     function batteryChanged(charge, charging) {
-        const known = phoneCharge >= 0
-        phoneCharge = charge
-        phoneCharging = charging
-        if (charging || charge > 30) {       // recarregou: rearma os avisos
-            lowBatteryStep = 0
-            return
-        }
-        const step = charge <= 10 ? 2 : charge <= 20 ? 1 : 0
-        if (step > lowBatteryStep) {
-            lowBatteryStep = step
-            // Só avisa quando a queda acontece com a ilha rodando; ao ligar, só anota o nível.
-            if (known)
-                pushNotif({ app: "Celular", icon: "", title: "Bateria baixa",
-                            body: "O celular está com " + charge + "%", kind: "battery" }, false)
-        }
+        // Só avisa quando a queda acontece com a ilha rodando; ao ligar, só anota o nível.
+        if (phoneBattery.update(charge, charging))
+            pushNotif({ app: "Celular", icon: "", title: "Bateria baixa",
+                        body: "O celular está com " + charge + "%", kind: "battery" }, false)
     }
 
     // ---- Chamadas da linha do celular ---------------------------------------
@@ -269,24 +257,23 @@ Window {
             dismissNotif()
     }
 
+    // Entender o evento (tocando, perdida, terminou; nome ou número) está em src/core/calltracker.h.
+    CallTracker { id: callTracker }
+
     function handleCall(event, number, name) {
-        // O celular manda "unknown number" quando o número vem oculto; e, sem contato, o
-        // nome vem igual ao número. Mostra cada informação uma vez só.
-        const unknown = t => t === "" || t.toLowerCase() === "unknown number"
-        const who = !unknown(name) ? name : !unknown(number) ? number : "Número desconhecido"
-        const detail = (!unknown(name) && !unknown(number) && name !== number) ? number : ""
-        if (event === "callReceived") {
+        const call = callTracker.describe(event, number, name)
+        if (call.kind === CallTracker.Ringing) {
             endCall()
             if (replyTarget !== null) closeReply()
             // a notificação que estava aparecendo volta pro começo da fila
             if (currentNotif !== null) waiting.enqueue(currentNotif)
-            currentNotif = { kind: "call", app: "Chamada recebida", icon: "", title: who, body: detail,
+            currentNotif = { kind: "call", app: "Chamada recebida", icon: "", title: call.who, body: call.detail,
                              reply: null, phoneId: "", time: Date.now() }
             notifTimer.interval = callRingingMs
             notifTimer.restart()
-        } else if (event === "missedCall") {
+        } else if (call.kind === CallTracker.Missed) {
             endCall()
-            pushNotif({ app: "Chamada perdida", icon: "", title: who, body: detail, kind: "missed" }, false)
+            pushNotif({ app: "Chamada perdida", icon: "", title: call.who, body: call.detail, kind: "missed" }, false)
         } else {
             endCall()   // atendida ou encerrada: parou de tocar
         }
@@ -835,19 +822,19 @@ Window {
                     spacing: 10
 
                     Row {
-                        visible: config.homeBattery && root.phoneCharge >= 0
+                        visible: config.homeBattery && phoneBattery.charge >= 0
                         spacing: 4
                         anchors.verticalCenter: parent.verticalCenter
-                        readonly property bool low: root.phoneCharge <= 15 && !root.phoneCharging
+                        readonly property bool low: phoneBattery.charge <= 15 && !phoneBattery.charging
                         readonly property color tone: low ? Theme.red : Theme.textSecondary
                         Icon {
-                            name: root.phoneCharging ? "battery-charging" : parent.low ? "battery-warning" : "device-mobile"
+                            name: phoneBattery.charging ? "battery-charging" : parent.low ? "battery-warning" : "device-mobile"
                             tint: parent.tone
                             size: 16
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
-                            text: root.phoneCharge + "%"
+                            text: phoneBattery.charge + "%"
                             color: parent.tone
                             font.pixelSize: 13
                             anchors.verticalCenter: parent.verticalCenter
@@ -1214,19 +1201,19 @@ Window {
 
                     Row {
                         id: batteryChip
-                        visible: root.phoneCharge >= 0
+                        visible: phoneBattery.charge >= 0
                         spacing: 4
                         anchors.verticalCenter: parent.verticalCenter
-                        readonly property bool low: root.phoneCharge <= 15 && !root.phoneCharging
+                        readonly property bool low: phoneBattery.charge <= 15 && !phoneBattery.charging
                         readonly property color tone: low ? Theme.red : Theme.textSecondary
                         Icon {
-                            name: root.phoneCharging ? "battery-charging" : batteryChip.low ? "battery-warning" : "device-mobile"
+                            name: phoneBattery.charging ? "battery-charging" : batteryChip.low ? "battery-warning" : "device-mobile"
                             tint: batteryChip.tone
                             size: 16
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
-                            text: root.phoneCharge + "%"
+                            text: phoneBattery.charge + "%"
                             color: batteryChip.tone
                             font.pixelSize: 13
                             anchors.verticalCenter: parent.verticalCenter

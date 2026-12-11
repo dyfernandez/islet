@@ -62,3 +62,13 @@ add_executable(tst_history tst_history.cpp
 target_include_directories(tst_history PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_history PRIVATE Qt6::Test Qt6::Qml)
 add_test(NAME history COMMAND tst_history)
+
+add_executable(tst_phonebattery tst_phonebattery.cpp ${CMAKE_SOURCE_DIR}/src/core/phonebattery.cpp)
+target_include_directories(tst_phonebattery PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_phonebattery PRIVATE Qt6::Test Qt6::Qml)
+add_test(NAME phonebattery COMMAND tst_phonebattery)
+
+add_executable(tst_calltracker tst_calltracker.cpp ${CMAKE_SOURCE_DIR}/src/core/calltracker.cpp)
+target_include_directories(tst_calltracker PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_calltracker PRIVATE Qt6::Test Qt6::Qml)
+add_test(NAME calltracker COMMAND tst_calltracker)
