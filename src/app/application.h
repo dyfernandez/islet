@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// A ilha inteira: cria os objetos na ordem certa, liga uns aos outros e roda o programa.
+#pragma once
+
+#include "app/commandline.h"
+#include "app/screenpicker.h"
+
+#include <QGuiApplication>
+
+#include <memory>
+#include <optional>
+
+class Config;
+class Countdown;
+class IpcService;
+class LayerWindow;
+class QQmlApplicationEngine;
+class QScreen;
+class SettingsPanel;
+
+class Application
+{
+public:
+    Application(int &argc, char **argv);
+    ~Application();
+
+    // Roda até o fim e devolve o código de saída do programa.
+    int run();
+
+private:
+    // Tudo o que pode encerrar o programa antes de a ilha existir (sessão errada,
+    // argumentos inválidos, pedido a uma ilha que já roda, segunda instância).
+    // Devolve o código de saída, ou nullopt se é para seguir.
+    std::optional<int> prepare();
+    // Cria a ilha, carrega o QML e entra no laço de eventos.
+    int start();
+
+    QGuiApplication m_app;
+    CommandLine m_cli;
+    std::optional<ScreenPicker> m_screenPicker;
+    QScreen *m_targetScreen = nullptr;
+
+    // Dono de cada peça, na ordem de criação (a destruição é na ordem inversa).
+    std::unique_ptr<QQmlApplicationEngine> m_engine;
+    std::unique_ptr<Config> m_config;
+    std::unique_ptr<LayerWindow> m_layerWindow;
+    std::unique_ptr<Countdown> m_countdown;
+    std::unique_ptr<IpcService> m_ipc;
+    std::unique_ptr<SettingsPanel> m_settingsPanel;
+};

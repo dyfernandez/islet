@@ -16,6 +16,7 @@ qt_standard_project_setup(REQUIRES 6.5)
 
 qt_add_executable(islet
     src/app/main.cpp
+    src/app/application.cpp src/app/application.h
     src/app/commandline.cpp src/app/commandline.h
     src/app/ipcservice.cpp src/app/ipcservice.h
     src/app/layerwindow.cpp src/app/layerwindow.h

@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/application.h"
+
+#include "app/ipcservice.h"
+#include "app/layerwindow.h"
+#include "features/countdown.h"
+#include "settings/config.h"
+#include "settings/settingspanel.h"
+#include "sources/notifications.h"
+#include "ui/glyphs.h"
+
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickWindow>
+#include <QScreen>
+
+Application::Application(int &argc, char **argv)
+    : m_app(argc, argv)
+{
+    m_app.setApplicationName(QStringLiteral("islet"));
+    // Liga as janelas do Islet à entrada do menu (org.islet.Islet.desktop).
+    m_app.setDesktopFileName(QStringLiteral("org.islet.Islet"));
+    // Sem isto, fechar a janela (ou escondê-la) encerraria o programa.
+    m_app.setQuitOnLastWindowClosed(false);
+}
+
+Application::~Application() = default;
+
+int Application::run()
+{
+    if (const auto exitCode = prepare())
+        return *exitCode;
+    return start();
+}
+
+std::optional<int> Application::prepare()
+{
+    if (m_app.platformName() != QLatin1String("wayland")) {
+        qCritical("islet: só funciona em sessão Wayland (plataforma atual: %s)",
+                  qPrintable(m_app.platformName()));
+        return 1;
+    }
+
+    if (const auto exitCode = m_cli.process(m_app.arguments()))
+        return *exitCode;
+    m_screenPicker.emplace(m_cli.screen());
+
+    // `islet --settings` / `--toggle` / `--timer` com a ilha já rodando: só pedem a ela.
+    if (m_cli.settings() || m_cli.toggle() || m_cli.hasTimer()) {
+        const bool asked = m_cli.hasTimer()
+            ? IpcService::askRunning(QStringLiteral("startTimer"), {m_cli.timerSpec(), m_cli.timerLabel()})
+            : IpcService::askRunning(m_cli.settings() ? QStringLiteral("open") : QStringLiteral("toggleHome"));
+        if (asked)
+            return 0;
+    }
+
+    m_targetScreen = m_screenPicker->pick();
+    if (m_screenPicker->isForced() && !m_targetScreen) {
+        qCritical("islet: monitor '%s' não encontrado. Disponíveis: %s", qPrintable(m_screenPicker->forcedName()),
+                  qPrintable(ScreenPicker::availableNames().join(QStringLiteral(", "))));
+        return 1;
+    }
+
+    // Só uma ilha por sessão: uma segunda cópia (por exemplo, rodada à mão com o
+    // serviço ligado) sai em silêncio em vez de mostrar duas pílulas.
+    if (!IpcService::claimName()) {
+        if (m_cli.demo())
+            qWarning("islet: o --demo precisa da ilha parada. Rode: systemctl --user stop islet");
+        else
+            qWarning("islet: já existe outra instância rodando; saindo.");
+        return m_cli.demo() ? 1 : 0;
+    }
+    return std::nullopt;
+}
+
+int Application::start()
+{
+    m_engine = std::make_unique<QQmlApplicationEngine>();
+    m_config = std::make_unique<Config>();
+    m_layerWindow = std::make_unique<LayerWindow>(m_config.get(), &*m_screenPicker);
+    m_countdown = std::make_unique<Countdown>();
+    m_ipc = std::make_unique<IpcService>(m_countdown.get());
+    m_settingsPanel = std::make_unique<SettingsPanel>(m_engine.get(), m_config.get());
+    QObject::connect(m_ipc.get(), &IpcService::settingsRequested, m_settingsPanel.get(), &SettingsPanel::show);
+    m_ipc->publish();
+
+    // Os nomes que o QML enxerga. "settings" são os comandos de fora (abrir o painel,
+    // atalhos do timer...); "layerControl" é o teclado sob demanda.
+    QQmlContext *context = m_engine->rootContext();
+    context->setContextProperty(QStringLiteral("countdown"), m_countdown.get());
+    context->setContextProperty(QStringLiteral("config"), m_config.get());
+    context->setContextProperty(QStringLiteral("demoMode"), m_cli.demo());
+    context->setContextProperty(QStringLiteral("settings"), m_ipc.get());
+    context->setContextProperty(QStringLiteral("layerControl"), m_layerWindow.get());
+    m_engine->addImageProvider(QStringLiteral("icon"), new IconProvider);   // o engine passa a ser o dono
+    m_engine->addImageProvider(QStringLiteral("glyph"), new GlyphProvider);
+
+    m_engine->loadFromModule("Islet", "Main");
+    if (m_engine->rootObjects().isEmpty())
+        return 1;
+    auto *window = qobject_cast<QQuickWindow *>(m_engine->rootObjects().constFirst());
+    if (!window) {
+        qCritical("islet: o item raiz do QML não é uma janela");
+        return 1;
+    }
+
+    m_layerWindow->attach(window, m_targetScreen);
+    m_layerWindow->show();
+    if (m_cli.settings())
+        m_settingsPanel->show();
+    if (m_cli.hasTimer())
+        m_countdown->start(m_cli.timerSpec(), m_cli.timerLabel());
+
+    return m_app.exec();
+}
