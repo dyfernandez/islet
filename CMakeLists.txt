@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
-project(islet VERSION 1.1.0 LANGUAGES CXX)
+project(islet VERSION 2.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -80,12 +80,21 @@ target_link_libraries(islet PRIVATE Qt6::Quick Qt6::DBus LayerShellQt::Interface
 
 install(TARGETS islet RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES packaging/org.islet.Islet.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES packaging/org.islet.Islet.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
+install(FILES packaging/org.islet.Islet.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 
 # Serviço de usuário do systemd (autostart). O caminho do programa é preenchido
-# conforme o prefixo de instalação (/usr, ~/.local...).
+# conforme o prefixo de instalação (/usr, ~/.local...). Nas distribuições (prefixo /usr) o
+# serviço vai para lib/systemd/user, o lugar padrão dos pacotes; em ~/.local, o systemd só
+# procura em share/systemd/user, então é lá que ele fica.
+if(CMAKE_INSTALL_PREFIX STREQUAL "/usr")
+    set(ISLET_SYSTEMD_USER_DIR lib/systemd/user)
+else()
+    set(ISLET_SYSTEMD_USER_DIR ${CMAKE_INSTALL_DATADIR}/systemd/user)
+endif()
 configure_file(packaging/islet.service.in ${CMAKE_CURRENT_BINARY_DIR}/islet.service @ONLY)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/islet.service
-        DESTINATION ${CMAKE_INSTALL_DATADIR}/systemd/user)
+        DESTINATION ${ISLET_SYSTEMD_USER_DIR})
 
 # Testes (ctest --test-dir build).
 enable_testing()

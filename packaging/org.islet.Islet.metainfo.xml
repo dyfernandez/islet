@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<component type="desktop-application">
+  <id>org.islet.Islet</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Islet</name>
+  <summary>A dynamic island for KDE Plasma</summary>
+  <description>
+    <p>
+      Islet is a small black pill at the top of the screen that grows to show what matters:
+      the music that is playing, notifications from the desktop and from an Android phone
+      (through KDE Connect), incoming calls, a timer and the phone battery.
+    </p>
+    <p>
+      Chat messages from the phone can be answered right in the island. Everything runs on your
+      computer: Islet has no network code of its own and reads nothing you did not turn on.
+    </p>
+  </description>
+  <launchable type="desktop-id">org.islet.Islet.desktop</launchable>
+  <developer id="io.github.dyfernandez">
+    <name>dyfernandez</name>
+  </developer>
+  <url type="homepage">https://github.com/dyfernandez/islet</url>
+  <url type="bugtracker">https://github.com/dyfernandez/islet/issues</url>
+  <provides>
+    <binary>islet</binary>
+  </provides>
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+  <categories>
+    <category>Utility</category>
+    <category>Qt</category>
+    <category>KDE</category>
+  </categories>
+  <keywords>
+    <keyword>dynamic island</keyword>
+    <keyword>notifications</keyword>
+    <keyword>music</keyword>
+    <keyword>timer</keyword>
+  </keywords>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/dyfernandez/islet/main/assets/screenshots/player.png</image>
+      <caption>The player, expanded</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/dyfernandez/islet/main/assets/screenshots/home.png</image>
+      <caption>The home panel</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/dyfernandez/islet/main/assets/screenshots/notification.png</image>
+      <caption>A notification you can answer</caption>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="2.0.0" date="2026-12-11">
+      <description>
+        <p>New look (black island, spring motion, new icons and settings panel) and a cleaner code base.</p>
+      </description>
+    </release>
+  </releases>
+</component>
