@@ -13,9 +13,11 @@ jobs:
     runs-on: ubuntu-latest
     container: fedora:latest
     steps:
-      - uses: actions/checkout@v4
+      # O git vem antes do checkout: sem ele o checkout baixa os arquivos sem a pasta .git, e o
+      # git archive abaixo não funciona.
       - name: Ferramentas
         run: dnf install -y rpm-build rpmdevtools git dnf-plugins-core
+      - uses: actions/checkout@v4
       - name: Fonte e dependências
         run: |
           VERSION=$(grep -m1 '^Version:' packaging/islet.spec | awk '{print $2}')

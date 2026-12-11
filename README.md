@@ -47,13 +47,31 @@ panel. Everything in detail is in [docs/behavior.md](docs/behavior.md).
 
 ## Install
 
-Needs **Plasma 6** in a **Wayland** session. It is developed and tested only on Fedora KDE
-(Plasma 6.8, Qt 6.11). The build file declares Qt 6.5 as the minimum, but that was never tried,
-and other distributions are untested.
+Needs **Plasma 6** in a **Wayland** session. It is developed and tested on Fedora KDE
+(Plasma 6.8, Qt 6.11). The packages below are built and tested (all unit tests run during the
+build) in clean Fedora, Arch and Debian 13 environments, but only the Fedora one has been used on
+a real desktop.
+
+### Packages
+
+Packages are attached to each [release](https://github.com/dyfernandez/islet/releases) (built by
+CI on every tag):
+
+| Distribution | Install |
+|---|---|
+| **Fedora** | `sudo dnf install ./islet-*.rpm` |
+| **Debian 13, Kubuntu with Plasma 6** | `sudo apt install ./islet_*.deb` |
+| **Arch** | `PKGBUILD` in [packaging/](packaging/): `makepkg -si` in a folder with it (an AUR package is planned) |
+
+A COPR repository for Fedora is planned. Ubuntu 24.04 ships Plasma 5, so it is not supported.
+After installing, enable it with `systemctl --user enable --now islet`, then run `islet doctor`
+to check that everything it needs is in place.
+
+### From source
 
 ```bash
 sudo dnf install gcc-c++ cmake ninja-build qt6-qtbase-devel qt6-qtdeclarative-devel \
-                 qt6-qtwayland-devel layer-shell-qt-devel
+                 qt6-qtsvg qt6-qtwayland-devel layer-shell-qt-devel
 git clone https://github.com/dyfernandez/islet.git && cd islet
 cmake -B build -G Ninja -DCMAKE_INSTALL_PREFIX="$HOME/.local"
 cmake --build build
