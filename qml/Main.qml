@@ -487,89 +487,17 @@ Window {
         }
 
         // ---- Timer sozinho (sem música): ícone e tempo --------------------
-        Item {
+        TimerView {
             anchors.fill: parent
-            opacity: pill.timerOnly && !root.expanded ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: motion.duration(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
-            Row {
-                anchors.centerIn: parent
-                spacing: 7
-                Icon {
-                    name: "timer-fill"
-                    size: 16
-                    tint: countdown.paused ? Theme.textSecondary : Theme.orange
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-                Text {
-                    text: TimeFormat.remaining(countdown.remainingMs)
-                    color: countdown.paused ? Theme.textSecondary : Theme.orange
-                    font.pixelSize: 15
-                    font.weight: Font.DemiBold
-                    font.features: { "tnum": 1 }
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-            }
+            shown: pill.timerOnly && !root.expanded
+            timer: countdown
         }
 
         // ---- Timer terminou ------------------------------------------------
-        Item {
+        TimerAlert {
             anchors.fill: parent
-            opacity: root.timerAlert ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: motion.duration(Theme.fadeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
-
-            Icon {
-                id: alertIcon
-                name: "timer-fill"
-                size: 28
-                tint: Theme.orange
-                x: 22
-                anchors.verticalCenter: parent.verticalCenter
-            }
-            Column {
-                anchors.left: alertIcon.right
-                anchors.leftMargin: 14
-                anchors.right: alertButtons.left
-                anchors.rightMargin: 10
-                anchors.verticalCenter: parent.verticalCenter
-                Text {
-                    text: "Acabou"
-                    color: Theme.text
-                    font.pixelSize: 17
-                    font.weight: Font.DemiBold
-                }
-                Text {
-                    width: parent.width
-                    text: countdown.label !== "" ? countdown.label : "Timer de " + TimeFormat.duration(countdown.durationMs)
-                    color: Theme.textSecondary
-                    font.pixelSize: 12
-                    elide: Text.ElideRight
-                }
-            }
-            Row {
-                id: alertButtons
-                anchors.right: parent.right
-                anchors.rightMargin: 18
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 8
-                Rectangle {
-                    width: snoozeLabel.implicitWidth + 24
-                    height: 34
-                    radius: 17
-                    color: snoozeArea.pressed ? "#40EBEBF5" : Theme.fill
-                    Text { id: snoozeLabel; anchors.centerIn: parent; text: "+5 min"; color: Theme.text; font.pixelSize: 13; font.weight: Font.DemiBold }
-                    MouseArea { id: snoozeArea; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: countdown.snooze(300) }
-                }
-                Rectangle {
-                    width: stopLabel.implicitWidth + 24
-                    height: 34
-                    radius: 17
-                    color: stopArea.pressed ? "#CCFF9F0A" : Theme.orange
-                    Text { id: stopLabel; anchors.centerIn: parent; text: "Parar"; color: "black"; font.pixelSize: 13; font.weight: Font.DemiBold }
-                    MouseArea { id: stopArea; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: countdown.dismiss() }
-                }
-            }
+            shown: root.timerAlert
+            timer: countdown
         }
 
         // ---- Início: atalhos do timer ou o timer em andamento ------------
