@@ -85,3 +85,8 @@ add_executable(tst_notificationflow tst_notificationflow.cpp
 target_include_directories(tst_notificationflow PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_notificationflow PRIVATE Qt6::Test Qt6::Qml)
 add_test(NAME notificationflow COMMAND tst_notificationflow)
+
+add_executable(tst_islandcoordinator tst_islandcoordinator.cpp ${CMAKE_SOURCE_DIR}/src/core/islandcoordinator.cpp)
+target_include_directories(tst_islandcoordinator PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_islandcoordinator PRIVATE Qt6::Test Qt6::Qml)
+add_test(NAME islandcoordinator COMMAND tst_islandcoordinator)

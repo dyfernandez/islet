@@ -27,31 +27,41 @@ Window {
         extraRect: edgeZone.visible ? Qt.rect(edgeZone.x, edgeZone.y, edgeZone.width, edgeZone.height) : Qt.rect(0, 0, 0, 0)
     }
 
+    // ---- Quando a ilha abre, expande e recolhe -----------------------------
+    // As regras (Início, expandir com o mouse, espiar a faixa nova, tempos) estão em
+    // src/core/islandcoordinator.h; aqui só ligamos o que o mundo informa a ele.
+    IslandCoordinator {
+        id: island
+        notifying: root.notifying
+        timerAlert: root.timerAlert
+        replyActive: reply.active
+        onCustomTimerClosed: layerControl.setKeyboardFocus(false)
+        onReplyCloseRequested: root.closeReply()
+    }
+    readonly property bool homeOpen: island.homeOpen
+    readonly property bool expanded: island.expanded
+    readonly property bool volumeMode: island.volumeMode
+    readonly property bool historyOpen: island.historyOpen
+    readonly property bool customTimerOpen: island.customTimerOpen
+
     // ---- Início ----------------------------------------------------------
     // Um painel que abre sem música nem aviso: hora, bateria do celular, engrenagem e,
     // com música, uma linha "tocando agora". Abre pela borda ativa (mouse no topo),
     // pela pílula de repouso ou por `islet --toggle`; ver Config (Home/Trigger).
-    property bool homeOpen: false
     readonly property bool homeShowsNow: config.homeNowPlaying && mpris.hasPlayer
     property string clockTime: ""
     property string clockDate: ""
 
     // ---- Timer ----------------------------------------------------------
     readonly property bool timerAlert: countdown.finished && !notifying
-    property bool customTimerOpen: false
-    property bool timerCompact: false
-    function closeCustomTimer() {
-        customTimerOpen = false
-        layerControl.setKeyboardFocus(false)
-    }
     function startTimer(seconds) {
         countdown.startSeconds(seconds, "")
-        closeCustomTimer()
-        closeHome()
+        island.closeCustomTimer()
+        island.closeHome()
     }
     Connections {
         target: countdown
-        function onFinishedNow() { root.closeHome(); root.closeCustomTimer(); root.expanded = false }
+        function onFinishedNow() { island.timerFinished() }
     }
 
     function tickClock() {
@@ -59,18 +69,6 @@ Window {
         clockTime = Qt.formatTime(d, "hh:mm")
         clockDate = Qt.locale("pt_BR").toString(d, "ddd, d MMM")
     }
-    function openHome() {
-        if (notifying || timerAlert) return
-        expanded = false
-        homeOpen = true
-        // Aberto por comando com o mouse longe: fecha sozinho em 5 s. Com o mouse em cima,
-        // o temporizador se renova até ele sair.
-        homeCloseTimer.interval = 5000
-        homeCloseTimer.restart()
-    }
-    function closeHome() { homeOpen = false; homeCloseTimer.stop(); if (customTimerOpen) closeCustomTimer() }
-    function toggleHome() { if (homeOpen) closeHome(); else openHome() }
-    onNotifyingChanged: if (notifying) closeHome()
 
     Timer {
         interval: 1000
@@ -79,18 +77,9 @@ Window {
         triggeredOnStart: true
         onTriggered: root.tickClock()
     }
-    Timer {
-        id: homeCloseTimer
-        onTriggered: if (hover.hovered || edgeHover.hovered || root.customTimerOpen) restart(); else root.closeHome()
-    }
-    Timer {
-        id: edgeTimer
-        interval: 250   // mouse parado na borda; só passar por ali não abre
-        onTriggered: root.openHome()
-    }
     Connections {
         target: settings
-        function onHomeToggleRequested() { root.toggleHome() }
+        function onHomeToggleRequested() { island.toggleHome() }
     }
 
     // A borda ativa: uma faixa invisível de 200 x 4 px no topo central da tela.
@@ -103,19 +92,9 @@ Window {
         height: 4
         HoverHandler {
             id: edgeHover
-            onHoveredChanged: {
-                if (hovered) {
-                    edgeTimer.restart()
-                    homeCloseTimer.stop()
-                } else {
-                    edgeTimer.stop()
-                    if (root.homeOpen) { homeCloseTimer.interval = 1000; homeCloseTimer.restart() }
-                }
-            }
+            onHoveredChanged: island.edgeHoverChanged(hovered)
         }
     }
-
-    property bool expanded: false
 
     // Ângulo do disco (graus). Fica aqui, e não em cada capa, para a rotação
     // continuar de onde parou ao pausar e ao trocar de tamanho, sem saltos.
@@ -142,29 +121,10 @@ Window {
         }
     }
 
-    // Quando verdadeiro, a barra de volume ocupa o lugar dos botões.
-    property bool volumeMode: false
-    onExpandedChanged: if (!expanded) { volumeMode = false; historyOpen = false; if (!notifying && reply.active) closeReply() }
-    property string lastTitle: ""
 
     Mpris {
         id: mpris
-        onChanged: {
-            if (!hasPlayer) {
-                root.expanded = false
-                root.lastTitle = ""   // quando algo voltar a tocar, a ilha "espia" de novo
-            } else if (title !== root.lastTitle) {
-                // Faixa nova: abre um instante para mostrar o que começou.
-                root.lastTitle = title
-                // Espiar é o evento de menor prioridade: não abre por cima de um aviso,
-                // de uma chamada ou de uma resposta em andamento.
-                if (!root.notifying && !root.homeOpen && !root.timerAlert && !reply.active) {
-                    root.expanded = true
-                    collapseTimer.interval = 4000   // espiar: fica 4 s se ninguém mexer
-                    collapseTimer.restart()
-                }
-            }
-        }
+        onChanged: island.playerChanged(hasPlayer, title)
     }
 
     // ---- Notificações do desktop ----------------------------------------
@@ -195,14 +155,10 @@ Window {
     // 30 minutos, sem repetir o mesmo aviso) estão em src/core/history.h.
     History {
         id: history
-        onChanged: {
-            if (count <= 1) root.historyOpen = false
-            if (count === 0 && !mpris.hasPlayer && !reply.active) root.expanded = false
-        }
+        onChanged: island.historyCountChanged(count, mpris.hasPlayer)
     }
 
     // Lista aberta: mostra todas as recentes (até 5) em vez de só a mais nova.
-    property bool historyOpen: false
     readonly property int visibleHistoryRows: historyOpen ? history.count : Math.min(1, history.count)
     Timer {
         interval: 60000
@@ -218,17 +174,15 @@ Window {
         id: reply
         onOpened: {
             flow.stopTimer()
-            collapseTimer.stop()
+            island.replyOpened()
             layerControl.setKeyboardFocus(true)
         }
         onClosed: {
             layerControl.setKeyboardFocus(false)
-            if (root.notifying) {                  // volta a contar o tempo do aviso
+            if (root.notifying)                    // volta a contar o tempo do aviso
                 flow.rearm(1500)
-            } else if (root.expanded && !hover.hovered) {
-                collapseTimer.interval = 1000
-                collapseTimer.restart()
-            }
+            else
+                island.replyClosed()
         }
         onFocusRequested: replyField.focusInput()
         onSendRequested: (device, id, text) => kdeconnect.sendReply(device, id, text)
@@ -253,8 +207,8 @@ Window {
         notifications: desktopNotifications
         phone: kdeconnect
         timer: countdown
-        onHomeRequested: root.openHome()
-        onPlayerRequested: if (mpris.hasPlayer && !root.notifying) root.expanded = true
+        onHomeRequested: island.openHome()
+        onPlayerRequested: if (mpris.hasPlayer && !root.notifying) island.setExpanded(true)
         onReplyRequested: if (root.currentNotif !== null && root.currentNotif.reply) root.openReply(root.currentNotif)
         onReplyDismissed: root.closeReply()
     }
@@ -334,13 +288,6 @@ Window {
         flow.offer(n)   // as que ficarem de fora continuam no histórico
     }
 
-    // Recolhe a pílula. O intervalo muda conforme o motivo (veja o uso abaixo).
-    Timer {
-        id: collapseTimer
-        interval: 1000
-        onTriggered: if (!hover.hovered && !reply.active) root.expanded = false
-    }
-
     Rectangle {
         id: pill
 
@@ -407,36 +354,7 @@ Window {
         // Mouse fora: espera 1 s e recolhe.
         HoverHandler {
             id: hover
-            onHoveredChanged: {
-                // Início aberto: o mouse em cima o mantém aberto; ao sair, fecha em 1 s.
-                if (root.homeOpen) {
-                    if (hovered) homeCloseTimer.stop()
-                    else { homeCloseTimer.interval = 1000; homeCloseTimer.restart() }
-                    return
-                }
-                // Pílula de repouso: o mouse em cima abre o início.
-                if (pill.restOnly) {
-                    if (hovered) edgeTimer.restart(); else edgeTimer.stop()
-                    return
-                }
-                if (hovered) {
-                    collapseTimer.stop()
-                    if (!root.expanded)
-                        expandTimer.restart()
-                } else {
-                    expandTimer.stop()   // passou o mouse rápido: não expande
-                    if (root.expanded) {
-                        collapseTimer.interval = 1000
-                        collapseTimer.restart()
-                    }
-                }
-            }
-        }
-
-        Timer {
-            id: expandTimer
-            interval: 1000
-            onTriggered: if (hover.hovered && !root.timerAlert) root.expanded = true
+            onHoveredChanged: island.pillHoverChanged(hovered, pill.restOnly)
         }
 
         // Clique em qualquer lugar da pílula alterna entre compacta e expandida.
@@ -444,10 +362,7 @@ Window {
         MouseArea {
             anchors.fill: parent
             // Com o mouse em cima, o timer não corre; ao sair, o HoverHandler cuida.
-            onClicked: {
-                if (pill.restOnly) root.openHome()
-                else if (!root.homeOpen && !root.timerAlert) root.expanded = !root.expanded
-            }
+            onClicked: island.pillClicked(pill.restOnly)
         }
 
         // ---- Só o sino (sem player, com notificações guardadas) ----------
@@ -509,9 +424,9 @@ Window {
             shown: root.homeOpen && !root.notifying && !root.timerAlert && config.homeTimers
             customOpen: root.customTimerOpen
             onTimerChosen: seconds => root.startTimer(seconds)
-            onCustomRequested: { root.customTimerOpen = true; layerControl.setKeyboardFocus(true); focusCustom() }
-            onCustomClosed: root.closeCustomTimer()
-            onCustomStarted: { root.closeCustomTimer(); root.closeHome() }
+            onCustomRequested: { island.openCustomTimer(); layerControl.setKeyboardFocus(true); focusCustom() }
+            onCustomClosed: island.closeCustomTimer()
+            onCustomStarted: { island.closeCustomTimer(); island.closeHome() }
         }
 
         // ---- Início ------------------------------------------------------
@@ -524,7 +439,7 @@ Window {
             player: mpris
             battery: phoneBattery
             discAngle: root.discAngle
-            onNowPlayingClicked: { root.closeHome(); root.expanded = true }
+            onNowPlayingClicked: { island.closeHome(); island.setExpanded(true) }
         }
 
         // ---- Visual compacto -------------------------------------------
@@ -574,11 +489,11 @@ Window {
             battery: phoneBattery
             discAngle: root.discAngle
             volumeMode: root.volumeMode
-            onVolumeModeToggled: root.volumeMode = !root.volumeMode
+            onVolumeModeToggled: island.toggleVolumeMode()
             recent: history
             historyOpen: root.historyOpen
             replyActive: reply.active
-            onHistoryOpenRequested: root.historyOpen = true
+            onHistoryOpenRequested: island.openHistory()
             onReplyRequested: n => root.openReply(n)
         }
 
@@ -592,7 +507,7 @@ Window {
                 // Esc fecha o campo e já recolhe a ilha (sem esperar os temporizadores).
                 root.closeReply()
                 flow.dismiss()
-                root.expanded = false
+                island.setExpanded(false)
             }
         }
     }
