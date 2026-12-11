@@ -50,6 +50,7 @@ signals:
     void playerRequested();
     void replyRequested();   // abre o campo de resposta na mensagem que está na tela
     void replyDismissed();   // fecha o campo de resposta
+    void historyRequested(); // abre a lista de recentes
 
 private:
     struct Step {

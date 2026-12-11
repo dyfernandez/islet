@@ -14,8 +14,31 @@ Column {
     signal openRequested()
     signal replyRequested(var notification)
 
-    spacing: 4
+    spacing: open ? 6 : 4
 
+    // Cabeçalho da lista aberta.
+    Item {
+        visible: list.open
+        width: list.width
+        height: 20
+        Text {
+            anchors.left: parent.left
+            anchors.leftMargin: 4
+            anchors.verticalCenter: parent.verticalCenter
+            text: "Recentes"
+            color: Theme.textSecondary
+            font.pixelSize: Theme.fontSecondary
+            font.weight: Font.DemiBold
+        }
+        Text {
+            anchors.right: parent.right
+            anchors.rightMargin: 4
+            anchors.verticalCenter: parent.verticalCenter
+            text: "toque para dispensar"
+            color: Theme.textSecondary
+            font.pixelSize: Theme.fontCaption
+        }
+    }
 
     Repeater {
         model: list.entries.items
@@ -26,18 +49,18 @@ Column {
             required property int index
             visible: list.open || index === 0
             width: list.width
-            height: 30
-            radius: 15
+            height: list.open ? 48 : 30
+            radius: list.open ? Theme.radiusInner : 15
             color: Theme.surfaceInner
 
             Rectangle {
                 id: rowIconBox
-                width: 20
-                height: 20
-                radius: 6
+                width: list.open ? 32 : 20
+                height: width
+                radius: list.open ? 10 : 6
                 color: Theme.surfaceInner2
                 anchors.left: parent.left
-                anchors.leftMargin: 8
+                anchors.leftMargin: list.open ? 8 : 8
                 anchors.verticalCenter: parent.verticalCenter
 
                 Icon {
@@ -46,7 +69,7 @@ Column {
                           : row.modelData.kind ? "phone-incoming" : "bell"
                     filled: row.modelData.kind !== "battery"
                     color: row.modelData.kind ? Theme.red : Theme.text
-                    size: 14
+                    size: list.open ? 18 : 14
                     visible: rowIcon.status !== Image.Ready
                 }
                 Image {
@@ -111,7 +134,9 @@ Column {
                 }
             }
 
+            // Fechada: "título · corpo" numa linha. Aberta: título e, embaixo, o texto.
             Text {
+                visible: !list.open
                 anchors.left: rowIconBox.right
                 anchors.leftMargin: 8
                 anchors.right: rowReply.visible ? rowReply.left : (rowBadge.visible ? rowBadge.left : parent.right)
@@ -119,13 +144,38 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
                 textFormat: Text.PlainText
                 maximumLineCount: 1
-                // "Título · corpo" numa linha só.
-                // Chamada perdida: diz o que é ("Chamada perdida · Mãe · número").
-                text: (row.modelData.kind ? row.modelData.app + "  ·  " : "")
-                      + row.modelData.title + (row.modelData.body !== "" ? "  ·  " + row.modelData.body : "")
+                text: row.modelData.title + (row.modelData.body !== "" ? "  ·  " + row.modelData.body : "")
                 color: Theme.text
                 font.pixelSize: 12
                 elide: Text.ElideRight
+            }
+            Column {
+                visible: list.open
+                anchors.left: rowIconBox.right
+                anchors.leftMargin: 10
+                anchors.right: rowReply.visible ? rowReply.left : (rowBadge.visible ? rowBadge.left : parent.right)
+                anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                Text {
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    maximumLineCount: 1
+                    // Chamada perdida: diz o que é ("Chamada perdida · Mãe").
+                    text: (row.modelData.kind ? row.modelData.app + "  ·  " : "") + row.modelData.title
+                    color: Theme.text
+                    font.pixelSize: Theme.fontBody
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                }
+                Text {
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    maximumLineCount: 1
+                    text: row.modelData.body
+                    color: Theme.textSecondary
+                    font.pixelSize: 12
+                    elide: Text.ElideRight
+                }
             }
 
             MouseArea {

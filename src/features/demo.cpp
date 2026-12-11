@@ -76,6 +76,8 @@ void Demo::buildSteps()
          }},
         {2000, "abre o campo de resposta", [this] { emit replyRequested(); }},
         {5000, "fecha o campo de resposta", [this] { emit replyDismissed(); }},
+        {5000, "player expandido de novo", [this] { emit playerRequested(); }},
+        {2000, "abre a lista de recentes", [this] { emit historyRequested(); }},
     };
 }
 

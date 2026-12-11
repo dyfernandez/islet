@@ -159,8 +159,6 @@ Window {
         onChanged: island.historyCountChanged(count, mpris.hasPlayer)
     }
 
-    // Lista aberta: mostra todas as recentes (até 5) em vez de só a mais nova.
-    readonly property int visibleHistoryRows: historyOpen ? history.count : Math.min(1, history.count)
     Timer {
         interval: 60000
         repeat: true
@@ -212,6 +210,7 @@ Window {
         onPlayerRequested: if (mpris.hasPlayer && !root.notifying) island.setExpanded(true)
         onReplyRequested: if (root.currentNotif !== null && root.currentNotif.reply) root.openReply(root.currentNotif)
         onReplyDismissed: root.closeReply()
+        onHistoryRequested: if (!root.notifying) island.openHistory()
     }
     Component.onCompleted: if (demoMode) demo.start()
 
@@ -305,7 +304,7 @@ Window {
         homeShowsNow: root.homeShowsNow
         homeTimersShown: config.homeTimers
         customTimerOpen: root.customTimerOpen
-        visibleHistoryRows: root.visibleHistoryRows
+        historyListHeight: playerView.historyHeight
         replyExtra: root.replyExtra
         onHoverChanged: hovered => island.pillHoverChanged(hovered, restOnly)
         onClicked: island.pillClicked(restOnly)
@@ -420,6 +419,7 @@ Window {
 
         // ---- Visual expandido ------------------------------------------
         PlayerExpanded {
+            id: playerView
             anchors.fill: parent
             shown: root.expanded && !root.notifying && !root.homeOpen && !root.timerAlert
             expanded: root.expanded

@@ -266,7 +266,10 @@ Item {
 
     // Notificações recentes: fechado mostra só a mais nova, com "+N" para as outras; um clique
     // abre a lista (até 5). Clicar numa linha a dispensa.
+    readonly property alias historyHeight: historyList.height
+
     HistoryList {
+        id: historyList
         anchors.left: parent.left
         anchors.leftMargin: Theme.space4
         anchors.right: parent.right

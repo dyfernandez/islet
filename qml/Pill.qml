@@ -21,7 +21,7 @@ Rectangle {
     property bool homeShowsNow: false
     property bool homeTimersShown: false
     property bool customTimerOpen: false      // o campo de "+ outro" está aberto no Início
-    property int visibleHistoryRows: 0
+    property int historyListHeight: 0          // altura da lista de recentes (fechada ou aberta)
     property int replyExtra: 0
     readonly property alias hovered: hover.hovered
     signal hoverChanged(bool hovered)
@@ -54,8 +54,8 @@ Rectangle {
             : restOnly ? 22
             : !present ? 36
             : pill.expanded
-              ? (bellOnly ? 20 + pill.visibleHistoryRows * 34 - 4 + pill.replyExtra
-                          : 165 + (pill.visibleHistoryRows > 0 ? 8 + pill.visibleHistoryRows * 34 : 0) + pill.replyExtra)
+              ? (bellOnly ? 20 + pill.historyListHeight + pill.replyExtra
+                          : 165 + (pill.historyListHeight > 0 ? 12 + pill.historyListHeight : 0) + pill.replyExtra)
               : 36
     radius: pill.notifying ? Theme.radiusCard
             : pill.expanded || pill.homeOpen ? Theme.radiusIsland

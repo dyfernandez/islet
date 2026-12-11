@@ -51,15 +51,27 @@ Item {
         anchors.fill: parent
         source: image
         maskEnabled: true
+        maskThresholdMin: 0.5     // borda lisa: a máscara suaviza o recorte em vez de serrilhar
+        maskSpreadAtMin: 1.0
         maskSource: mask
         visible: image.status === Image.Ready
     }
 
-    // O furo do disco.
+    // Anel branco do disco (a 26% da borda, como no DESIGN.md) e, no centro, o furo.
+    Rectangle {
+        visible: root.disc && root.width >= 40
+        anchors.centerIn: parent
+        width: parent.width * 0.48
+        height: width
+        radius: width / 2
+        color: "transparent"
+        border.width: Math.max(1.5, parent.width * 0.03)
+        border.color: "#E6FFFFFF"
+    }
     Rectangle {
         visible: root.disc
         anchors.centerIn: parent
-        width: Math.max(4, parent.width * 0.17)
+        width: Math.max(4, parent.width * 0.125)
         height: width
         radius: width / 2
         color: "black"
