@@ -1,21 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include <QDBusConnection>
-#include <QDBusInterface>
 #include <QGuiApplication>
-#include <QDBusMessage>
 #include <QScreen>
 #include <QTimer>
 #include <QQmlApplicationEngine>
-#include <QQmlComponent>
 #include <QQmlContext>
 #include <QQuickWindow>
 
 #include <LayerShellQt/Window>
 
 #include "app/commandline.h"
+#include "app/ipcservice.h"
 #include "app/screenpicker.h"
 #include "settings/config.h"
+#include "settings/settingspanel.h"
 #include "features/countdown.h"
 #include "ui/glyphs.h"
 #include "sources/notifications.h"
@@ -39,62 +37,6 @@ public:
 
 private:
     LayerShellQt::Window *m_layer = nullptr;
-};
-
-// Abre o painel de configurações (uma janela normal, criada na primeira vez que
-// alguém clica na engrenagem).
-class SettingsLauncher : public QObject
-{
-    Q_OBJECT
-    // Exposto no D-Bus para o `islet --settings` pedir à ilha que já roda para abrir o painel.
-    Q_CLASSINFO("D-Bus Interface", "org.islet.Islet")
-public:
-    SettingsLauncher(QQmlEngine *engine, Config *config, Countdown *countdown)
-        : m_engine(engine), m_config(config), m_countdown(countdown) {}
-    ~SettingsLauncher() override { delete m_window; }
-
-    // `islet --timer 10m "massa"`: começa um timer. Devolve false se a duração não for entendida.
-    Q_INVOKABLE bool startTimer(const QString &spec, const QString &label) { return m_countdown->start(spec, label); }
-
-    // Botões da seção "Testar" do painel.
-    Q_INVOKABLE void testNotification()
-    {
-        QDBusMessage call = QDBusMessage::createMethodCall(
-            QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
-            QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
-        call << QStringLiteral("Islet teste") << uint(0) << QString() << QStringLiteral("Notificação de teste")
-             << QStringLiteral("A ilha está funcionando.") << QStringList() << QVariantMap() << 5000;
-        QDBusConnection::sessionBus().asyncCall(call);
-    }
-
-    // `islet --toggle`: abre ou fecha o início.
-    Q_INVOKABLE void toggleHome() { emit homeToggleRequested(); }
-
-    Q_INVOKABLE void open()
-    {
-        if (!m_window) {
-            QQmlComponent component(m_engine, QStringLiteral("Islet"), QStringLiteral("SettingsWindow"));
-            m_window = qobject_cast<QQuickWindow *>(component.create());
-            if (!m_window) {
-                qWarning("islet: não consegui criar o painel de configurações: %s",
-                         qPrintable(component.errorString()));
-                return;
-            }
-        }
-        m_config->reload();   // pode ter sido editado à mão
-        m_window->show();
-        m_window->raise();
-        m_window->requestActivate();
-    }
-
-signals:
-    void homeToggleRequested();
-
-private:
-    QQmlEngine *m_engine;
-    Config *m_config;
-    Countdown *m_countdown;
-    QQuickWindow *m_window = nullptr;
 };
 
 } // namespace
@@ -121,15 +63,11 @@ int main(int argc, char *argv[])
 
     // `islet --settings` / `--toggle` / `--timer` com a ilha já rodando: só pedem a ela.
     if (cli.settings() || cli.toggle() || cli.hasTimer()) {
-        QDBusInterface running(QStringLiteral("org.islet.Islet"), QStringLiteral("/Islet"),
-                               QStringLiteral("org.islet.Islet"), QDBusConnection::sessionBus());
-        if (running.isValid()) {
-            if (cli.hasTimer())
-                running.call(QStringLiteral("startTimer"), cli.timerSpec(), cli.timerLabel());
-            else
-                running.call(cli.settings() ? QStringLiteral("open") : QStringLiteral("toggleHome"));
+        const bool asked = cli.hasTimer()
+            ? IpcService::askRunning(QStringLiteral("startTimer"), {cli.timerSpec(), cli.timerLabel()})
+            : IpcService::askRunning(cli.settings() ? QStringLiteral("open") : QStringLiteral("toggleHome"));
+        if (asked)
             return 0;
-        }
     }
 
     QScreen *targetScreen = screenPicker.pick();
@@ -141,7 +79,7 @@ int main(int argc, char *argv[])
 
     // Só uma ilha por sessão: uma segunda cópia (por exemplo, rodada à mão com o
     // serviço ligado) sai em silêncio em vez de mostrar duas pílulas.
-    if (!QDBusConnection::sessionBus().registerService(QStringLiteral("org.islet.Islet"))) {
+    if (!IpcService::claimName()) {
         if (cli.demo())
             qWarning("islet: o --demo precisa da ilha parada. Rode: systemctl --user stop islet");
         else
@@ -156,10 +94,12 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("countdown"), &countdown);
     engine.rootContext()->setContextProperty(QStringLiteral("config"), &config);
     engine.rootContext()->setContextProperty(QStringLiteral("demoMode"), cli.demo());
-    SettingsLauncher settings(&engine, &config, &countdown);
-    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
-    QDBusConnection::sessionBus().registerObject(QStringLiteral("/Islet"), &settings,
-                                                 QDBusConnection::ExportAllInvokables);
+    // O QML chama os comandos pelo nome "settings" (abrir o painel, atalhos do timer...).
+    IpcService ipc(&countdown);
+    SettingsPanel settingsPanel(&engine, &config);
+    QObject::connect(&ipc, &IpcService::settingsRequested, &settingsPanel, &SettingsPanel::show);
+    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &ipc);
+    ipc.publish();
     engine.rootContext()->setContextProperty(QStringLiteral("layerControl"), &layerControl);
     engine.addImageProvider(QStringLiteral("icon"), new IconProvider);   // o engine passa a ser o dono
     engine.addImageProvider(QStringLiteral("glyph"), new GlyphProvider);
@@ -200,7 +140,7 @@ int main(int argc, char *argv[])
 
     window->show();
     if (cli.settings())
-        settings.open();
+        settingsPanel.show();
     if (cli.hasTimer())
         countdown.start(cli.timerSpec(), cli.timerLabel());
 
