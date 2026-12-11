@@ -35,7 +35,7 @@ Meta: o projeto arrumado em POO, com testes e CI, e a nova aparência (preto, ca
 
 - [x] Warnings no CMake (`-Wall -Wextra`), `tests/` com o primeiro teste (`Countdown::parseSeconds`) e GitHub Actions rodando build e testes.
 - [x] 🟢 **`islet --demo`:** simula todos os estados, um atrás do outro (música, notificação, chamada, timer, bateria, sino...). Serve para conferir cada passo seguinte, tirar prints e gravar o GIF do README. Substitui o `tools/fake_player.py` (já removido). Fazer logo depois do CI. **Feito** em dois passos; a música é a que o usuário estiver tocando (a demo não controla o player).
-- [ ] Mover arquivos para as pastas novas (`app/`, `sources/`, `core/`, `features/`, `settings/`, `ui/`), só com ajustes no CMake.
+- [x] Mover arquivos para as pastas novas (`app/`, `sources/`, `core/`, `features/`, `settings/`, `ui/`), só com ajustes no CMake. Feito: `app/`, `sources/`, `features/`, `settings/` e `ui/`; a `core/` nasce quando sair a primeira regra do QML.
 - [ ] Esvaziar o `main.cpp`: extrair `ScreenPicker`, `LayerWindow`, `IpcService` e `CommandLine`.
 - [ ] Partir o `Config` em `Config`, `Autostart` e `MotionPreferences`.
 - [ ] Tirar a lógica do `Main.qml`, uma peça por vez e com teste: `PriorityQueue`, `History`, `PhoneBattery`, `CallTracker`, `ReplySession`, depois `IslandCoordinator`.
