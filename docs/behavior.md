@@ -88,6 +88,9 @@ in your default browser; nothing is ever opened on its own.
   it never takes the keyboard.
 - Opening a reply shows the **whole message** above the text field (scrollable when long), since
   the list line cuts it with "...".
+- If the message being answered contains a web link, the message card gets the same **Open**
+  button (same rules as in "Links" above), because text in that card cannot be clicked. The
+  notification card above it hides its own Open button meanwhile, so there is only one.
 - Replying from a line of the **recent list** hides the list while the reply is open (the whole
   message is already shown above the text field); closing the reply brings the list back. Stacking
   player, list and reply used to be taller than the island window and cut off the text bar.

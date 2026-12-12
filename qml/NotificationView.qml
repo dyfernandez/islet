@@ -98,7 +98,8 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
         }
         LinkButton {
-            visible: view.link !== ""
+            // Com a resposta aberta o cartão da mensagem já tem o seu botão Abrir (ReplyField).
+            visible: view.link !== "" && !view.replyActive
             link: view.link
             active: view.shown
             compact: view.canReply && !view.replyActive

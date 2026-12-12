@@ -88,6 +88,13 @@ void Demo::buildSteps()
              emit n->received(QStringLiteral("Mensagens"), QString(), QStringLiteral("Loja Beta"),
                               QStringLiteral("Seu pedido saiu para entrega. Rastreie em https://rastreio.beta.example/8F3K2"), false, false);
          }, "link"},
+        {6000, "mensagem do celular com link, para responder", [p] {
+             emit p->posted(kDevice, QStringLiteral("3"), QStringLiteral("Instagram"), QString(),
+                            QStringLiteral("Carla"), QStringLiteral("olha esse video https://exemplo.example/status/2131394754/video/1?a=je1SpI9R&s=08 sera da serie nova"),
+                            true, false);
+         }, "message-link"},
+        {2000, "abre o campo de resposta (o link ganha botão Abrir)", [this] { emit replyRequested(); }, "reply-link-open"},
+        {4000, "fecha o campo de resposta", [this] { emit replyDismissed(); }, "reply-link-closed"},
     };
 }
 

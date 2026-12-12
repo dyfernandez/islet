@@ -10,6 +10,9 @@ Item {
 
     required property var session                   // a ReplySession
     readonly property alias previewHeight: preview.height
+    // Link na mensagem que está sendo respondida: o texto do cartão não é clicável, então ele
+    // ganha o mesmo botão "Abrir" do aviso (abre só com o clique).
+    readonly property string link: session.active ? LinkExtractor.find(session.target.body) : ""
     signal sendRequested(string text)
     signal escaped()
 
@@ -27,7 +30,7 @@ Item {
         anchors.rightMargin: Theme.space4
         anchors.bottom: bar.top
         anchors.bottomMargin: Theme.space2
-        height: session.active ? Math.min(messageText.implicitHeight + 24, 190) : 0
+        height: session.active ? Math.min(messageText.implicitHeight + 24 + (root.link !== "" ? 40 : 0), 190 + (root.link !== "" ? 40 : 0)) : 0
         radius: Theme.radiusInner
         color: Theme.surfaceInner
 
@@ -35,6 +38,7 @@ Item {
             id: scroller
             anchors.fill: parent
             anchors.margins: Theme.space3
+            anchors.bottomMargin: root.link !== "" ? Theme.space3 + 40 : Theme.space3
             contentWidth: width
             contentHeight: messageText.implicitHeight
             clip: true
@@ -55,6 +59,16 @@ Item {
                 textFormat: Text.PlainText
             }
         }
+    }
+
+    LinkButton {
+        visible: root.link !== ""
+        link: root.link
+        active: session.active
+        anchors.right: preview.right
+        anchors.rightMargin: Theme.space3
+        anchors.bottom: preview.bottom
+        anchors.bottomMargin: Theme.space3
     }
 
     // ---- Barra de resposta (base da pílula) -------------------------
