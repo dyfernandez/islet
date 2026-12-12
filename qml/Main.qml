@@ -212,6 +212,10 @@ Window {
         onReplyRequested: if (root.currentNotif !== null && root.currentNotif.reply) root.openReply(root.currentNotif)
         onReplyDismissed: root.closeReply()
         onHistoryRequested: if (!root.notifying) island.openHistory()
+        onHistoryReplyRequested: {
+            const m = history.items.find(i => i.reply)
+            if (m && !root.notifying) root.openReply(m)
+        }
     }
     Component.onCompleted: {
         if (demoMode)

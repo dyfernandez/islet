@@ -23,6 +23,9 @@ Rectangle {
     property bool customTimerOpen: false      // o campo de "+ outro" está aberto no Início
     property int historyListHeight: 0          // altura da lista de recentes (fechada ou aberta)
     property int replyExtra: 0
+    // Com a resposta aberta a lista de recentes some (a mensagem inteira já aparece no cartão da
+    // resposta): empilhar player + lista + resposta passava dos 566 px da janela e cortava a barra.
+    readonly property int listHeightShown: pill.replyExtra > 0 ? 0 : pill.historyListHeight
     readonly property alias hovered: hover.hovered
     signal hoverChanged(bool hovered)
     signal clicked()
@@ -54,8 +57,8 @@ Rectangle {
             : restOnly ? 22
             : !present ? 36
             : pill.expanded
-              ? (bellOnly ? 20 + pill.historyListHeight + pill.replyExtra
-                          : 165 + (pill.historyListHeight > 0 ? 12 + pill.historyListHeight : 0) + pill.replyExtra)
+              ? (bellOnly ? 20 + pill.listHeightShown + pill.replyExtra
+                          : 165 + (pill.listHeightShown > 0 ? 12 + pill.listHeightShown : 0) + pill.replyExtra)
               : 36
     radius: pill.notifying ? Theme.radiusCard
             : pill.expanded || pill.homeOpen ? Theme.radiusIsland

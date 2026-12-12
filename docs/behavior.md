@@ -88,6 +88,9 @@ in your default browser; nothing is ever opened on its own.
   it never takes the keyboard.
 - Opening a reply shows the **whole message** above the text field (scrollable when long), since
   the list line cuts it with "...".
+- Replying from a line of the **recent list** hides the list while the reply is open (the whole
+  message is already shown above the text field); closing the reply brings the list back. Stacking
+  player, list and reply used to be taller than the island window and cut off the text bar.
 - Several messages of one chat collapse into the last one (with the sender's name in groups).
   The same message arriving from the phone and from a browser is shown once.
 - Notifications already on the phone when Islet starts only go to the recent list, they do

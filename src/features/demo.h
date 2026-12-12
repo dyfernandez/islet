@@ -61,6 +61,7 @@ signals:
     void replyRequested();   // abre o campo de resposta na mensagem que está na tela
     void replyDismissed();   // fecha o campo de resposta
     void historyRequested(); // abre a lista de recentes
+    void historyReplyRequested(); // abre a resposta de uma mensagem da lista de recentes
 
 private:
     struct Step {

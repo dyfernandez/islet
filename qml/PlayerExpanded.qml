@@ -275,6 +275,7 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: Theme.space4
         y: view.player.hasPlayer ? view.contentHeight + 4 : 10
+        visible: !view.replyActive      // com a resposta aberta a lista sai da frente (ver Pill.qml)
         entries: view.recent
         open: view.historyOpen
         replyActive: view.replyActive

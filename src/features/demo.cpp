@@ -78,6 +78,8 @@ void Demo::buildSteps()
         {5000, "fecha o campo de resposta", [this] { emit replyDismissed(); }, "reply-closed"},
         {5000, "player expandido de novo", [this] { emit playerRequested(); }, "player-again"},
         {2000, "abre a lista de recentes", [this] { emit historyRequested(); }, "recents"},
+        {2000, "responde uma mensagem pela lista de recentes (a lista some, a barra cabe)", [this] { emit historyReplyRequested(); }, "recents-reply"},
+        {3000, "fecha a resposta e a lista volta", [this] { emit replyDismissed(); }, "recents-reply-closed"},
         {6000, "notificação com código de verificação (botão Copiar)", [n] {
              emit n->received(QStringLiteral("Mensagens"), QString(), QStringLiteral("Banco Alfa"),
                               QStringLiteral("Seu código de verificação é 482913. Não compartilhe."), false, false);
