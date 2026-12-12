@@ -212,13 +212,14 @@ KDE Connect ───┘
 
 ## Status and roadmap
 
-**v1.** Media, notifications, phone (notifications, replies, calls, battery), the priority
-queue, Home, timer, filter and settings work, and the author uses them every day on one machine
-(Fedora KDE, one phone). It was tried with one phone and one machine, so expect surprises elsewhere (other
-players, other phones, multiple monitors) and please report what you see.
+**v2.0.** Media, notifications, phone (notifications, replies, calls, battery), the priority
+queue, Home, timer, filter and settings work, with the new look and spring motion, and the author
+uses them every day on one machine (Fedora KDE, one phone). It was tried with one phone and one
+machine, so expect surprises elsewhere (other players, other phones, multiple monitors) and please
+report what you see.
 
 - [ ] Fullscreen: works over a fullscreen window (option in the settings); not tried with a real video player or a game
-- [ ] Packaging (RPM / Flatpak)
+- [x] Packages: RPM (Fedora, openSUSE) and `.deb` on every release, `PKGBUILD` for Arch (a COPR repository and an AUR package are planned; Flatpak is not, because the sandbox gets in the way)
 - [ ] Answer and reject phone calls from the island (needs Bluetooth; KDE Connect cannot do it)
 - [ ] English interface and translations
 
