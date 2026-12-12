@@ -73,6 +73,25 @@ Window {
                 }
             }
 
+            // ---- Respostas prontas -------------------------------------------
+            SettingsGroup {
+                title: "Respostas prontas"
+                ListEditor {
+                    Layout.fillWidth: true
+                    Layout.margins: Theme.space4
+                    title: "Botões da tela de resposta"
+                    hint: "Um clique envia o texto, sem digitar. Até 4, sem vírgula; esvazie para não mostrar nenhum."
+                    items: config.quickReplies
+                    onEdited: list => config.quickReplies = list
+                }
+                SettingsButton {
+                    Layout.margins: Theme.space4
+                    Layout.topMargin: 0
+                    label: "Restaurar as originais"
+                    onClicked: config.resetQuickReplies()
+                }
+            }
+
             // ---- Tela -----------------------------------------------------
             SettingsGroup {
                 title: "Tela"

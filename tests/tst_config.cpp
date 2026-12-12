@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Testa os filtros de notificação (apps e títulos ignorados) do Config.
+// Testa o Config: filtros de notificação (apps e títulos ignorados), início e respostas prontas.
 #include <QtTest>
 
+#include "core/quickreplies.h"
 #include "settings/config.h"
 
 class TestConfig : public QObject
@@ -18,6 +19,7 @@ private slots:
     void welcomeOnlyOnce();
     void listIsTrimmed();
     void homeTriggerRejectsUnknown();
+    void quickRepliesDefaultThenCustom();
 };
 
 void TestConfig::initTestCase()
@@ -32,6 +34,26 @@ void TestConfig::cleanup()
     config.setIgnoredApps({});
     config.setIgnoredTitles({});
     config.setHomeTrigger(QStringLiteral("edge"));
+    config.resetQuickReplies();
+}
+
+void TestConfig::quickRepliesDefaultThenCustom()
+{
+    Config config;
+    // Sem mexer: as de fábrica.
+    QCOMPARE(config.quickReplies(), QuickReplies::defaults());
+    // Mexeu: vale o que ele pôs (limpo), inclusive emoji.
+    config.setQuickReplies({"  Já vou  ", "👍", "👍", ""});
+    QCOMPARE(config.quickReplies(), QStringList({"Já vou", "👍"}));
+    // Lido por outra instância (do arquivo).
+    Config other;
+    QCOMPARE(other.quickReplies(), QStringList({"Já vou", "👍"}));
+    // Esvaziou: sem botões (não volta às de fábrica).
+    config.setQuickReplies({});
+    QVERIFY(config.quickReplies().isEmpty());
+    // Restaurar: volta às de fábrica.
+    config.resetQuickReplies();
+    QCOMPARE(config.quickReplies(), QuickReplies::defaults());
 }
 
 void TestConfig::welcomeOnlyOnce()

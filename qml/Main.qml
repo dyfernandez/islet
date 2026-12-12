@@ -188,7 +188,7 @@ Window {
         onSendRequested: (device, id, text) => kdeconnect.sendReply(device, id, text)
     }
     // Campo de resposta (52) + a mensagem inteira em cima dele (altura variável, com folga).
-    readonly property int replyExtra: reply.active ? replyField.previewHeight + 80 : 0
+    readonly property int replyExtra: reply.active ? replyField.previewHeight + 80 + replyField.quickExtra : 0
 
     KdeConnect {
         id: kdeconnect
@@ -450,6 +450,7 @@ Window {
             id: replyField
             anchors.fill: parent
             session: reply
+            quickReplies: config.quickReplies
             onSendRequested: text => root.sendReplyText(text)
             onEscaped: {
                 // Esc fecha o campo e já recolhe a ilha (sem esperar os temporizadores).

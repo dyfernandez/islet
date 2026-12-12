@@ -91,6 +91,11 @@ in your default browser; nothing is ever opened on its own.
 - If the message being answered contains a web link, the message card gets the same **Open**
   button (same rules as in "Links" above), because text in that card cannot be clicked. The
   notification card above it hides its own Open button meanwhile, so there is only one.
+- Above the text bar there is a row of **quick replies** ("Já te respondo", "👍", "Falo depois"
+  by default). One click sends that text, the same way Enter sends what you typed. They
+  are edited in the settings window ("Respostas prontas"): up to 4, up to 60 characters, no
+  commas, duplicates ignored. Emptying the list hides the row (it does not bring the defaults
+  back); "Restaurar as originais" does. Saved in `islet.conf` under `[Replies]`.
 - Replying from a line of the **recent list** hides the list while the reply is open (the whole
   message is already shown above the text field); closing the reply brings the list back. Stacking
   player, list and reply used to be taller than the island window and cut off the text bar.

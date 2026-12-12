@@ -20,6 +20,9 @@ class Config : public QObject
     Q_OBJECT
     Q_PROPERTY(QStringList ignoredApps READ ignoredApps WRITE setIgnoredApps NOTIFY changed)
     Q_PROPERTY(QStringList ignoredTitles READ ignoredTitles WRITE setIgnoredTitles NOTIFY changed)
+    // Respostas prontas da tela de resposta ([Replies] Quick). Enquanto o usuário não mexe, valem as
+    // de fábrica (QuickReplies::defaults); se ele esvazia a lista, não há botões.
+    Q_PROPERTY(QStringList quickReplies READ quickReplies WRITE setQuickReplies NOTIFY changed)
     Q_PROPERTY(QString filePath READ filePath CONSTANT)
     // Como abrir o início: "edge" (borda ativa), "rest" (pílula de repouso) ou "command" (islet --toggle).
     Q_PROPERTY(QString homeTrigger READ homeTrigger WRITE setHomeTrigger NOTIFY changed)
@@ -41,6 +44,9 @@ public:
     void setIgnoredApps(const QStringList &apps);
     QStringList ignoredTitles();
     void setIgnoredTitles(const QStringList &titles);
+    QStringList quickReplies();
+    void setQuickReplies(const QStringList &replies);
+    Q_INVOKABLE void resetQuickReplies();
     QString filePath() const;
     QString homeTrigger();
     void setHomeTrigger(const QString &trigger);

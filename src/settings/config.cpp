@@ -2,6 +2,8 @@
 
 #include "settings/config.h"
 
+#include "core/quickreplies.h"
+
 #include <QGuiApplication>
 #include <QScreen>
 #include <QStandardPaths>
@@ -51,6 +53,33 @@ QStringList Config::ignoredApps() { return readList(kApps); }
 void Config::setIgnoredApps(const QStringList &apps) { writeList(kApps, apps); }
 QStringList Config::ignoredTitles() { return readList(kTitles); }
 void Config::setIgnoredTitles(const QStringList &titles) { writeList(kTitles, titles); }
+
+QStringList Config::quickReplies()
+{
+    // "Custom" marca que o usuário já mexeu: aí uma lista vazia quer dizer "sem botões".
+    if (!readBool(QStringLiteral("Replies/Custom"), false))
+        return QuickReplies::defaults();
+    return QuickReplies::normalize(readList(QStringLiteral("Replies/Quick")));
+}
+
+void Config::setQuickReplies(const QStringList &replies)
+{
+    const QStringList clean = QuickReplies::normalize(replies);
+    if (clean.isEmpty())
+        m_settings.remove(QStringLiteral("Replies/Quick"));
+    else
+        m_settings.setValue(QStringLiteral("Replies/Quick"), clean);
+    m_settings.setValue(QStringLiteral("Replies/Custom"), true);
+    m_settings.sync();
+    emit changed();
+}
+
+void Config::resetQuickReplies()
+{
+    m_settings.remove(QStringLiteral("Replies"));
+    m_settings.sync();
+    emit changed();
+}
 
 QString Config::homeTrigger()
 {

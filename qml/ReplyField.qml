@@ -9,7 +9,10 @@ Item {
     id: root
 
     required property var session                   // a ReplySession
+    property var quickReplies: []                   // respostas prontas (Config), um clique envia
     readonly property alias previewHeight: preview.height
+    // Altura que a fileira de respostas prontas acrescenta à pílula (0 sem elas).
+    readonly property int quickExtra: quick.visible ? quick.height + Theme.space2 : 0
     // Link na mensagem que está sendo respondida: o texto do cartão não é clicável, então ele
     // ganha o mesmo botão "Abrir" do aviso (abre só com o clique).
     readonly property string link: session.active ? LinkExtractor.find(session.target.body) : ""
@@ -28,7 +31,7 @@ Item {
         anchors.leftMargin: Theme.space4
         anchors.right: parent.right
         anchors.rightMargin: Theme.space4
-        anchors.bottom: bar.top
+        anchors.bottom: quick.visible ? quick.top : bar.top
         anchors.bottomMargin: Theme.space2
         height: session.active ? Math.min(messageText.implicitHeight + 24 + (root.link !== "" ? 40 : 0), 190 + (root.link !== "" ? 40 : 0)) : 0
         radius: Theme.radiusInner
@@ -69,6 +72,49 @@ Item {
         anchors.rightMargin: Theme.space3
         anchors.bottom: preview.bottom
         anchors.bottomMargin: Theme.space3
+    }
+
+    // ---- Respostas prontas: um clique envia o texto, como o Enter ----------------------
+    Row {
+        id: quick
+        visible: session.active && !session.sent && root.quickReplies.length > 0
+        anchors.left: parent.left
+        anchors.leftMargin: Theme.space4
+        anchors.right: parent.right
+        anchors.rightMargin: Theme.space4
+        anchors.bottom: bar.top
+        anchors.bottomMargin: Theme.space2
+        height: 30
+        spacing: 6
+
+        Repeater {
+            model: root.quickReplies
+            delegate: Rectangle {
+                id: chip
+                required property string modelData
+                readonly property real room: (quick.width - quick.spacing * (root.quickReplies.length - 1)) / root.quickReplies.length
+                width: Math.min(chipText.implicitWidth + 24, room)
+                height: quick.height
+                radius: height / 2
+                color: chipArea.pressed ? Theme.trackColor : Theme.surfaceInner
+                Text {
+                    id: chipText
+                    anchors.centerIn: parent
+                    width: chip.width - 24
+                    horizontalAlignment: Text.AlignHCenter
+                    text: chip.modelData
+                    color: Theme.text
+                    font.pixelSize: Theme.fontSecondary
+                    elide: Text.ElideRight
+                }
+                MouseArea {
+                    id: chipArea
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.sendRequested(chip.modelData)
+                }
+            }
+        }
     }
 
     // ---- Barra de resposta (base da pílula) -------------------------

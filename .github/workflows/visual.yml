@@ -18,7 +18,7 @@ jobs:
         run: >
           dnf install -y gcc-c++ cmake ninja-build git qt6-qtbase-devel qt6-qtdeclarative-devel
           qt6-qtdeclarative qt6-qtsvg layer-shell-qt-devel qt6-qtwayland xorg-x11-server-Xvfb
-          mesa-dri-drivers mesa-libEGL mesa-libGL dejavu-sans-fonts google-noto-sans-fonts python3-pillow
+          mesa-dri-drivers mesa-libEGL mesa-libGL dejavu-sans-fonts google-noto-sans-fonts google-noto-color-emoji-fonts python3-pillow
       - uses: actions/checkout@v4
       - name: Compilar
         run: |
