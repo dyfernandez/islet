@@ -118,3 +118,8 @@ add_executable(tst_verificationcode tst_verificationcode.cpp ${CMAKE_SOURCE_DIR}
 target_include_directories(tst_verificationcode PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_verificationcode PRIVATE Qt6::Test Qt6::Qml)
 add_test(NAME verificationcode COMMAND tst_verificationcode)
+
+add_executable(tst_linkextractor tst_linkextractor.cpp ${CMAKE_SOURCE_DIR}/src/core/linkextractor.cpp)
+target_include_directories(tst_linkextractor PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_linkextractor PRIVATE Qt6::Test Qt6::Qml)
+add_test(NAME linkextractor COMMAND tst_linkextractor)

@@ -61,6 +61,21 @@ until it times out or you close it.
   its room.
 - The island only writes to the clipboard when you click; it never reads it.
 
+### Links
+
+When an ordinary notification has no verification code but contains a web link, its card gets an
+**Open** button showing the real domain ("Open rastreio.beta.example"). A click opens the link in
+your default browser; nothing is ever opened on its own.
+
+- Only `http` and `https` links count (`www.` is treated as `https`). `file:`, `javascript:`,
+  `mailto:` and the like are never offered, and neither are links with a user name before the
+  domain (`https://bank.com@scam.example`) or without a real domain (`localhost`).
+- Domains with look-alike letters outside the Latin alphabet show in their `xn--` form, so a fake
+  `paypal.com` made with Cyrillic letters is visible as such.
+- Punctuation stuck to the link in the sentence ("see https://a.com/x.") is not part of it.
+- If the message also accepts a reply, the button shrinks to just the icon.
+- The island does not visit the link or look anything up; there is no network code involved.
+
 ## Phone notifications and replying
 
 - Islet talks to the KDE Connect daemon directly, so phone notifications arrive with their

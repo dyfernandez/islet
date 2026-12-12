@@ -82,6 +82,10 @@ void Demo::buildSteps()
              emit n->received(QStringLiteral("Mensagens"), QString(), QStringLiteral("Banco Alfa"),
                               QStringLiteral("Seu código de verificação é 482913. Não compartilhe."), false, false);
          }, "code"},
+        {6000, "notificação com link (botão Abrir)", [n] {
+             emit n->received(QStringLiteral("Mensagens"), QString(), QStringLiteral("Loja Beta"),
+                              QStringLiteral("Seu pedido saiu para entrega. Rastreie em https://rastreio.beta.example/8F3K2"), false, false);
+         }, "link"},
     };
 }
 

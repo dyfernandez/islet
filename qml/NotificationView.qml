@@ -22,6 +22,8 @@ Item {
     readonly property string title: notification ? notification.title : ""
     // Código de verificação no texto (só em aviso comum): vira o botão "Copiar".
     readonly property string code: notification && kind === "" ? VerificationCode.find(notification.title + "\n" + notification.body) : ""
+    // Link no texto (só em aviso comum e sem código): vira o botão "Abrir", com o domínio à vista.
+    readonly property string link: notification && kind === "" && code === "" ? LinkExtractor.find(notification.title + "\n" + notification.body) : ""
     property bool copied: false               // mostra "Copiado" por um instante depois do clique
     onNotificationChanged: copied = false
     signal activated()                        // clicou no cartão
@@ -133,6 +135,49 @@ Item {
                 id: copiedReset
                 interval: 1500
                 onTriggered: view.copied = false
+            }
+        }
+
+        // Link: abre no navegador padrão só com o clique. Mostra o domínio de verdade (em
+        // punycode se for sósia) para o usuário ver para onde vai; só o ícone se há "Responder".
+        Rectangle {
+            id: linkButton
+            visible: view.link !== ""
+            readonly property bool compact: view.canReply && !view.replyActive
+            height: 32
+            width: compact ? 32 : Math.min(linkRow.implicitWidth + 28, 170)
+            radius: 16
+            color: linkArea.pressed ? Qt.darker(base, 1.2) : base
+            readonly property color base: compact ? Theme.surfaceInner2 : Theme.replyBlue
+            anchors.verticalCenter: parent.verticalCenter
+            Row {
+                id: linkRow
+                anchors.centerIn: parent
+                spacing: 6
+                width: Math.min(implicitWidth, linkButton.width - 28)
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "external-link"
+                    size: 14
+                    color: linkButton.compact ? Theme.text : "white"
+                }
+                Text {
+                    visible: !linkButton.compact
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, 170 - 28 - 20)
+                    // Corta pela esquerda: o fim do domínio é o que identifica o site.
+                    elide: Text.ElideLeft
+                    text: "Abrir " + LinkExtractor.host(view.link)
+                    color: "white"
+                    font.pixelSize: Theme.fontSecondary
+                    font.weight: Font.DemiBold
+                }
+            }
+            MouseArea {
+                id: linkArea
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: LinkOpener.open(view.link)
             }
         }
 
