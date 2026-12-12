@@ -41,6 +41,21 @@ shown once and never again (`Welcome/Shown=true` in `islet.conf`); it also goes 
 - Islet **only listens**: Plasma still owns the notification service (history, popups and
   Do Not Disturb are untouched), so you still get Plasma's own popup too.
 
+### Verification codes
+
+When an ordinary notification (not a call or a battery warning) looks like it carries a
+verification code, its card gets a **Copy** button with the code on it ("Copy 482913"). One click
+puts only the digits on the clipboard and the button says "Copied" for a moment; the card stays
+until it times out or you close it.
+
+- A notification counts only if its text talks about a code, password, PIN, verification,
+  authentication, login and the like (Portuguese or English) **and** has 4 to 8 digits. Prices,
+  phone numbers, times, percentages and decimals are ignored; a year like 2026 is used only when
+  nothing else fits. Codes with letters are not handled.
+- On a phone message you can also reply to, the button shrinks to just the icon so the text keeps
+  its room.
+- The island only writes to the clipboard when you click; it never reads it.
+
 ## Phone notifications and replying
 
 - Islet talks to the KDE Connect daemon directly, so phone notifications arrive with their

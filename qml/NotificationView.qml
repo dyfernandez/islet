@@ -20,6 +20,10 @@ Item {
                                          && notification.level <= 10 ? Theme.red : Theme.orange
     readonly property bool isPerson: kind === "call" || kind === "missed"   // avatar redondo com inicial
     readonly property string title: notification ? notification.title : ""
+    // Código de verificação no texto (só em aviso comum): vira o botão "Copiar".
+    readonly property string code: notification && kind === "" ? VerificationCode.find(notification.title + " " + notification.body) : ""
+    property bool copied: false               // mostra "Copiado" por um instante depois do clique
+    onNotificationChanged: copied = false
     signal activated()                        // clicou no cartão
     signal replyRequested()
     signal dismissRequested()
@@ -82,6 +86,55 @@ Item {
         anchors.rightMargin: Theme.space4 - 2
         anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.space2
+
+        // Código de verificação: copia na hora. Se a mensagem também aceita resposta, o botão
+        // fica só com o ícone, para o texto do aviso não ficar espremido.
+        Rectangle {
+            id: copyButton
+            visible: view.code !== ""
+            readonly property bool compact: view.canReply && !view.replyActive
+            height: 32
+            width: compact ? 32 : copyRow.implicitWidth + 28
+            radius: 16
+            color: copyArea.pressed ? Qt.darker(base, 1.2) : base
+            readonly property color base: compact ? Theme.surfaceInner2 : Theme.replyBlue
+            anchors.verticalCenter: parent.verticalCenter
+            Row {
+                id: copyRow
+                anchors.centerIn: parent
+                spacing: 6
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: view.copied ? "check" : "copy"
+                    size: 14
+                    color: copyButton.compact ? Theme.text : "white"
+                }
+                Text {
+                    visible: !copyButton.compact
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: view.copied ? "Copiado" : "Copiar " + view.code
+                    color: "white"
+                    font.pixelSize: Theme.fontSecondary
+                    font.weight: Font.DemiBold
+                    font.features: { "tnum": 1 }
+                }
+            }
+            MouseArea {
+                id: copyArea
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    Clipboard.copy(view.code)
+                    view.copied = true
+                    copiedReset.restart()
+                }
+            }
+            Timer {
+                id: copiedReset
+                interval: 1500
+                onTriggered: view.copied = false
+            }
+        }
 
         // Mensagem do celular que aceita resposta: o botão com texto.
         Rectangle {

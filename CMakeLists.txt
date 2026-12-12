@@ -73,8 +73,8 @@ qt_add_qml_module(islet
     SOURCES src/sources/mpris.cpp src/sources/mpris.h src/sources/notifications.cpp src/sources/notifications.h src/sources/kdeconnect.cpp src/sources/kdeconnect.h
             src/features/countdown.cpp src/features/countdown.h src/features/demo.cpp src/features/demo.h
             src/settings/config.cpp src/settings/config.h
-            src/ui/glyphs.cpp src/ui/glyphs.h src/ui/inputmask.h
-            src/core/notification.cpp src/core/notification.h src/core/priorityqueue.cpp src/core/priorityqueue.h src/core/timeformat.cpp src/core/timeformat.h src/core/history.cpp src/core/history.h src/core/phonebattery.cpp src/core/phonebattery.h src/core/calltracker.cpp src/core/calltracker.h src/core/replysession.cpp src/core/replysession.h src/core/notificationflow.cpp src/core/notificationflow.h src/core/islandcoordinator.cpp src/core/islandcoordinator.h src/core/doctorreport.cpp src/core/doctorreport.h src/app/doctorprobe.cpp src/app/doctorprobe.h src/app/snapshotrunner.cpp src/app/snapshotrunner.h
+            src/ui/clipboardwriter.cpp src/ui/clipboardwriter.h src/ui/glyphs.cpp src/ui/glyphs.h src/ui/inputmask.h
+            src/core/notification.cpp src/core/notification.h src/core/priorityqueue.cpp src/core/priorityqueue.h src/core/timeformat.cpp src/core/timeformat.h src/core/verificationcode.cpp src/core/verificationcode.h src/core/history.cpp src/core/history.h src/core/phonebattery.cpp src/core/phonebattery.h src/core/calltracker.cpp src/core/calltracker.h src/core/replysession.cpp src/core/replysession.h src/core/notificationflow.cpp src/core/notificationflow.h src/core/islandcoordinator.cpp src/core/islandcoordinator.h src/core/doctorreport.cpp src/core/doctorreport.h src/app/doctorprobe.cpp src/app/doctorprobe.h src/app/snapshotrunner.cpp src/app/snapshotrunner.h
 )
 
 # Ícones do Islet (qml/icons/, ver ICONS.md) embutidos no executável: ficam em

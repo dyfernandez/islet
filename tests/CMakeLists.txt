@@ -113,3 +113,8 @@ if(ISLET_VISUAL_TESTS)
         COMMAND ${CMAKE_COMMAND} -E env ISLET_BIN=$<TARGET_FILE:islet> ${CMAKE_SOURCE_DIR}/tests/visual/run.sh)
     set_tests_properties(visual PROPERTIES TIMEOUT 400)
 endif()
+
+add_executable(tst_verificationcode tst_verificationcode.cpp ${CMAKE_SOURCE_DIR}/src/core/verificationcode.cpp)
+target_include_directories(tst_verificationcode PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_verificationcode PRIVATE Qt6::Test Qt6::Qml)
+add_test(NAME verificationcode COMMAND tst_verificationcode)

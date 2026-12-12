@@ -78,6 +78,10 @@ void Demo::buildSteps()
         {5000, "fecha o campo de resposta", [this] { emit replyDismissed(); }, "reply-closed"},
         {5000, "player expandido de novo", [this] { emit playerRequested(); }, "player-again"},
         {2000, "abre a lista de recentes", [this] { emit historyRequested(); }, "recents"},
+        {6000, "notificação com código de verificação (botão Copiar)", [n] {
+             emit n->received(QStringLiteral("Mensagens"), QString(), QStringLiteral("Banco Alfa"),
+                              QStringLiteral("Seu código de verificação é 482913. Não compartilhe."), false, false);
+         }, "code"},
     };
 }
 
