@@ -12,6 +12,7 @@ Item {
     property bool bold: false
     property bool active: true
 
+    readonly property real textWidth: label.implicitWidth   // largura do texto inteiro, sem corte
     readonly property bool overflowing: label.implicitWidth > width
     readonly property real gap: 40
 

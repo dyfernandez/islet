@@ -145,7 +145,7 @@ Item {
             visible: view.link !== ""
             readonly property bool compact: view.canReply && !view.replyActive
             height: 32
-            width: compact ? 32 : Math.min(linkRow.implicitWidth + 28, 170)
+            width: compact ? 32 : linkRow.implicitWidth + 28
             radius: 16
             color: linkArea.pressed ? Qt.darker(base, 1.2) : base
             readonly property color base: compact ? Theme.surfaceInner2 : Theme.replyBlue
@@ -154,23 +154,31 @@ Item {
                 id: linkRow
                 anchors.centerIn: parent
                 spacing: 6
-                width: Math.min(implicitWidth, linkButton.width - 28)
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
                     name: "external-link"
                     size: 14
                     color: linkButton.compact ? Theme.text : "white"
                 }
+                // "Abrir" fica parado; só o domínio rola quando não cabe (como o título da música).
                 Text {
                     visible: !linkButton.compact
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, 170 - 28 - 20)
-                    // Corta pela esquerda: o fim do domínio é o que identifica o site.
-                    elide: Text.ElideLeft
-                    text: "Abrir " + LinkExtractor.host(view.link)
+                    text: "Abrir"
                     color: "white"
                     font.pixelSize: Theme.fontSecondary
                     font.weight: Font.DemiBold
+                }
+                MarqueeText {
+                    visible: !linkButton.compact
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(textWidth, 96)
+                    text: LinkExtractor.host(view.link)
+                    color: Qt.rgba(1, 1, 1, 0.8)
+                    pixelSize: Theme.fontSecondary
+                    bold: true
+                    // Parado quando o movimento está desligado ou reduzido (e nos quadros de teste).
+                    active: view.shown && motion.scale > 0 && !motion.reduce
                 }
             }
             MouseArea {

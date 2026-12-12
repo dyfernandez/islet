@@ -64,8 +64,9 @@ until it times out or you close it.
 ### Links
 
 When an ordinary notification has no verification code but contains a web link, its card gets an
-**Open** button showing the real domain ("Open rastreio.beta.example"). A click opens the link in
-your default browser; nothing is ever opened on its own.
+**Open** button: "Open" stays fixed and the real domain scrolls beside it like a long song title
+(it stays still and whole when it fits, and when motion is off or reduced). A click opens the link
+in your default browser; nothing is ever opened on its own.
 
 - Only `http` and `https` links count (`www.` is treated as `https`). `file:`, `javascript:`,
   `mailto:` and the like are never offered, and neither are links with a user name before the
