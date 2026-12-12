@@ -123,3 +123,8 @@ add_executable(tst_linkextractor tst_linkextractor.cpp ${CMAKE_SOURCE_DIR}/src/c
 target_include_directories(tst_linkextractor PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_linkextractor PRIVATE Qt6::Test Qt6::Qml)
 add_test(NAME linkextractor COMMAND tst_linkextractor)
+
+add_executable(tst_phonenumber tst_phonenumber.cpp ${CMAKE_SOURCE_DIR}/src/core/phonenumber.cpp)
+target_include_directories(tst_phonenumber PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_phonenumber PRIVATE Qt6::Test Qt6::Qml)
+add_test(NAME phonenumber COMMAND tst_phonenumber)

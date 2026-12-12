@@ -24,6 +24,8 @@ Item {
     readonly property string code: notification && kind === "" ? VerificationCode.find(notification.title + "\n" + notification.body) : ""
     // Link no texto (só em aviso comum e sem código): vira o botão "Abrir", com o domínio à vista.
     readonly property string link: notification && kind === "" && code === "" ? LinkExtractor.find(notification.title + "\n" + notification.body) : ""
+    // Chamada de número fora dos contatos (o título é o próprio número): vira o botão "Pesquisar".
+    readonly property string searchUrl: isPerson ? PhoneNumber.searchUrl(title) : ""
     signal activated()                        // clicou no cartão
     signal replyRequested()
     signal dismissRequested()
@@ -101,6 +103,25 @@ Item {
             active: view.shown
             compact: view.canReply && !view.replyActive
             anchors.verticalCenter: parent.verticalCenter
+        }
+        // Número desconhecido: pesquisa na web só com o clique.
+        ActionPill {
+            visible: view.searchUrl !== ""
+            anchors.verticalCenter: parent.verticalCenter
+            onClicked: LinkOpener.open(view.searchUrl)
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                name: "search"
+                size: 14
+                color: "white"
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Pesquisar"
+                color: "white"
+                font.pixelSize: Theme.fontSecondary
+                font.weight: Font.DemiBold
+            }
         }
         // Mensagem do celular que aceita resposta.
         ActionPill {

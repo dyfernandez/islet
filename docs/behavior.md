@@ -133,6 +133,11 @@ the newest of those) is dropped. Dropped ones still go to the recent list.
   recent list and the bell counter.
 - **You cannot answer or reject from the island.** KDE Connect only reports the call; it has
   no way to control it (and Android does not allow a remote app to).
+- When the caller is **not in your contacts**, the card shows their number as the title and gets
+  a **Search** button (on the ringing card and on the missed-call entry). One click opens a web
+  search for that number (DuckDuckGo) in your default browser; nothing is searched on its own.
+  Contacts shown by name, hidden numbers ("Unknown number") and numbers with fewer than 8 or more
+  than 15 digits get no button.
 - It uses the KDE Connect **telephony** plugin (needs the phone and contacts permissions on
   the phone). The Android Phone app's own notifications for calls are hidden, so a call is not
   shown twice. Only the phone line is covered: WhatsApp calls arrive as normal notifications.
