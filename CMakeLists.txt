@@ -47,6 +47,9 @@ set_source_files_properties(qml/MarqueeText.qml PROPERTIES QT_RESOURCE_ALIAS Mar
 set_source_files_properties(qml/ListEditor.qml PROPERTIES QT_RESOURCE_ALIAS ListEditor.qml)
 set_source_files_properties(qml/components/Icon.qml PROPERTIES QT_RESOURCE_ALIAS Icon.qml)
 set_source_files_properties(qml/components/Reveal.qml PROPERTIES QT_RESOURCE_ALIAS Reveal.qml)
+set_source_files_properties(qml/components/ActionPill.qml PROPERTIES QT_RESOURCE_ALIAS ActionPill.qml)
+set_source_files_properties(qml/components/CopyButton.qml PROPERTIES QT_RESOURCE_ALIAS CopyButton.qml)
+set_source_files_properties(qml/components/LinkButton.qml PROPERTIES QT_RESOURCE_ALIAS LinkButton.qml)
 set_source_files_properties(qml/components/MorphAnimation.qml PROPERTIES QT_RESOURCE_ALIAS MorphAnimation.qml)
 set_source_files_properties(qml/Ring.qml PROPERTIES QT_RESOURCE_ALIAS Ring.qml)
 set_source_files_properties(qml/ReplyField.qml PROPERTIES QT_RESOURCE_ALIAS ReplyField.qml)
@@ -69,7 +72,7 @@ set_source_files_properties(qml/SettingsButton.qml PROPERTIES QT_RESOURCE_ALIAS 
 qt_add_qml_module(islet
     URI Islet
     VERSION 1.0
-    QML_FILES qml/Main.qml qml/ArtImage.qml qml/MarqueeText.qml qml/ListEditor.qml qml/SettingsWindow.qml qml/SettingsGroup.qml qml/SettingsToggle.qml qml/SettingsSegmented.qml qml/SettingsButton.qml qml/components/Icon.qml qml/components/Reveal.qml qml/components/MorphAnimation.qml qml/Theme.qml qml/Ring.qml qml/ReplyField.qml qml/HistoryList.qml qml/NotificationView.qml qml/TimerAlert.qml qml/HomePane.qml qml/PlayerCompact.qml qml/PlayerExpanded.qml qml/Pill.qml qml/HomeTimers.qml qml/TimerView.qml
+    QML_FILES qml/Main.qml qml/ArtImage.qml qml/MarqueeText.qml qml/ListEditor.qml qml/SettingsWindow.qml qml/SettingsGroup.qml qml/SettingsToggle.qml qml/SettingsSegmented.qml qml/SettingsButton.qml qml/components/Icon.qml qml/components/Reveal.qml qml/components/ActionPill.qml qml/components/CopyButton.qml qml/components/LinkButton.qml qml/components/MorphAnimation.qml qml/Theme.qml qml/Ring.qml qml/ReplyField.qml qml/HistoryList.qml qml/NotificationView.qml qml/TimerAlert.qml qml/HomePane.qml qml/PlayerCompact.qml qml/PlayerExpanded.qml qml/Pill.qml qml/HomeTimers.qml qml/TimerView.qml
     SOURCES src/sources/mpris.cpp src/sources/mpris.h src/sources/notifications.cpp src/sources/notifications.h src/sources/kdeconnect.cpp src/sources/kdeconnect.h
             src/features/countdown.cpp src/features/countdown.h src/features/demo.cpp src/features/demo.h
             src/settings/config.cpp src/settings/config.h

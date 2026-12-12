@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // O cartão de aviso e de chamada (400 x 76, raio 28, padding 14): ícone do app ou avatar,
-// "App · agora", título e texto, e à direita o botão Responder (mensagens do celular) e o ✕, ou
+// "App · agora", título e texto, e à direita os botões (Copiar, Abrir, Responder) e o ✕, ou
 // o círculo vermelho da chamada. Só desenha; o que fazer com os cliques fica com quem usa
 // (sinais abaixo), e qual aviso aparece é do NotificationFlow (src/core/notificationflow.h).
 import QtQuick
@@ -24,8 +24,6 @@ Item {
     readonly property string code: notification && kind === "" ? VerificationCode.find(notification.title + "\n" + notification.body) : ""
     // Link no texto (só em aviso comum e sem código): vira o botão "Abrir", com o domínio à vista.
     readonly property string link: notification && kind === "" && code === "" ? LinkExtractor.find(notification.title + "\n" + notification.body) : ""
-    property bool copied: false               // mostra "Copiado" por um instante depois do clique
-    onNotificationChanged: copied = false
     signal activated()                        // clicou no cartão
     signal replyRequested()
     signal dismissRequested()
@@ -89,127 +87,31 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.space2
 
-        // Código de verificação: copia na hora. Se a mensagem também aceita resposta, o botão
-        // fica só com o ícone, para o texto do aviso não ficar espremido.
-        Rectangle {
-            id: copyButton
+        // Código de verificação, link e resposta: o botão fica só com o ícone quando há mais de
+        // um (aviso que aceita resposta), para o texto do aviso não ficar espremido.
+        CopyButton {
             visible: view.code !== ""
-            readonly property bool compact: view.canReply && !view.replyActive
-            height: 32
-            width: compact ? 32 : copyRow.implicitWidth + 28
-            radius: 16
-            color: copyArea.pressed ? Qt.darker(base, 1.2) : base
-            readonly property color base: compact ? Theme.surfaceInner2 : Theme.replyBlue
+            code: view.code
+            compact: view.canReply && !view.replyActive
             anchors.verticalCenter: parent.verticalCenter
-            Row {
-                id: copyRow
-                anchors.centerIn: parent
-                spacing: 6
-                Icon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: view.copied ? "check" : "copy"
-                    size: 14
-                    color: copyButton.compact ? Theme.text : "white"
-                }
-                Text {
-                    visible: !copyButton.compact
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: view.copied ? "Copiado" : "Copiar " + view.code
-                    color: "white"
-                    font.pixelSize: Theme.fontSecondary
-                    font.weight: Font.DemiBold
-                    font.features: { "tnum": 1 }
-                }
-            }
-            MouseArea {
-                id: copyArea
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    Clipboard.copy(view.code)
-                    view.copied = true
-                    copiedReset.restart()
-                }
-            }
-            Timer {
-                id: copiedReset
-                interval: 1500
-                onTriggered: view.copied = false
-            }
         }
-
-        // Link: abre no navegador padrão só com o clique. Mostra o domínio de verdade (em
-        // punycode se for sósia) para o usuário ver para onde vai; só o ícone se há "Responder".
-        Rectangle {
-            id: linkButton
+        LinkButton {
             visible: view.link !== ""
-            readonly property bool compact: view.canReply && !view.replyActive
-            height: 32
-            width: compact ? 32 : linkRow.implicitWidth + 28
-            radius: 16
-            color: linkArea.pressed ? Qt.darker(base, 1.2) : base
-            readonly property color base: compact ? Theme.surfaceInner2 : Theme.replyBlue
+            link: view.link
+            active: view.shown
+            compact: view.canReply && !view.replyActive
             anchors.verticalCenter: parent.verticalCenter
-            Row {
-                id: linkRow
-                anchors.centerIn: parent
-                spacing: 6
-                Icon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: "external-link"
-                    size: 14
-                    color: linkButton.compact ? Theme.text : "white"
-                }
-                // "Abrir" fica parado; só o domínio rola quando não cabe (como o título da música).
-                Text {
-                    visible: !linkButton.compact
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "Abrir"
-                    color: "white"
-                    font.pixelSize: Theme.fontSecondary
-                    font.weight: Font.DemiBold
-                }
-                MarqueeText {
-                    visible: !linkButton.compact
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(textWidth, 96)
-                    text: LinkExtractor.host(view.link)
-                    color: Qt.rgba(1, 1, 1, 0.8)
-                    pixelSize: Theme.fontSecondary
-                    bold: true
-                    // Parado quando o movimento está desligado ou reduzido (e nos quadros de teste).
-                    active: view.shown && motion.scale > 0 && !motion.reduce
-                }
-            }
-            MouseArea {
-                id: linkArea
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: LinkOpener.open(view.link)
-            }
         }
-
-        // Mensagem do celular que aceita resposta: o botão com texto.
-        Rectangle {
+        // Mensagem do celular que aceita resposta.
+        ActionPill {
             visible: view.canReply && !view.replyActive
-            height: 32
-            width: replyLabel.implicitWidth + 28
-            radius: 16
-            color: replyArea.pressed ? Qt.darker(Theme.replyBlue, 1.2) : Theme.replyBlue
             anchors.verticalCenter: parent.verticalCenter
+            onClicked: view.replyRequested()
             Text {
-                id: replyLabel
-                anchors.centerIn: parent
                 text: "Responder"
                 color: "white"
                 font.pixelSize: Theme.fontSecondary
                 font.weight: Font.DemiBold
-            }
-            MouseArea {
-                id: replyArea
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: view.replyRequested()
             }
         }
 
