@@ -34,10 +34,57 @@ bool looksLikeYear(const QString &digits)
     const int n = digits.toInt();
     return n >= 1900 && n <= 2099;
 }
+
+// O formato padronizado (WICG "origin-bound one-time codes"): a última linha é "@site.com #CÓDIGO".
+// É um sinal explícito, então vale sem palavra-chave e o código pode ter letras.
+QString originBoundCode(const QString &text)
+{
+    static const QRegularExpression lastLine(QStringLiteral(R"(^@\S+ #(\S+))"));
+    const QStringList lines = text.split(QLatin1Char('\n'));
+    for (auto it = lines.crbegin(); it != lines.crend(); ++it) {
+        const QString line = it->trimmed();
+        if (line.isEmpty())
+            continue;
+        const auto match = lastLine.match(line);
+        return match.hasMatch() ? match.captured(1) : QString();
+    }
+    return {};
+}
+
+// Código com letras e números ("AB12CD", "X7K9-2MQP"), só logo depois de "código é" / "code is",
+// ou logo antes de "is your ... code": letras soltas num texto qualquer são palavras.
+QString mixedCode(const QString &text)
+{
+    static const QRegularExpression after(
+        QStringLiteral(R"((?:c[óo]d\w*|code|senha|password|pin|token)\b[^\n.:]{0,40}?(?:\bis\b|\bé\b|:)\s*([A-Za-z0-9][A-Za-z0-9-]{3,11})\b)"),
+        QRegularExpression::PatternOptions(Opt::CaseInsensitiveOption | Opt::UseUnicodePropertiesOption));
+    static const QRegularExpression before(
+        QStringLiteral(R"(\b([A-Za-z0-9][A-Za-z0-9-]{3,11})\s+is\s+your\b[^\n.]{0,40}\bcode)"),
+        QRegularExpression::PatternOptions(Opt::CaseInsensitiveOption));
+    for (const QRegularExpression *re : {&after, &before}) {
+        auto it = re->globalMatch(text);
+        while (it.hasNext()) {
+            const QString token = it.next().captured(1);
+            QString plain = token;
+            plain.remove(QLatin1Char('-'));
+            bool letter = false;
+            bool digit = false;
+            for (const QChar c : plain) {
+                letter = letter || c.isLetter();
+                digit = digit || c.isDigit();
+            }
+            if (letter && digit && plain.size() >= 5)   // palavra comum não tem número
+                return token;
+        }
+    }
+    return {};
+}
 } // namespace
 
 QString VerificationCode::find(const QString &text)
 {
+    if (const QString bound = originBoundCode(text); !bound.isEmpty())
+        return bound;
     if (!text.contains(keyword()))
         return {};
 
@@ -58,5 +105,7 @@ QString VerificationCode::find(const QString &text)
         }
         return digits;
     }
+    if (const QString mixed = mixedCode(text); !mixed.isEmpty())
+        return mixed;
     return year;   // só um ano? então talvez seja mesmo o código
 }

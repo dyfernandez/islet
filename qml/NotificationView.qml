@@ -21,7 +21,7 @@ Item {
     readonly property bool isPerson: kind === "call" || kind === "missed"   // avatar redondo com inicial
     readonly property string title: notification ? notification.title : ""
     // Código de verificação no texto (só em aviso comum): vira o botão "Copiar".
-    readonly property string code: notification && kind === "" ? VerificationCode.find(notification.title + " " + notification.body) : ""
+    readonly property string code: notification && kind === "" ? VerificationCode.find(notification.title + "\n" + notification.body) : ""
     property bool copied: false               // mostra "Copiado" por um instante depois do clique
     onNotificationChanged: copied = false
     signal activated()                        // clicou no cartão

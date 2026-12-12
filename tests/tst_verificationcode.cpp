@@ -36,6 +36,16 @@ void TestVerificationCode::find_data()
     QTest::newRow("ano só se não houver outro") << "Seu código é 2026 e vale 10 minutos" << "2026";
     QTest::newRow("ano não ganha de código") << "Em 2026, seu código é 482913" << "482913";
 
+    // Códigos com letras.
+    QTest::newRow("padrão @site #código") << "Banco Alfa\nSeu acesso foi liberado.\n@alfa.example #ZX81QW" << "ZX81QW";
+    QTest::newRow("padrão só com a linha final") << "@example.com #747723" << "747723";
+    QTest::newRow("padrão com site embutido") << "Código para entrar\n@example.com #AB-12cd @loja.example" << "AB-12cd";
+    QTest::newRow("depois de código é") << "Seu código de acesso é X7K9-2MQP" << "X7K9-2MQP";
+    QTest::newRow("depois de code is") << "Your code is AB12CD" << "AB12CD";
+    QTest::newRow("com dois pontos") << "Código: 4B7Q9Z" << "4B7Q9Z";
+    QTest::newRow("antes de is your code") << "AB12CD is your Acme verification code." << "AB12CD";
+    QTest::newRow("dígitos ganham de letras") << "Código 482913. Se pedir letras use AB12CD" << "482913";
+
     // O que NÃO é código.
     QTest::newRow("sem palavra de código") << "Ana: me liga no 65 99999-0000, é urgente" << "";
     QTest::newRow("número de pedido sem a palavra") << "Seu pedido 482913 saiu para entrega" << "";
@@ -44,6 +54,11 @@ void TestVerificationCode::find_data()
     QTest::newRow("longo demais") << "Seu código 1234567890" << "";
     QTest::newRow("curto demais") << "Seu código é 123" << "";
     QTest::newRow("porcentagem") << "Seu código promocional dá 2500% de desconto" << "";
+    QTest::newRow("só letras") << "Your code is ABCDEF" << "";
+    QTest::newRow("palavra comum") << "Seu código é importante" << "";
+    QTest::newRow("rastreio longo demais") << "Seu código de rastreio é AA123456789BR" << "";
+    QTest::newRow("pedido antes da palavra") << "Seu pedido AB1234 saiu, código de rastreio incluso" << "";
+    QTest::newRow("última linha com @ mas sem #") << "Código de acesso\n@alfa.example confirmou" << "";
     QTest::newRow("texto vazio") << "" << "";
 }
 

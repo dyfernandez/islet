@@ -51,7 +51,12 @@ until it times out or you close it.
 - A notification counts only if its text talks about a code, password, PIN, verification,
   authentication, login and the like (Portuguese or English) **and** has 4 to 8 digits. Prices,
   phone numbers, times, percentages and decimals are ignored; a year like 2026 is used only when
-  nothing else fits. Codes with letters are not handled.
+  nothing else fits.
+- **Codes with letters** (`AB12CD`, `X7K9-2MQP`) work in two cases only, because loose letters in
+  a text are just words: the standard "origin-bound" format, where the **last line** of the
+  message is `@site.example #CODE` (no keyword needed), and a token that mixes letters and digits
+  right after "code is" / "código é" (or right before "is your ... code"). Tracking numbers and
+  other long identifiers (over 12 characters) are not offered.
 - On a phone message you can also reply to, the button shrinks to just the icon so the text keeps
   its room.
 - The island only writes to the clipboard when you click; it never reads it.
