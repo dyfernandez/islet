@@ -103,3 +103,13 @@ add_executable(tst_doctorreport tst_doctorreport.cpp ${CMAKE_SOURCE_DIR}/src/cor
 target_include_directories(tst_doctorreport PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_doctorreport PRIVATE Qt6::Test Qt6::Core)
 add_test(NAME doctorreport COMMAND tst_doctorreport)
+
+# Teste visual (tests/visual): desenha cada estado da demo e compara com as imagens de referência.
+# Desligado por padrão: precisa de xvfb-run, python3 com Pillow e do ambiente da CI (fontes e Mesa
+# iguais aos das referências). Ligue com -DISLET_VISUAL_TESTS=ON.
+option(ISLET_VISUAL_TESTS "Roda o teste visual no ctest" OFF)
+if(ISLET_VISUAL_TESTS)
+    add_test(NAME visual
+        COMMAND ${CMAKE_COMMAND} -E env ISLET_BIN=$<TARGET_FILE:islet> ${CMAKE_SOURCE_DIR}/tests/visual/run.sh)
+    set_tests_properties(visual PROPERTIES TIMEOUT 400)
+endif()

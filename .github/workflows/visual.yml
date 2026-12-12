@@ -1,0 +1,34 @@
+name: Visual
+
+# Desenha cada estado da demo (islet --snapshot) numa tela virtual e compara com as imagens de
+# tests/visual/reference. O desenho depende das fontes e do Mesa, por isso o ambiente é fixo:
+# Fedora 45 com os pacotes abaixo. Se o teste falhar de propósito (mudança visual), baixe o
+# artefato "visual-quadros", confira os *-diff.png e atualize as referências (CONTRIBUTING.md).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    container: fedora:45
+    steps:
+      - name: Dependências
+        run: >
+          dnf install -y gcc-c++ cmake ninja-build git qt6-qtbase-devel qt6-qtdeclarative-devel
+          qt6-qtdeclarative qt6-qtsvg layer-shell-qt-devel qt6-qtwayland xorg-x11-server-Xvfb
+          mesa-dri-drivers mesa-libEGL mesa-libGL dejavu-sans-fonts google-noto-sans-fonts python3-pillow
+      - uses: actions/checkout@v4
+      - name: Compilar
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target islet
+      - name: Comparar os quadros com as referências
+        run: tests/visual/run.sh "$GITHUB_WORKSPACE/quadros"
+      - name: Guardar os quadros (e as diferenças) para baixar
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-quadros
+          path: quadros/*.png

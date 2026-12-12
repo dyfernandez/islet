@@ -66,7 +66,8 @@ Window {
     }
 
     function tickClock() {
-        const d = new Date()
+        // `fixedClock` só existe no --snapshot (teste visual): o relógio parado deixa o quadro igual.
+        const d = fixedClock !== "" ? new Date(fixedClock) : new Date()
         clockTime = Qt.formatTime(d, "hh:mm")
         clockDate = Qt.locale("pt_BR").toString(d, "ddd, d MMM")
     }

@@ -118,6 +118,8 @@ int Application::start()
     context->setContextProperty(QStringLiteral("autostart"), m_autostart.get());
     context->setContextProperty(QStringLiteral("motion"), m_motion.get());
     context->setContextProperty(QStringLiteral("demoMode"), m_cli.demo() || m_cli.snapshotDir().has_value());
+    context->setContextProperty(QStringLiteral("fixedClock"),
+                                m_cli.snapshotDir() ? QStringLiteral("2026-12-11T18:40:00") : QString());
     context->setContextProperty(QStringLiteral("settings"), m_ipc.get());
     context->setContextProperty(QStringLiteral("layerControl"), m_layerWindow.get());
     m_engine->addImageProvider(QStringLiteral("icon"), new IconProvider);   // o engine passa a ser o dono
