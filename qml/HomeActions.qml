@@ -153,7 +153,7 @@ Item {
             width: startLabel.implicitWidth + 36
             height: 40
             radius: 20
-            color: view.tone
+            color: view.isFocus ? Theme.replyBlue : view.tone
             opacity: startArea.pressed ? 0.8 : 1
             Text { id: startLabel; anchors.centerIn: parent; text: "Iniciar"; color: view.isFocus ? "white" : "black"; font.pixelSize: Theme.fontSecondary; font.weight: Font.DemiBold }
             MouseArea { id: startArea; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: view.startCustom() }

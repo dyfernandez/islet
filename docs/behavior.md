@@ -246,6 +246,12 @@ settings (**Show over fullscreen videos and games**, `OverFullscreen=false` unde
 and the island stays below fullscreen windows. Tested with a fullscreen window; not yet with a
 real video player or game.
 
+## Accent color
+
+The Reply button, the focus ring and the blue details follow Plasma's accent color (`AccentColor`
+in `kdeglobals`), adjusted when needed so the text stays readable. Without one, or with "Cor de
+destaque do Plasma" off, Islet's blue is used. It is read when Islet starts.
+
 ## Motion
 
 - The island is one shape that grows and shrinks (width, height and corner radius together): 520 ms

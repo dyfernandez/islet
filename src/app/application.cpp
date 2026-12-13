@@ -10,6 +10,7 @@
 #include "app/snapshotrunner.h"
 #include "features/demo.h"
 #include "features/countdown.h"
+#include "settings/accentcolor.h"
 #include "settings/autostart.h"
 #include "settings/config.h"
 #include "settings/motionpreferences.h"
@@ -106,6 +107,7 @@ int Application::start()
     m_config = std::make_unique<Config>();
     m_autostart = std::make_unique<Autostart>();
     m_motion = std::make_unique<MotionPreferences>(m_config.get());
+    m_accent = std::make_unique<AccentColor>(m_config.get());
     m_layerWindow = std::make_unique<LayerWindow>(m_config.get(), &*m_screenPicker);
     m_countdown = std::make_unique<Countdown>();
     m_dnd = std::make_unique<DoNotDisturb>();
@@ -130,6 +132,7 @@ int Application::start()
     context->setContextProperty(QStringLiteral("config"), m_config.get());
     context->setContextProperty(QStringLiteral("autostart"), m_autostart.get());
     context->setContextProperty(QStringLiteral("motion"), m_motion.get());
+    context->setContextProperty(QStringLiteral("accent"), m_accent.get());
     context->setContextProperty(QStringLiteral("demoMode"), m_cli.demo() || m_cli.snapshotDir().has_value());
     context->setContextProperty(QStringLiteral("fixedClock"),
                                 m_cli.snapshotDir() ? QStringLiteral("2026-12-11T18:40:00") : QString());

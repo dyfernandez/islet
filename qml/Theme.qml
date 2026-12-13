@@ -22,7 +22,7 @@ QtObject {
     readonly property color orange: "#FF9F0A"    // timer
     readonly property color green: "#30D158"     // música, bateria ok
     readonly property color red: "#FF453A"       // chamada, crítico, bateria baixa
-    readonly property color blue: "#0A84FF"      // resposta, seleção
+    readonly property color blue: accent.line      // resposta, seleção, foco (cor do Plasma)
 
     // Movimento (ver design/sistema.md). ease-out forte para entrar, sair e crescer:
     // começa rápido, que é quando a pessoa está olhando. Nunca ease-in na interface.
@@ -37,7 +37,7 @@ QtObject {
     readonly property color surfaceInner2: "#2C2C2E"      // botões dentro de cartões
     readonly property color trackColor: "#3A3A3C"         // trilho da barra de progresso
     readonly property color textBody: "#E5E5EA"
-    readonly property color replyBlue: "#0071E3"          // botão "Responder": 4,7:1 com texto branco
+    readonly property color replyBlue: accent.fill     // botões com texto branco: 4,5:1 ou mais
 
     // Raios concêntricos: raio interno = raio externo - espaçamento.
     readonly property int radiusIsland: 32    // expandida (player, Início)

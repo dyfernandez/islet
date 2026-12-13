@@ -158,3 +158,8 @@ add_executable(tst_volumescroll tst_volumescroll.cpp ${CMAKE_SOURCE_DIR}/src/cor
 target_include_directories(tst_volumescroll PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_volumescroll PRIVATE Qt6::Test Qt6::Qml)
 add_test(NAME volumescroll COMMAND tst_volumescroll)
+
+add_executable(tst_accentcolor tst_accentcolor.cpp ${CMAKE_SOURCE_DIR}/src/settings/accentcolor.cpp ${CMAKE_SOURCE_DIR}/src/settings/config.cpp ${CMAKE_SOURCE_DIR}/src/core/quickreplies.cpp ${CMAKE_SOURCE_DIR}/src/core/viplist.cpp)
+target_include_directories(tst_accentcolor PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_accentcolor PRIVATE Qt6::Test Qt6::Gui)
+add_test(NAME accentcolor COMMAND tst_accentcolor)

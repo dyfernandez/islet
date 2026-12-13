@@ -11,6 +11,7 @@
 #include <memory>
 #include <optional>
 
+class AccentColor;
 class Autostart;
 class Config;
 class Countdown;
@@ -53,6 +54,7 @@ private:
     std::unique_ptr<Config> m_config;
     std::unique_ptr<Autostart> m_autostart;
     std::unique_ptr<MotionPreferences> m_motion;
+    std::unique_ptr<AccentColor> m_accent;
     std::unique_ptr<LayerWindow> m_layerWindow;
     std::unique_ptr<Countdown> m_countdown;
     std::unique_ptr<DoNotDisturb> m_dnd;

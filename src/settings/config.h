@@ -31,6 +31,8 @@ class Config : public QObject
     Q_PROPERTY(int lastTimerSeconds READ lastTimerSeconds WRITE setLastTimerSeconds NOTIFY changed)
     // Gestos sobre a ilha (rolar, clique do meio, arrastar para baixo).
     Q_PROPERTY(bool gestures READ gestures WRITE setGestures NOTIFY changed)
+    // Usar a cor de destaque do Plasma nos botões e anéis.
+    Q_PROPERTY(bool plasmaAccent READ plasmaAccent WRITE setPlasmaAccent NOTIFY changed)
     Q_PROPERTY(QString filePath READ filePath CONSTANT)
     // Como abrir o início: "edge" (borda ativa), "rest" (pílula de repouso) ou "command" (islet --toggle).
     Q_PROPERTY(QString homeTrigger READ homeTrigger WRITE setHomeTrigger NOTIFY changed)
@@ -63,6 +65,8 @@ public:
     void setLastTimerSeconds(int seconds);
     bool gestures() { return readBool(QStringLiteral("Gestures/Enabled"), true); }
     void setGestures(bool on) { writeBool(QStringLiteral("Gestures/Enabled"), on); }
+    bool plasmaAccent() { return readBool(QStringLiteral("Display/PlasmaAccent"), true); }
+    void setPlasmaAccent(bool on) { writeBool(QStringLiteral("Display/PlasmaAccent"), on); }
     QStringList vipNames();
     void setVipNames(const QStringList &names);
     QString filePath() const;
