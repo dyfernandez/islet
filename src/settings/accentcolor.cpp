@@ -36,11 +36,8 @@ AccentColor::AccentColor(Config *config, QObject *parent)
     , m_config(config)
 {
     // Lida uma vez, ao subir: trocar a cor no Plasma vale depois de reiniciar a ilha.
-    QSettings kde(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
-                      + QStringLiteral("/kdeglobals"),
-                  QSettings::IniFormat);
-    // Em INI, "r,g,b" chega como uma lista.
-    m_accent = parse(kde.value(QStringLiteral("General/AccentColor")).toStringList().join(QLatin1Char(',')));
+    m_accent = fromKdeglobals(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
+                              + QStringLiteral("/kdeglobals"));
     m_pair = pick(config->plasmaAccent() ? m_accent : QColor());
     connect(config, &Config::changed, this, &AccentColor::refresh);
 }
@@ -58,6 +55,14 @@ QColor AccentColor::parse(const QString &kdeValue)
             return {};
     }
     return QColor(rgb[0], rgb[1], rgb[2]);
+}
+
+QColor AccentColor::fromKdeglobals(const QString &path)
+{
+    const QSettings kde(path, QSettings::IniFormat);
+    // O QSettings trata a seção [General] como a raiz: a chave é só "AccentColor".
+    // E "r,g,b" chega como uma lista.
+    return parse(kde.value(QStringLiteral("AccentColor")).toStringList().join(QLatin1Char(',')));
 }
 
 QColor AccentColor::forFill(const QColor &color) { return until(color, Qt::white, 4.5, Qt::black); }

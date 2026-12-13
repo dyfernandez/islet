@@ -25,6 +25,7 @@ public:
     QColor line() const { return m_pair.line; }
 
     static QColor parse(const QString &kdeValue);    // "r,g,b"; inválida se não entender
+    static QColor fromKdeglobals(const QString &path);   // [General] AccentColor do arquivo
     static QColor forFill(const QColor &color);      // contraste >= 4,5 com branco
     static QColor onBlack(const QColor &color);      // contraste >= 3 sobre preto
     static Pair pick(const QColor &accent);          // accent inválida: os azuis de sempre

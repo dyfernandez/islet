@@ -25,6 +25,7 @@ class TestAccentColor : public QObject
 
 private slots:
     void parses();
+    void readsKdeglobals();
     void keepsReadable();
     void defaultsWithoutAccent();
 };
@@ -49,6 +50,18 @@ void TestAccentColor::defaultsWithoutAccent()
     const AccentColor::Pair off = AccentColor::pick(QColor());
     QCOMPARE(off.line, QColor("#0A84FF"));
     QCOMPARE(off.fill, QColor("#0071E3"));
+}
+
+void TestAccentColor::readsKdeglobals()
+{
+    QTemporaryDir dir;
+    const QString path = dir.filePath("kdeglobals");
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write("[General]\nAccentColor=146,61,184\n");
+    file.close();
+    QCOMPARE(AccentColor::fromKdeglobals(path), QColor(146, 61, 184));
+    QVERIFY(!AccentColor::fromKdeglobals(dir.filePath("nao-existe")).isValid());
 }
 
 QTEST_GUILESS_MAIN(TestAccentColor)
