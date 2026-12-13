@@ -24,6 +24,7 @@ public:
     // Inválida se a capa for cinza ou quase preta: aí não há contorno.
     static QColor dominant(const QImage &image);
     Q_INVOKABLE void sample(const QImage &image);
+    Q_INVOKABLE void clear() { sample(QImage()); }   // faixa sem capa: sem contorno
 
 signals:
     void changed();

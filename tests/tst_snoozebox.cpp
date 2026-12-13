@@ -14,6 +14,7 @@ private slots:
     void comesBackOnceAfterAnHour();
     void keepsOrderAndLimit();
     void phoneDismissalCancels();
+    void newerMessageReplacesTheSnoozed();
 
 private:
     std::function<qint64()> clock() { return [this] { return m_now; }; }
@@ -61,6 +62,22 @@ void TestSnoozeBox::phoneDismissalCancels()
     box.add(note("pc"));
     box.removeByPhoneId("d/1");
     box.removeByPhoneId(QString());   // id vazio não apaga os do PC
+    m_now += SnoozeBox::kDelayMs;
+    box.onTick();
+    QCOMPARE(due.count(), 1);
+    QCOMPARE(due.first().first().toMap().value("title").toString(), "pc");
+}
+
+void TestSnoozeBox::newerMessageReplacesTheSnoozed()
+{
+    SnoozeBox box(clock());
+    QSignalSpy due(&box, &SnoozeBox::due);
+    const QVariantMap old{{"title", "Ana"}, {"body", "oi"}, {"phoneId", "d/1"}};
+    box.add(old);
+    box.supersede(old);   // a mesma, repostada: continua adiada
+    box.add(note("pc"));
+    box.supersede(note("outro do pc"));
+    box.supersede({{"title", "Ana"}, {"body", "cheguei"}, {"phoneId", "d/1"}});
     m_now += SnoozeBox::kDelayMs;
     box.onTick();
     QCOMPARE(due.count(), 1);

@@ -8,6 +8,8 @@ Item {
     id: view
 
     property bool shown: false
+    // "Timer e foco" nas configurações: esconde os botões, nunca a linha de quem está contando.
+    property bool actionsEnabled: true
     property bool customOpen: false          // o campo de "+ outro" está aberto (quem usa guarda isso)
     property string section: ""              // linha de opções aberta (idem)
     readonly property bool counting: countdown.active || focusSession.active
@@ -22,7 +24,7 @@ Item {
 
     height: counting ? 60 : section === "" ? 32 : customOpen ? 102 : 72
     visible: opacity > 0
-    Reveal { target: view; shown: view.shown }
+    Reveal { target: view; shown: view.shown && (view.actionsEnabled || view.counting) }
 
     HomeActions {
         id: actions

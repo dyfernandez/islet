@@ -33,6 +33,7 @@ class TestHistory : public QObject
 
 private slots:
     void removesTheSnoozedOne();
+    void reminderAlwaysComesBack();
     void newestFirst();
     void keepsOnlyFive();
     void prunesAfterThirtyMinutes();
@@ -180,6 +181,17 @@ void TestHistory::removesTheSnoozedOne()
     history.remove(QVariantMap{{"title", "a"}, {"body", "1"}});
     QCOMPARE(history.count(), 1);
     QCOMPARE(history.items().first().toMap().value("title").toString(), "b");
+}
+
+void TestHistory::reminderAlwaysComesBack()
+{
+    History history;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const QVariantMap note{{"title", "Ana"}, {"body", "oi"}, {"phoneId", "d/1"}, {"time", now}};
+    history.push(note);   // o celular repostou enquanto estava adiada
+    QCOMPARE(history.push(note), History::Unchanged);
+    QCOMPARE(history.remind(note), History::Added);
+    QCOMPARE(history.count(), 1);
 }
 
 QTEST_MAIN(TestHistory)

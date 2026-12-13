@@ -52,6 +52,9 @@ void TestCoverSampler::sampleSetsProperty()
     QVERIFY(sampler.hasColor());
     sampler.sample(QImage());
     QVERIFY(!sampler.hasColor());
+    sampler.sample(filled(Qt::green));
+    sampler.clear();   // a faixa nova não tem capa
+    QVERIFY(!sampler.hasColor());
 }
 
 QTEST_MAIN(TestCoverSampler)

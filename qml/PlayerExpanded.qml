@@ -13,6 +13,7 @@ Item {
     required property var player             // o Mpris
     property real discAngle: 0
     signal coverSampled(var image)            // a capa como está na tela, para tirar a cor
+    signal coverGone()                        // a faixa não tem capa (ainda)
 
     // Só dá para fotografar o que está visível: espera o player aparecer e a capa carregar.
     Timer {
@@ -23,7 +24,9 @@ Item {
     Connections {
         target: view.player
         function onChanged() {
-            if (view.shown && bigArt.ready)
+            if (!bigArt.ready)
+                view.coverGone()
+            else if (view.shown)
                 bigArt.grabToImage(result => view.coverSampled(result.image))
         }
     }

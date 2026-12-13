@@ -26,6 +26,8 @@ public:
 
     Q_INVOKABLE bool add(const QVariantMap &notification);   // false: já há kMax
     Q_INVOKABLE void removeByPhoneId(const QString &phoneId);
+    // Chegou texto novo na mesma notificação do celular: o adiado ficou velho.
+    Q_INVOKABLE void supersede(const QVariantMap &notification);
     void onTick();
 
 signals:

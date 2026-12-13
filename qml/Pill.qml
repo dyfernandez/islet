@@ -57,7 +57,7 @@ Rectangle {
            : pill.expanded ? 408 : bellOnly ? 72 : 232
     height: pill.notifying ? 76 + pill.replyExtra
             : pill.timerAlert ? 76
-            : pill.homeOpen ? 64 + (pill.homeShowsNow ? 72 : 0) + (pill.homeTimersShown ? (pill.timerActive ? 72 : pill.homeSection === "" ? 44 : pill.customTimerOpen ? 114 : 84) : 0)
+            : pill.homeOpen ? 64 + (pill.homeShowsNow ? 72 : 0) + (pill.timerActive ? 72 : !pill.homeTimersShown ? 0 : pill.homeSection === "" ? 44 : pill.customTimerOpen ? 114 : 84)
             : restOnly ? 22
             : !present ? 36
             : pill.expanded

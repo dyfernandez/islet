@@ -52,6 +52,8 @@ public:
     Q_INVOKABLE void removeByPhoneId(const QString &phoneId);
     // Tira o aviso com o mesmo título e texto (o que foi adiado).
     Q_INVOKABLE void remove(const QVariantMap &notification);
+    // O adiado que volta: entra de novo mesmo que já esteja na lista, para o cartão abrir.
+    Q_INVOKABLE Outcome remind(const QVariantMap &notification);
 
     // Para o QML (que trabalha com objetos soltos). Devolve um Outcome.
     Q_INVOKABLE int push(const QVariantMap &notification) { return add(Notification::fromVariantMap(notification)); }

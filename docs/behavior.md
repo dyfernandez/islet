@@ -106,7 +106,8 @@ quiet. Calls already go through.
 An ordinary notification or message has a clock button while the mouse is over it: **remind me in 1 hour**. It leaves the
 island and the recent list and comes back as a new notification (under Do Not Disturb, only to the
 bell). If the phone clears it in the meantime, it is gone. Snoozed items live only in memory (no
-message text is written to disk), so restarting Islet drops them; up to 10.
+message text is written to disk), so restarting Islet drops them; up to 10. A newer message in
+the same phone notification replaces the snoozed one.
 
 ## Phone notifications and replying
 
@@ -233,6 +234,9 @@ Work and break cycles, started with the **Foco** button on the Home: `25 + 5`, `
 - A timer and a focus never run together: starting one cancels the other.
 - The state is saved in `~/.local/share/islet/focus.json`. If the current period ran out while
   Islet was closed, or the computer slept more than a minute past its end, the focus just ends.
+
+Turning off "Timer e foco" hides only the two buttons: while something is counting, the row with
+pause and cancel stays on Home.
 
 ## Ignoring apps and titles
 

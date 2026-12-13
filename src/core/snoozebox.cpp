@@ -41,3 +41,16 @@ void SnoozeBox::onTick()
     if (m_items.isEmpty())
         m_ticker.stop();
 }
+
+void SnoozeBox::supersede(const QVariantMap &notification)
+{
+    const QString id = notification.value(QStringLiteral("phoneId")).toString();
+    if (id.isEmpty())
+        return;
+    m_items.removeIf([&](const Item &i) {
+        const QVariantMap &old = i.notification;
+        return old.value(QStringLiteral("phoneId")).toString() == id
+            && (old.value(QStringLiteral("title")) != notification.value(QStringLiteral("title"))
+                || old.value(QStringLiteral("body")) != notification.value(QStringLiteral("body")));
+    });
+}

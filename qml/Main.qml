@@ -293,7 +293,7 @@ Window {
     // Adiados: voltam 1 h depois como um aviso novo (src/core/snoozebox.h).
     SnoozeBox {
         id: snoozeBox
-        onDue: n => root.pushNotif(n, desktopNotifications.doNotDisturb(), false)
+        onDue: n => root.pushNotif(n, desktopNotifications.doNotDisturb(), false, true)
     }
 
     // Uma fase do foco virou: um cartão curto, que não vai para o histórico.
@@ -309,7 +309,8 @@ Window {
 
     // Quem não abre a ilha entra no histórico e no contador do sino mesmo assim.
     // initial: já estava na tela do celular quando a ilha subiu.
-    function pushNotif(n, silent, initial) {
+    // reminder: é um adiado voltando.
+    function pushNotif(n, silent, initial, reminder) {
         // Apps e títulos que o usuário pediu para ignorar (~/.config/islet/islet.conf).
         if (config.isIgnored(n.app, n.title))
             return
@@ -317,7 +318,8 @@ Window {
         if (n.reply === undefined) n.reply = null
         if (n.phoneId === undefined) n.phoneId = ""
 
-        const outcome = history.push(n)
+        if (!reminder) snoozeBox.supersede(n)   // texto novo aposenta o adiado
+        const outcome = reminder ? history.remind(n) : history.push(n)
         if (outcome === History.Merged) {
             // Já tinha chegado por outro caminho: se é o que está na tela, passa a valer esta cópia.
             if (currentNotif && sameText(currentNotif, n)) flow.replaceCurrent(n)
@@ -426,7 +428,8 @@ Window {
             x: 16
             y: 60 + (root.homeShowsNow ? 72 : 0)
             width: parent.width - 32
-            shown: root.homeOpen && !root.notifying && !root.timerAlert && config.homeTimers
+            shown: root.homeOpen && !root.notifying && !root.timerAlert
+            actionsEnabled: config.homeTimers
             customOpen: root.customTimerOpen
             section: island.homeSection
             onSectionToggled: s => { island.toggleHomeSection(s); layerControl.setKeyboardFocus(false) }
@@ -512,6 +515,7 @@ Window {
             volumeMode: root.volumeMode
             onVolumeModeToggled: island.toggleVolumeMode()
             onCoverSampled: image => coverSampler.sample(image)
+            onCoverGone: coverSampler.clear()
             recent: history
             historyOpen: root.historyOpen
             replyActive: reply.active

@@ -102,3 +102,13 @@ void History::remove(const QVariantMap &notification)
     if (m_items.removeIf([&](const Notification &h) { return sameText(h, target); }) > 0)
         emit changed();
 }
+
+History::Outcome History::remind(const QVariantMap &notification)
+{
+    const Notification target = Notification::fromVariantMap(notification);
+    // Sem a cópia antiga na lista, o add() não tem como tomar o lembrete por repetido.
+    m_items.removeIf([&](const Notification &h) {
+        return sameText(h, target) || (!target.phoneId.isEmpty() && h.phoneId == target.phoneId);
+    });
+    return add(target);
+}
