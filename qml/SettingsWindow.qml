@@ -48,7 +48,19 @@ Window {
                 SettingsToggle { label: "Relógio e data"; on: config.homeClock; onFlipped: v => config.homeClock = v }
                 SettingsToggle { label: "Bateria do celular"; on: config.homeBattery; onFlipped: v => config.homeBattery = v }
                 SettingsToggle { label: "Tocando agora"; on: config.homeNowPlaying; onFlipped: v => config.homeNowPlaying = v }
-                SettingsToggle { label: "Atalhos de timer"; on: config.homeTimers; onFlipped: v => config.homeTimers = v; last: true }
+                SettingsToggle { label: "Timer e foco"; on: config.homeTimers; onFlipped: v => config.homeTimers = v; last: true }
+            }
+
+            // ---- Foco -----------------------------------------------------
+            SettingsGroup {
+                title: "Pausa longa do foco"
+                SettingsSegmented {
+                    options: [{ value: "10", label: "10 min" },
+                              { value: "15", label: "15 min" },
+                              { value: "30", label: "30 min" }]
+                    current: String(config.longBreakMinutes)
+                    onPicked: v => config.longBreakMinutes = Number(v)
+                }
             }
 
             // ---- Filtro ---------------------------------------------------

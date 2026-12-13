@@ -71,6 +71,10 @@ void IslandCoordinator::closeHome()
     m_homeClose.stop();
     if (m_customTimerOpen)
         closeCustomTimer();
+    if (!m_homeSection.isEmpty()) {
+        m_homeSection.clear();
+        emit homeSectionChanged();
+    }
 }
 
 void IslandCoordinator::toggleHome()
@@ -196,4 +200,12 @@ void IslandCoordinator::replyClosed()
 {
     if (!m_notifying && m_expanded && !m_hovering)
         startCollapse(1000);
+}
+
+void IslandCoordinator::toggleHomeSection(const QString &section)
+{
+    if (m_customTimerOpen)
+        closeCustomTimer();
+    m_homeSection = m_homeSection == section ? QString() : section;
+    emit homeSectionChanged();
 }

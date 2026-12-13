@@ -109,8 +109,11 @@ int Application::start()
     m_layerWindow = std::make_unique<LayerWindow>(m_config.get(), &*m_screenPicker);
     m_countdown = std::make_unique<Countdown>();
     m_dnd = std::make_unique<DoNotDisturb>();
+    // A demo grava em outro arquivo: fechada no meio, ela não deixa um foco para a ilha de verdade.
+    const bool demoRun = m_cli.demo() || m_cli.snapshotDir().has_value();
     m_focus = std::make_unique<FocusSession>(
-        QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/focus.json"),
+        QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+            + (demoRun ? QStringLiteral("/focus-demo.json") : QStringLiteral("/focus.json")),
         [] { return QDateTime::currentMSecsSinceEpoch(); });
     connectFocus();
     m_ipc = std::make_unique<IpcService>(m_countdown.get());

@@ -38,8 +38,9 @@ shown once and never again (`Welcome/Shown=true` in `islet.conf`); it also goes 
 - With **no player**, the island is hidden unless there are saved notifications: then a small
   pill with the bell and the counter stays on screen, and hovering opens just the list. So a
   notification that came with Do Not Disturb on (or while you were away) never goes unnoticed.
-- Islet **only listens**: Plasma still owns the notification service (history, popups and
-  Do Not Disturb are untouched), so you still get Plasma's own popup too.
+- Islet **only listens**: Plasma still owns the notification service (history and popups are
+  untouched), so you still get Plasma's own popup too. The one exception is the focus mode, which
+  asks Plasma for Do Not Disturb while you work (see "Focus").
 
 ### Verification codes
 
@@ -182,15 +183,35 @@ The strip takes the top 4 px of the screen away from windows underneath it. Whic
 ## Timer
 
 One timer at a time, shown as an orange ring around the island that empties as time runs out
-(next to the music, the time takes the place of the bars). Start it from the Home (5, 10, 25 min
-or "+ outro", which accepts `7`, `90s`, `1h30`, `25:00`) or from the command line:
+(next to the music, the time takes the place of the bars). Start it from the Home (**Timer**
+button, then 5, 10, 25 min or "+ outro", which accepts `7`, `90s`, `1h30`, `25:00`) or from the
+command line:
 
     islet --timer 10m massa
 
-When it ends the ring stays full, the island shows "Acabou" ("Done") with **+5 min** and **Parar** ("Stop"), and
+The last duration used from the Home keeps an outline, so it is one click to repeat. When it ends
+the ring stays full, the island shows "Acabou" ("Done") with **+5 min** and **Parar** ("Stop"), and
 the sound `alarm-clock-elapsed` plays (also in Do Not Disturb: it is an alarm you asked for).
 It stays until dismissed. The end time is saved in `~/.local/share/islet/timer.json`, so
 restarting the island does not lose it (a timer that ended more than 10 min ago is dropped).
+
+## Focus
+
+Work and break cycles, started with the **Foco** button on the Home: `25 + 5`, `50 + 10`,
+`90 + 15` or "+ outro" (`30+5`). The ring, the time and the icon are **blue**.
+
+- work → break, four times; after the fourth work period comes a long break (10, 15 or 30 min, set
+  in the settings) and the focus ends. Each change happens by itself, with a short card and the
+  alarm sound. The card is not kept in the recent list.
+- While working, Islet turns on Plasma's **Do Not Disturb**, so popups and notification sounds are
+  silenced too. It is turned off in breaks, when paused and when cancelled. Islet only undoes its
+  own request (a Do Not Disturb you turned on by hand stays), and Plasma releases it by itself if
+  Islet dies.
+- Still coming through: ringing and missed calls, and important people (VIP). The phone "low
+  battery" card waits.
+- A timer and a focus never run together: starting one cancels the other.
+- The state is saved in `~/.local/share/islet/focus.json`. If the current period ran out while
+  Islet was closed, or the computer slept more than a minute past its end, the focus just ends.
 
 ## Ignoring apps and titles
 

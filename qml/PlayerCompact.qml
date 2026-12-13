@@ -9,7 +9,9 @@ Item {
 
     property bool shown: false
     required property var player             // o Mpris
-    required property var timer              // o Countdown
+    required property var timer              // o Countdown ou o FocusSession
+    property color tone: Theme.orange
+    property bool focusing: false
     property int notifCount: 0               // avisos recentes (o sino vermelho)
     property real discAngle: 0
     property real phase: 0                   // relógio das barrinhas, em segundos
@@ -53,7 +55,7 @@ Item {
     MarqueeText {
         anchors.left: smallArt.right
         anchors.leftMargin: 10
-        anchors.right: bellBadge.visible ? bellBadge.left : view.timer.active ? compactTime.left : bars.left
+        anchors.right: bellBadge.visible ? bellBadge.left : view.timer.active ? (view.focusing ? focusIcon.left : compactTime.left) : bars.left
         anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
         text: view.player.title
@@ -70,10 +72,21 @@ Item {
         anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
         text: TimeFormat.remaining(view.timer.remainingMs)
-        color: view.timer.paused ? Theme.textSecondary : Theme.orange
+        color: view.timer.paused ? Theme.textSecondary : view.tone
         font.pixelSize: Theme.fontSecondary
         font.weight: Font.DemiBold
         font.features: { "tnum": 1 }
+    }
+
+    Icon {
+        id: focusIcon
+        visible: view.timer.active && view.focusing
+        anchors.right: compactTime.left
+        anchors.rightMargin: 4
+        anchors.verticalCenter: parent.verticalCenter
+        name: "target"
+        size: 14
+        color: compactTime.color
     }
 
     // Barrinhas que dançam enquanto toca.

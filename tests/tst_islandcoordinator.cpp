@@ -29,6 +29,7 @@ private slots:
     void restCapsuleClickOpensHome();
     void toggleHome();
     void customTimerKeepsHomeOpenAndIsClosedWithIt();
+    void homeSectionOpensOneAtATime();
     // Expandir e recolher
     void hoverExpandsAfterOneSecond();
     void quickPassDoesNotExpand();
@@ -52,6 +53,26 @@ private slots:
     void timerFinishedClosesEverything();
     void replyClosedCollapsesSoon();
 };
+
+void TestIslandCoordinator::homeSectionOpensOneAtATime()
+{
+    IslandCoordinator c(nullptr, kScale);
+    QSignalSpy closed(&c, &IslandCoordinator::customTimerClosed);
+    c.openHome();
+    QCOMPARE(c.homeSection(), QString());
+    c.toggleHomeSection("timer");
+    QCOMPARE(c.homeSection(), QStringLiteral("timer"));
+    c.openCustomTimer();
+    c.toggleHomeSection("focus");   // trocar de linha fecha o campo "outro"
+    QCOMPARE(c.homeSection(), QStringLiteral("focus"));
+    QVERIFY(!c.customTimerOpen());
+    QCOMPARE(closed.count(), 1);
+    c.toggleHomeSection("focus");
+    QCOMPARE(c.homeSection(), QString());
+    c.toggleHomeSection("timer");
+    c.closeHome();
+    QCOMPARE(c.homeSection(), QString());
+}
 
 static void hover(IslandCoordinator &c, bool in) { c.pillHoverChanged(in, false); }
 

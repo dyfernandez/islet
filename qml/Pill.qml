@@ -20,6 +20,7 @@ Rectangle {
     property bool homeShowsNow: false
     property bool homeTimersShown: false
     property bool customTimerOpen: false      // o campo de "+ outro" está aberto no Início
+    property string homeSection: ""           // linha de opções aberta no Início
     property int historyListHeight: 0          // altura da lista de recentes (fechada ou aberta)
     property int replyExtra: 0
     // Com a resposta aberta a lista de recentes some (a mensagem inteira já aparece no cartão da
@@ -52,7 +53,7 @@ Rectangle {
            : pill.expanded ? 408 : bellOnly ? 72 : 232
     height: pill.notifying ? 76 + pill.replyExtra
             : pill.timerAlert ? 76
-            : pill.homeOpen ? 64 + (pill.homeShowsNow ? 72 : 0) + (pill.homeTimersShown ? (pill.timerActive ? 72 : pill.customTimerOpen ? 74 : 44) : 0)
+            : pill.homeOpen ? 64 + (pill.homeShowsNow ? 72 : 0) + (pill.homeTimersShown ? (pill.timerActive ? 72 : pill.homeSection === "" ? 44 : pill.customTimerOpen ? 114 : 84) : 0)
             : restOnly ? 22
             : !present ? 36
             : pill.expanded

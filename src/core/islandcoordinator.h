@@ -19,6 +19,8 @@ class IslandCoordinator : public QObject
     Q_PROPERTY(bool volumeMode READ volumeMode NOTIFY volumeModeChanged)
     Q_PROPERTY(bool historyOpen READ historyOpen NOTIFY historyOpenChanged)
     Q_PROPERTY(bool customTimerOpen READ customTimerOpen NOTIFY customTimerOpenChanged)
+    // Qual linha de opções está aberta no Início: "", "timer" ou "focus".
+    Q_PROPERTY(QString homeSection READ homeSection NOTIFY homeSectionChanged)
     // O que a ilha sabe do mundo (o QML liga cada um ao que for dele).
     Q_PROPERTY(bool hovering READ hovering WRITE setHovering NOTIFY inputsChanged)         // mouse na pílula
     Q_PROPERTY(bool edgeHovering READ edgeHovering WRITE setEdgeHovering NOTIFY inputsChanged) // mouse na borda ativa
@@ -35,6 +37,7 @@ public:
     bool volumeMode() const { return m_volumeMode; }
     bool historyOpen() const { return m_historyOpen; }
     bool customTimerOpen() const { return m_customTimerOpen; }
+    QString homeSection() const { return m_homeSection; }
     bool hovering() const { return m_hovering; }
     bool edgeHovering() const { return m_edgeHovering; }
     bool notifying() const { return m_notifying; }
@@ -54,6 +57,7 @@ public:
     Q_INVOKABLE void toggleHome();
     Q_INVOKABLE void openCustomTimer();
     Q_INVOKABLE void closeCustomTimer();
+    Q_INVOKABLE void toggleHomeSection(const QString &section);
 
     // ---- Player expandido ----
     Q_INVOKABLE void setExpanded(bool expanded);
@@ -79,6 +83,7 @@ signals:
     void volumeModeChanged();
     void historyOpenChanged();
     void customTimerOpenChanged();
+    void homeSectionChanged();
     void inputsChanged();
     // O campo de custom timer fechou: devolver o teclado.
     void customTimerClosed();
@@ -95,6 +100,7 @@ private:
     bool m_customTimerOpen = false;
     bool m_hovering = false, m_edgeHovering = false, m_notifying = false, m_timerAlert = false, m_replyActive = false;
     QString m_lastTitle;
+    QString m_homeSection;
 
     QTimer m_homeClose;   // fecha o Início sozinho
     QTimer m_edge;        // mouse parado na borda: abre o Início

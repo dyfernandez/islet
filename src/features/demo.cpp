@@ -95,6 +95,12 @@ void Demo::buildSteps()
          }, "message-link"},
         {2000, "abre o campo de resposta (o link ganha botão Abrir)", [this] { emit replyRequested(); }, "reply-link-open"},
         {4000, "fecha o campo de resposta", [this] { emit replyDismissed(); }, "reply-link-closed"},
+        // Novos estados entram no fim, para os quadros antigos não mudarem de nome.
+        {6000, "início com a linha do timer aberta", [this] { emit homeRequested(); emit homeSectionRequested(QStringLiteral("timer")); }, "home-timer"},
+        {6000, "início com a linha do foco aberta", [this] { emit homeRequested(); emit homeSectionRequested(QStringLiteral("focus")); }, "home-focus"},
+        {6000, "foco em contagem", [this] { emit homeCloseRequested(); emit focusDemoRequested(true); emit homeRequested(); }, "focus-running"},
+        {6000, "compacta com foco", [this] { emit homeCloseRequested(); }, "focus-compact"},
+        {4000, "cancela o foco", [this] { emit focusDemoRequested(false); }, "focus-off"},
     };
 }
 

@@ -54,8 +54,13 @@ Window {
     property string clockDate: ""
 
     // ---- Timer ----------------------------------------------------------
+    // Quem está contando agora: o foco (azul) ou o timer (laranja). Nunca os dois.
+    readonly property bool counting: countdown.active || focusSession.active
+    readonly property var clock: focusSession.active ? focusSession : countdown
+    readonly property color clockTone: focusSession.active ? Theme.blue : Theme.orange
     readonly property bool timerAlert: countdown.finished && !notifying
     function startTimer(seconds) {
+        config.lastTimerSeconds = seconds
         countdown.startSeconds(seconds, "")
         island.closeCustomTimer()
         island.closeHome()
@@ -208,6 +213,9 @@ Window {
         phone: kdeconnect
         timer: countdown
         onHomeRequested: island.openHome()
+        onHomeCloseRequested: island.closeHome()
+        onHomeSectionRequested: s => { if (island.homeSection !== s) island.toggleHomeSection(s) }
+        onFocusDemoRequested: on => on ? focusSession.start("25+5") : focusSession.cancel()
         onPlayerRequested: if (mpris.hasPlayer && !root.notifying) island.setExpanded(true)
         onReplyRequested: if (root.currentNotif !== null && root.currentNotif.reply) root.openReply(root.currentNotif)
         onReplyDismissed: root.closeReply()
@@ -322,13 +330,14 @@ Window {
         homeOpen: root.homeOpen
         timerAlert: root.timerAlert
         expanded: root.expanded
-        timerActive: countdown.active
+        timerActive: root.counting
         hasPlayer: mpris.hasPlayer
         historyCount: history.count
         homeTrigger: config.homeTrigger
         homeShowsNow: root.homeShowsNow
         homeTimersShown: config.homeTimers
         customTimerOpen: root.customTimerOpen
+        homeSection: island.homeSection
         historyListHeight: playerView.historyHeight
         replyExtra: root.replyExtra
         onHoverChanged: hovered => island.pillHoverChanged(hovered, restOnly)
@@ -336,7 +345,7 @@ Window {
 
         // ---- Só o sino (sem player, com notificações guardadas) ----------
         Row {
-            visible: pill.bellOnly && !root.expanded && !root.notifying && !root.homeOpen && !countdown.active && !root.timerAlert
+            visible: pill.bellOnly && !root.expanded && !root.notifying && !root.homeOpen && !root.counting && !root.timerAlert
             anchors.centerIn: parent
             spacing: 6
             Icon { name: "bell"; filled: true; size: 16; color: Theme.red; anchors.verticalCenter: parent.verticalCenter }
@@ -355,10 +364,10 @@ Window {
         Ring {
             anchors.fill: parent
             z: 10
-            visible: countdown.active || root.timerAlert
-            progress: countdown.finished ? 1 : countdown.durationMs > 0 ? countdown.remainingMs / countdown.durationMs : 0
-            color: Theme.orange
-            opacity: countdown.paused ? 0.45 : 1
+            visible: root.counting || root.timerAlert
+            progress: countdown.finished ? 1 : root.clock.durationMs > 0 ? root.clock.remainingMs / root.clock.durationMs : 0
+            color: root.clockTone
+            opacity: root.clock.paused ? 0.45 : 1
             cornerRadius: pill.radius
             lineWidth: 2
         }
@@ -367,7 +376,9 @@ Window {
         TimerView {
             anchors.fill: parent
             shown: pill.timerOnly && !root.expanded
-            timer: countdown
+            timer: root.clock
+            tone: root.clockTone
+            focusing: focusSession.active
         }
 
         // ---- Timer terminou ------------------------------------------------
@@ -385,6 +396,13 @@ Window {
             width: parent.width - 32
             shown: root.homeOpen && !root.notifying && !root.timerAlert && config.homeTimers
             customOpen: root.customTimerOpen
+            section: island.homeSection
+            onSectionToggled: s => { island.toggleHomeSection(s); layerControl.setKeyboardFocus(false) }
+            onFocusChosen: preset => {
+                if (focusSession.start(preset))
+                    config.lastFocusPreset = preset
+                island.closeHome()
+            }
             onTimerChosen: seconds => root.startTimer(seconds)
             onCustomRequested: { island.openCustomTimer(); layerControl.setKeyboardFocus(true); focusCustom() }
             onCustomClosed: island.closeCustomTimer()
@@ -409,7 +427,9 @@ Window {
             anchors.fill: parent
             shown: !(root.expanded || root.notifying || root.homeOpen || root.timerAlert || !mpris.hasPlayer)
             player: mpris
-            timer: countdown
+            timer: root.clock
+            tone: root.clockTone
+            focusing: focusSession.active
             notifCount: history.count
             discAngle: root.discAngle
             phase: root.phase
