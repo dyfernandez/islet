@@ -143,3 +143,8 @@ add_executable(tst_notificationgate tst_notificationgate.cpp ${CMAKE_SOURCE_DIR}
 target_include_directories(tst_notificationgate PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_notificationgate PRIVATE Qt6::Test Qt6::Qml)
 add_test(NAME notificationgate COMMAND tst_notificationgate)
+
+add_executable(tst_donotdisturb tst_donotdisturb.cpp ${CMAKE_SOURCE_DIR}/src/ui/donotdisturb.cpp)
+target_include_directories(tst_donotdisturb PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_donotdisturb PRIVATE Qt6::Test Qt6::DBus)
+add_test(NAME donotdisturb COMMAND tst_donotdisturb)
