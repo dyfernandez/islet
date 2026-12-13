@@ -11,6 +11,7 @@
 namespace {
 const QString kApps = QStringLiteral("Filter/IgnoredApps");
 const QString kTitles = QStringLiteral("Filter/IgnoredTitles");
+const QString kVip = QStringLiteral("VIP/Names");
 } // namespace
 
 Config::Config(QObject *parent)
@@ -53,6 +54,9 @@ QStringList Config::ignoredApps() { return readList(kApps); }
 void Config::setIgnoredApps(const QStringList &apps) { writeList(kApps, apps); }
 QStringList Config::ignoredTitles() { return readList(kTitles); }
 void Config::setIgnoredTitles(const QStringList &titles) { writeList(kTitles, titles); }
+
+QStringList Config::vipNames() { return readList(kVip); }
+void Config::setVipNames(const QStringList &names) { writeList(kVip, names); }
 
 QStringList Config::quickReplies()
 {

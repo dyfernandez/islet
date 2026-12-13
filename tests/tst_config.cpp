@@ -20,6 +20,7 @@ private slots:
     void listIsTrimmed();
     void homeTriggerRejectsUnknown();
     void quickRepliesDefaultThenCustom();
+    void vipNamesPersist();
 };
 
 void TestConfig::initTestCase()
@@ -35,6 +36,7 @@ void TestConfig::cleanup()
     config.setIgnoredTitles({});
     config.setHomeTrigger(QStringLiteral("edge"));
     config.resetQuickReplies();
+    config.setVipNames({});
 }
 
 void TestConfig::quickRepliesDefaultThenCustom()
@@ -112,6 +114,15 @@ void TestConfig::homeTriggerRejectsUnknown()
     QCOMPARE(config.homeTrigger(), QStringLiteral("rest"));
     config.setHomeTrigger(QStringLiteral("bobagem"));   // inválido: ignorado
     QCOMPARE(config.homeTrigger(), QStringLiteral("rest"));
+}
+
+void TestConfig::vipNamesPersist()
+{
+    Config config;
+    QVERIFY(config.vipNames().isEmpty());
+    config.setVipNames({QStringLiteral("  Ana  "), QStringLiteral("")});
+    Config other;   // lido do arquivo
+    QCOMPARE(other.vipNames(), QStringList({QStringLiteral("Ana")}));
 }
 
 QTEST_MAIN(TestConfig)

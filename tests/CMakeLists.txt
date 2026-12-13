@@ -133,3 +133,13 @@ add_executable(tst_quickreplies tst_quickreplies.cpp ${CMAKE_SOURCE_DIR}/src/cor
 target_include_directories(tst_quickreplies PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_quickreplies PRIVATE Qt6::Test Qt6::Core)
 add_test(NAME quickreplies COMMAND tst_quickreplies)
+
+add_executable(tst_viplist tst_viplist.cpp ${CMAKE_SOURCE_DIR}/src/core/viplist.cpp)
+target_include_directories(tst_viplist PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_viplist PRIVATE Qt6::Test Qt6::Core)
+add_test(NAME viplist COMMAND tst_viplist)
+
+add_executable(tst_notificationgate tst_notificationgate.cpp ${CMAKE_SOURCE_DIR}/src/core/notificationgate.cpp)
+target_include_directories(tst_notificationgate PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_notificationgate PRIVATE Qt6::Test Qt6::Qml)
+add_test(NAME notificationgate COMMAND tst_notificationgate)
