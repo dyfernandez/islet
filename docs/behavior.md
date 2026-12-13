@@ -23,6 +23,14 @@ The very first time Islet starts, it shows one notification, "Islet está rodand
 topo da tela para abrir o início", because the pill is hidden when nothing is playing. It is
 shown once and never again (`Welcome/Shown=true` in `islet.conf`); it also goes to the recent list.
 
+## Gestures
+
+Over the compact island or the player (not over notifications, replies, the recent list or the
+Home): **scroll** changes the player volume in 5% steps (the percentage shows for a second in the
+compact island), **middle click** plays or pauses, and **dragging down** expands. If the player does
+not report a volume, scrolling does nothing. Turn them all off with "Gestos" in the settings
+(`Enabled=false` under `[Gestures]`).
+
 ## Notifications
 
 - Each desktop notification opens the island for about 5 seconds (a bit longer for long

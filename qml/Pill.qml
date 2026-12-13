@@ -29,6 +29,10 @@ Rectangle {
     readonly property alias hovered: hover.hovered
     signal hoverChanged(bool hovered)
     signal clicked()
+    property bool gesturesOn: false           // quem usa liga e desliga (player tocando, sem aviso...)
+    signal scrolled(int angleDelta)
+    signal middleClicked()
+    signal draggedDown()
 
     // O que fica dentro da pílula (as views) entra aqui.
     default property alias content: inner.data
@@ -107,7 +111,25 @@ Rectangle {
     MouseArea {
         anchors.fill: parent
         // Com o mouse em cima, o timer não corre; ao sair, o HoverHandler cuida.
-        onClicked: pill.clicked()
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+        onClicked: mouse => {
+            if (mouse.button === Qt.LeftButton)
+                pill.clicked()
+            else if (pill.gesturesOn)
+                pill.middleClicked()
+        }
+    }
+
+    // Gestos: rolar muda o volume; arrastar 24 px para baixo expande.
+    WheelHandler {
+        enabled: pill.gesturesOn
+        onWheel: event => pill.scrolled(event.angleDelta.y)
+    }
+    DragHandler {
+        enabled: pill.gesturesOn && !pill.expanded
+        target: null
+        xAxis.enabled: false
+        onActiveTranslationChanged: if (active && activeTranslation.y > 24) pill.draggedDown()
     }
 
     // As views ficam por cima do clique da pílula: os botões delas pegam o clique antes.

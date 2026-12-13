@@ -153,3 +153,8 @@ add_executable(tst_focussession tst_focussession.cpp ${CMAKE_SOURCE_DIR}/src/cor
 target_include_directories(tst_focussession PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_focussession PRIVATE Qt6::Test Qt6::Qml)
 add_test(NAME focussession COMMAND tst_focussession)
+
+add_executable(tst_volumescroll tst_volumescroll.cpp ${CMAKE_SOURCE_DIR}/src/core/volumescroll.cpp)
+target_include_directories(tst_volumescroll PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_volumescroll PRIVATE Qt6::Test Qt6::Qml)
+add_test(NAME volumescroll COMMAND tst_volumescroll)

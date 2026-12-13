@@ -12,6 +12,7 @@ Item {
     required property var timer              // o Countdown ou o FocusSession
     property color tone: Theme.orange
     property bool focusing: false
+    property string volumeText: ""           // "55%" logo depois de rolar (no lugar das barrinhas)
     property int notifCount: 0               // avisos recentes (o sino vermelho)
     property real discAngle: 0
     property real phase: 0                   // relógio das barrinhas, em segundos
@@ -67,7 +68,7 @@ Item {
     // Com timer rodando, o tempo (laranja) ocupa o lugar das barrinhas.
     Text {
         id: compactTime
-        visible: view.timer.active
+        visible: view.timer.active && view.volumeText === ""
         anchors.right: parent.right
         anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
@@ -80,7 +81,7 @@ Item {
 
     Icon {
         id: focusIcon
-        visible: view.timer.active && view.focusing
+        visible: compactTime.visible && view.focusing
         anchors.right: compactTime.left
         anchors.rightMargin: 4
         anchors.verticalCenter: parent.verticalCenter
@@ -89,10 +90,22 @@ Item {
         color: compactTime.color
     }
 
+    Text {
+        visible: view.volumeText !== ""
+        anchors.right: parent.right
+        anchors.rightMargin: 14
+        anchors.verticalCenter: parent.verticalCenter
+        text: view.volumeText
+        color: Theme.text
+        font.pixelSize: Theme.fontSecondary
+        font.weight: Font.DemiBold
+        font.features: { "tnum": 1 }
+    }
+
     // Barrinhas que dançam enquanto toca.
     Row {
         id: bars
-        visible: !view.timer.active
+        visible: !view.timer.active && view.volumeText === ""
         anchors.right: parent.right
         anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter

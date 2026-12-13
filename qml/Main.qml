@@ -129,6 +129,9 @@ Window {
     }
 
 
+    VolumeScroll { id: volumeScroll }
+    Timer { id: volumeFlash; interval: 1000 }   // a porcentagem fica 1 s na compacta
+
     Mpris {
         id: mpris
         onChanged: island.playerChanged(hasPlayer, title)
@@ -340,6 +343,16 @@ Window {
         homeSection: island.homeSection
         historyListHeight: playerView.historyHeight
         replyExtra: root.replyExtra
+        gesturesOn: config.gestures && mpris.hasPlayer && !root.notifying && !root.homeOpen && !root.timerAlert
+                    && !root.historyOpen && !reply.active
+        onScrolled: delta => {
+            if (mpris.volume < 0)
+                return
+            mpris.setVolume(volumeScroll.apply(mpris.volume, delta))
+            volumeFlash.restart()
+        }
+        onMiddleClicked: mpris.playPause()
+        onDraggedDown: island.setExpanded(true)
         onHoverChanged: hovered => island.pillHoverChanged(hovered, restOnly)
         onClicked: island.pillClicked(restOnly)
 
@@ -430,6 +443,7 @@ Window {
             timer: root.clock
             tone: root.clockTone
             focusing: focusSession.active
+            volumeText: volumeFlash.running ? Math.round(mpris.volume * 100) + "%" : ""
             notifCount: history.count
             discAngle: root.discAngle
             phase: root.phase
