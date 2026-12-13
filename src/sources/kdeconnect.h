@@ -25,9 +25,10 @@ public:
 
 signals:
     // icon já vem pronto para Image.source (pode ser vazio). silent=true com o
-    // Não Perturbe ligado: vai pro histórico, sem abrir a ilha.
+    // Não Perturbe ligado; initial=true se já estava no celular quando a ilha subiu.
+    // Nos dois casos vai pro histórico sem abrir a ilha, mas só o silent é furado por VIP.
     void posted(const QString &device, const QString &id, const QString &app, const QString &icon,
-                const QString &title, const QString &text, bool canReply, bool silent);
+                const QString &title, const QString &text, bool canReply, bool silent, bool initial);
     void removed(const QString &device, const QString &id);
     // Chamada da linha do celular. event: "callReceived" (tocando), "missedCall" (perdida);
     // qualquer outro (ex.: atendida) quer dizer que parou de tocar. name pode vir vazio.

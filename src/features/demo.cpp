@@ -40,7 +40,7 @@ void Demo::buildSteps()
         {7000, "mensagem do celular, com resposta", [p] {
              emit p->posted(kDevice, QStringLiteral("1"), QStringLiteral("WhatsApp"), QString(),
                             QStringLiteral("Ana Souza"), QStringLiteral("Vamos almoçar hoje? Achei um lugar novo perto do trabalho."),
-                            true, false);
+                            true, false, false);
          }, "message"},
         {7000, "chamada recebida", [p] {
              emit p->call(kDevice, QStringLiteral("callReceived"), QStringLiteral("+55 65 99999-0000"),
@@ -72,7 +72,7 @@ void Demo::buildSteps()
         {6000, "outra mensagem do celular, com resposta", [p] {
              emit p->posted(kDevice, QStringLiteral("2"), QStringLiteral("WhatsApp"), QString(),
                             QStringLiteral("Bruno"), QStringLiteral("Chegou o orçamento? Preciso fechar hoje."),
-                            true, false);
+                            true, false, false);
          }, "message-2"},
         {2000, "abre o campo de resposta", [this] { emit replyRequested(); }, "reply-open"},
         {5000, "fecha o campo de resposta", [this] { emit replyDismissed(); }, "reply-closed"},
@@ -91,7 +91,7 @@ void Demo::buildSteps()
         {6000, "mensagem do celular com link, para responder", [p] {
              emit p->posted(kDevice, QStringLiteral("3"), QStringLiteral("Instagram"), QString(),
                             QStringLiteral("Carla"), QStringLiteral("olha esse video https://exemplo.example/status/2131394754/video/1?a=je1SpI9R&s=08 sera da serie nova"),
-                            true, false);
+                            true, false, false);
          }, "message-link"},
         {2000, "abre o campo de resposta (o link ganha botão Abrir)", [this] { emit replyRequested(); }, "reply-link-open"},
         {4000, "fecha o campo de resposta", [this] { emit replyDismissed(); }, "reply-link-closed"},

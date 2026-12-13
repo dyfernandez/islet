@@ -73,6 +73,19 @@ Window {
                 }
             }
 
+            // ---- Pessoas importantes -----------------------------------------
+            SettingsGroup {
+                title: "Pessoas importantes"
+                ListEditor {
+                    Layout.fillWidth: true
+                    Layout.margins: Theme.space4
+                    title: "Nomes"
+                    hint: "Abrem a ilha mesmo com Não Perturbe ou foco. Use o nome como aparece no aviso."
+                    items: config.vipNames
+                    onEdited: list => config.vipNames = list
+                }
+            }
+
             // ---- Respostas prontas -------------------------------------------
             SettingsGroup {
                 title: "Respostas prontas"

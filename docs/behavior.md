@@ -77,6 +77,15 @@ in your default browser; nothing is ever opened on its own.
 - If the message also accepts a reply, the button shrinks to just the icon.
 - The island does not visit the link or look anything up; there is no network code involved.
 
+### Important people (VIP)
+
+Names listed in the settings ("Pessoas importantes", `Names` under `[VIP]` in `islet.conf`) open the
+island even with **Do Not Disturb** on. A name matches when it appears as a whole word in the title
+("Ana" matches "Ana Souza", not "Mariana"; accents and case do not matter), or as the sender at the
+start of a group message ("Ana: ..."). It does not override the ignored apps and titles, does not
+interrupt an open reply, and notifications that were already on the phone when Islet started stay
+quiet. Calls already go through.
+
 ## Phone notifications and replying
 
 - Islet talks to the KDE Connect daemon directly, so phone notifications arrive with their

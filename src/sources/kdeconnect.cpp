@@ -227,7 +227,7 @@ void KdeConnectBridge::load(const QString &device, const QString &id, bool initi
                     if (!path.isEmpty())
                         icon = QUrl::fromLocalFile(path).toString();
                 }
-                emit posted(device, id, app, icon, title, text, canReply, initial || islet::doNotDisturb());
+                emit posted(device, id, app, icon, title, text, canReply, islet::doNotDisturb(), initial);
             });
 }
 

@@ -192,10 +192,10 @@ Window {
 
     KdeConnect {
         id: kdeconnect
-        onPosted: (device, id, app, icon, title, text, canReply, silent) => root.acceptsSource() &&
+        onPosted: (device, id, app, icon, title, text, canReply, silent, initial) => root.acceptsSource() &&
             root.pushNotif({ app: app, icon: icon, title: title, body: text,
                              reply: canReply ? { device: device, id: id } : null,
-                             phoneId: device + "/" + id }, silent)
+                             phoneId: device + "/" + id }, silent, initial)
         onRemoved: (device, id) => root.acceptsSource() && root.phoneRemoved(device + "/" + id)
         onCall: (device, event, number, name) => root.acceptsSource() && root.handleCall(event, number, name)
         onBattery: (device, charge, charging) => root.acceptsSource() && root.batteryChanged(charge, charging)
@@ -277,8 +277,12 @@ Window {
     // Mesma mensagem chegando por dois caminhos (celular e navegador) vira uma só.
     function sameText(a, b) { return a.title === b.title && a.body === b.body }
 
-    // silent (Não Perturbe): entra no histórico e no contador do sino, sem abrir a ilha.
-    function pushNotif(n, silent) {
+    // Quando o aviso abre a ilha (Não Perturbe, VIP) está em src/core/notificationgate.h.
+    NotificationGate { id: gate }
+
+    // Quem não abre a ilha entra no histórico e no contador do sino mesmo assim.
+    // initial: já estava na tela do celular quando a ilha subiu.
+    function pushNotif(n, silent, initial) {
         // Apps e títulos que o usuário pediu para ignorar (~/.config/islet/islet.conf).
         if (config.isIgnored(n.app, n.title))
             return
@@ -294,7 +298,7 @@ Window {
         }
         if (outcome !== History.Added)
             return
-        if (silent || reply.active)
+        if (initial || reply.active || !gate.opensIsland(n.kind || "", silent, config.isVip(n.title, n.body), false))
             return
         flow.offer(n)   // as que ficarem de fora continuam no histórico
     }

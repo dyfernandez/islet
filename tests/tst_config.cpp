@@ -21,6 +21,7 @@ private slots:
     void homeTriggerRejectsUnknown();
     void quickRepliesDefaultThenCustom();
     void vipNamesPersist();
+    void vipMatchesConfiguredNames();
 };
 
 void TestConfig::initTestCase()
@@ -123,6 +124,15 @@ void TestConfig::vipNamesPersist()
     config.setVipNames({QStringLiteral("  Ana  "), QStringLiteral("")});
     Config other;   // lido do arquivo
     QCOMPARE(other.vipNames(), QStringList({QStringLiteral("Ana")}));
+}
+
+void TestConfig::vipMatchesConfiguredNames()
+{
+    Config config;
+    QVERIFY(!config.isVip(QStringLiteral("Ana"), QString()));
+    config.setVipNames({QStringLiteral("Ana")});
+    QVERIFY(config.isVip(QStringLiteral("Ana Souza"), QString()));
+    QVERIFY(!config.isVip(QStringLiteral("Mariana"), QString()));
 }
 
 QTEST_MAIN(TestConfig)

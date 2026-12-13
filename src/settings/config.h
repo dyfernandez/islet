@@ -77,6 +77,8 @@ public:
     Q_INVOKABLE bool takeWelcome();
 
     Q_INVOKABLE bool isIgnored(const QString &app, const QString &title);
+    // O aviso é de uma pessoa importante? (regra em core/viplist.h)
+    Q_INVOKABLE bool isVip(const QString &title, const QString &body);
     // Relê o arquivo (o painel chama ao abrir, caso ele tenha sido editado à mão).
     Q_INVOKABLE void reload();
 

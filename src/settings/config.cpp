@@ -3,6 +3,7 @@
 #include "settings/config.h"
 
 #include "core/quickreplies.h"
+#include "core/viplist.h"
 
 #include <QGuiApplication>
 #include <QScreen>
@@ -139,6 +140,12 @@ bool Config::isIgnored(const QString &app, const QString &title)
             return true;
     }
     return false;
+}
+
+bool Config::isVip(const QString &title, const QString &body)
+{
+    m_settings.sync();   // como nos filtros: vale a edição feita no arquivo com a ilha rodando
+    return VipList::matches(readList(kVip), title, body);
 }
 
 void Config::setScreenChoice(const QString &name)
