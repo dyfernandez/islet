@@ -299,6 +299,8 @@ Window {
         flow.offer(n)   // as que ficarem de fora continuam no histórico
     }
 
+    PillShadow { target: pill }
+
     Pill {
         id: pill
 
