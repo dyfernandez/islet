@@ -95,3 +95,10 @@ void History::removeByPhoneId(const QString &phoneId)
     if (m_items.size() != before)
         emit changed();
 }
+
+void History::remove(const QVariantMap &notification)
+{
+    const Notification target = Notification::fromVariantMap(notification);
+    if (m_items.removeIf([&](const Notification &h) { return sameText(h, target); }) > 0)
+        emit changed();
+}

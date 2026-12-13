@@ -29,10 +29,13 @@ Item {
     signal activated()                        // clicou no cartão
     signal replyRequested()
     signal dismissRequested()
+    signal snoozeRequested()                  // "lembrar em 1 h"
 
     height: 76
     visible: opacity > 0
     Reveal { target: view; shown: view.shown }
+
+    HoverHandler { id: cardHover }
 
     MouseArea {
         anchors.fill: parent
@@ -152,6 +155,24 @@ Item {
                 animation: view.shown && view.isCall ? "ring" : "none"   // só enquanto toca
                 size: 20
                 color: "white"
+            }
+        }
+
+        // Adiar 1 h (só aviso comum e mensagem; chamada e bateria não).
+        Rectangle {
+            // Só com o mouse no cartão: sempre à vista, ele espremia o texto.
+            visible: view.kind === "" && !view.replyActive && cardHover.hovered
+            width: 32
+            height: 32
+            radius: 16
+            color: snoozeArea.pressed ? Theme.trackColor : Theme.surfaceInner2
+            anchors.verticalCenter: parent.verticalCenter
+            Icon { anchors.centerIn: parent; name: "snooze"; color: Theme.textSecondary; size: 14 }
+            MouseArea {
+                id: snoozeArea
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: view.snoozeRequested()
             }
         }
 

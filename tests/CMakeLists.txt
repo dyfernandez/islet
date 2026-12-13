@@ -169,3 +169,8 @@ target_include_directories(tst_coversampler PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_coversampler PRIVATE Qt6::Test Qt6::Quick)
 add_test(NAME coversampler COMMAND tst_coversampler)
 set_tests_properties(coversampler PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_executable(tst_snoozebox tst_snoozebox.cpp ${CMAKE_SOURCE_DIR}/src/core/snoozebox.cpp)
+target_include_directories(tst_snoozebox PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_snoozebox PRIVATE Qt6::Test Qt6::Qml)
+add_test(NAME snoozebox COMMAND tst_snoozebox)

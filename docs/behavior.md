@@ -101,6 +101,13 @@ start of a group message ("Ana: ..."). It does not override the ignored apps and
 interrupt an open reply, and notifications that were already on the phone when Islet started stay
 quiet. Calls already go through.
 
+### Snooze
+
+An ordinary notification or message has a clock button while the mouse is over it: **remind me in 1 hour**. It leaves the
+island and the recent list and comes back as a new notification (under Do Not Disturb, only to the
+bell). If the phone clears it in the meantime, it is gone. Snoozed items live only in memory (no
+message text is written to disk), so restarting Islet drops them; up to 10.
+
 ## Phone notifications and replying
 
 - Islet talks to the KDE Connect daemon directly, so phone notifications arrive with their

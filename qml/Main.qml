@@ -276,6 +276,7 @@ Window {
     // O celular limpou a notificação (você leu lá, ou respondeu): some daqui também.
     function phoneRemoved(phoneId) {
         history.removeByPhoneId(phoneId)
+        snoozeBox.removeByPhoneId(phoneId)
         flow.removeByPhoneId(phoneId, !reply.active)
     }
 
@@ -289,11 +290,17 @@ Window {
     // Mesma mensagem chegando por dois caminhos (celular e navegador) vira uma só.
     function sameText(a, b) { return a.title === b.title && a.body === b.body }
 
+    // Adiados: voltam 1 h depois como um aviso novo (src/core/snoozebox.h).
+    SnoozeBox {
+        id: snoozeBox
+        onDue: n => root.pushNotif(n, desktopNotifications.doNotDisturb(), false)
+    }
+
     // Uma fase do foco virou: um cartão curto, que não vai para o histórico.
     Connections {
         target: focusSession
         function onPhaseChanged(notice) {
-            flow.offer({ app: "Foco", icon: "", title: notice, body: "", reply: null, phoneId: "", time: Date.now() })
+            flow.offer({ app: "Foco", kind: "focus", icon: "", title: notice, body: "", reply: null, phoneId: "", time: Date.now() })
         }
     }
 
@@ -481,6 +488,12 @@ Window {
                 }
             }
             onReplyRequested: root.openReply(root.currentNotif)
+            onSnoozeRequested: {
+                if (snoozeBox.add(root.currentNotif)) {
+                    history.remove(root.currentNotif)
+                    flow.dismiss()
+                }
+            }
             onDismissRequested: {
                 if (reply.active)
                     root.closeReply()

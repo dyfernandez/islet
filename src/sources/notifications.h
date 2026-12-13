@@ -29,6 +29,8 @@ class NotificationMonitor : public QObject
 
 public:
     explicit NotificationMonitor(QObject *parent = nullptr);
+    // Para quem precisa saber fora da chegada de um aviso (o adiado que volta).
+    Q_INVOKABLE bool doNotDisturb() const { return islet::doNotDisturb(); }
     ~NotificationMonitor() override;
 
 signals:

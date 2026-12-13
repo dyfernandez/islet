@@ -50,6 +50,8 @@ public:
     Q_INVOKABLE void removeAt(int index);
     // O celular limpou a notificação (você leu lá, ou respondeu): some daqui também.
     Q_INVOKABLE void removeByPhoneId(const QString &phoneId);
+    // Tira o aviso com o mesmo título e texto (o que foi adiado).
+    Q_INVOKABLE void remove(const QVariantMap &notification);
 
     // Para o QML (que trabalha com objetos soltos). Devolve um Outcome.
     Q_INVOKABLE int push(const QVariantMap &notification) { return add(Notification::fromVariantMap(notification)); }

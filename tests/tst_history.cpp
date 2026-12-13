@@ -32,6 +32,7 @@ class TestHistory : public QObject
     Q_OBJECT
 
 private slots:
+    void removesTheSnoozedOne();
     void newestFirst();
     void keepsOnlyFive();
     void prunesAfterThirtyMinutes();
@@ -169,6 +170,16 @@ void TestHistory::changedSignal()
     QCOMPARE(spy.count(), 1);
     history.removeAt(0);
     QCOMPARE(spy.count(), 2);
+}
+
+void TestHistory::removesTheSnoozedOne()
+{
+    History history;
+    history.push(QVariantMap{{"title", "a"}, {"body", "1"}, {"time", QDateTime::currentMSecsSinceEpoch()}});
+    history.push(QVariantMap{{"title", "b"}, {"body", "2"}, {"time", QDateTime::currentMSecsSinceEpoch()}});
+    history.remove(QVariantMap{{"title", "a"}, {"body", "1"}});
+    QCOMPARE(history.count(), 1);
+    QCOMPARE(history.items().first().toMap().value("title").toString(), "b");
 }
 
 QTEST_MAIN(TestHistory)
