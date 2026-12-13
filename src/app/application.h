@@ -14,6 +14,8 @@
 class Autostart;
 class Config;
 class Countdown;
+class DoNotDisturb;
+class FocusSession;
 class IpcService;
 class LayerWindow;
 class MotionPreferences;
@@ -38,6 +40,8 @@ private:
     std::optional<int> prepare();
     // Cria a ilha, carrega o QML e entra no laço de eventos.
     int start();
+    // Um relógio de cada vez, e o silêncio e o som que acompanham o foco.
+    void connectFocus();
 
     QGuiApplication m_app;
     CommandLine m_cli;
@@ -51,6 +55,8 @@ private:
     std::unique_ptr<MotionPreferences> m_motion;
     std::unique_ptr<LayerWindow> m_layerWindow;
     std::unique_ptr<Countdown> m_countdown;
+    std::unique_ptr<DoNotDisturb> m_dnd;
+    std::unique_ptr<FocusSession> m_focus;
     std::unique_ptr<IpcService> m_ipc;
     std::unique_ptr<SettingsPanel> m_settingsPanel;
     std::unique_ptr<SnapshotRunner> m_snapshot;   // só no --snapshot

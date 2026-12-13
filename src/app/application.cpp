@@ -2,6 +2,9 @@
 #include "app/application.h"
 
 #include "app/doctorprobe.h"
+#include "core/focussession.h"
+#include "ui/alarmsound.h"
+#include "ui/donotdisturb.h"
 #include "app/ipcservice.h"
 #include "app/layerwindow.h"
 #include "app/snapshotrunner.h"
@@ -14,6 +17,7 @@
 #include "sources/notifications.h"
 #include "ui/glyphs.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -104,6 +108,11 @@ int Application::start()
     m_motion = std::make_unique<MotionPreferences>(m_config.get());
     m_layerWindow = std::make_unique<LayerWindow>(m_config.get(), &*m_screenPicker);
     m_countdown = std::make_unique<Countdown>();
+    m_dnd = std::make_unique<DoNotDisturb>();
+    m_focus = std::make_unique<FocusSession>(
+        QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/focus.json"),
+        [] { return QDateTime::currentMSecsSinceEpoch(); });
+    connectFocus();
     m_ipc = std::make_unique<IpcService>(m_countdown.get());
     m_settingsPanel = std::make_unique<SettingsPanel>(m_engine.get(), m_config.get());
     QObject::connect(m_ipc.get(), &IpcService::settingsRequested, m_settingsPanel.get(), &SettingsPanel::show);
@@ -114,6 +123,7 @@ int Application::start()
     // atalhos do timer...); "layerControl" é o teclado sob demanda.
     QQmlContext *context = m_engine->rootContext();
     context->setContextProperty(QStringLiteral("countdown"), m_countdown.get());
+    context->setContextProperty(QStringLiteral("focusSession"), m_focus.get());   // "focus" já é do Item
     context->setContextProperty(QStringLiteral("config"), m_config.get());
     context->setContextProperty(QStringLiteral("autostart"), m_autostart.get());
     context->setContextProperty(QStringLiteral("motion"), m_motion.get());
@@ -156,4 +166,25 @@ int Application::start()
         m_countdown->start(m_cli.timerSpec(), m_cli.timerLabel());
 
     return m_app.exec();
+}
+
+void Application::connectFocus()
+{
+    FocusSession *focus = m_focus.get();
+    Countdown *countdown = m_countdown.get();
+    QObject::connect(focus, &FocusSession::started, countdown, [countdown] {
+        countdown->cancel();
+        countdown->dismiss();
+    });
+    QObject::connect(countdown, &Countdown::started, focus, &FocusSession::cancel);
+    auto applyConfig = [this] { m_focus->setLongBreakMinutes(m_config->longBreakMinutes()); };
+    QObject::connect(m_config.get(), &Config::changed, focus, applyConfig);
+    applyConfig();
+
+    // Na demo e no teste visual o foco é só desenho: não cala o sistema nem toca som.
+    if (m_cli.demo() || m_cli.snapshotDir())
+        return;
+    QObject::connect(focus, &FocusSession::silencingChanged, m_dnd.get(), &DoNotDisturb::setActive);
+    QObject::connect(focus, &FocusSession::phaseChanged, focus, [] { islet::playAlarm(); });
+    m_dnd->setActive(focus->silencing());   // foco que continuou depois de um reinício
 }

@@ -10,8 +10,10 @@ class TestCountdown : public QObject
     Q_OBJECT
 
 private slots:
+    void initTestCase() { QStandardPaths::setTestModeEnabled(true); }   // não toca no timer de verdade
     void parseSeconds_data();
     void parseSeconds();
+    void startingSignals();
 };
 
 void TestCountdown::parseSeconds_data()
@@ -44,6 +46,17 @@ void TestCountdown::parseSeconds()
     QFETCH(QString, text);
     QFETCH(int, expected);
     QCOMPARE(Countdown::parseSeconds(text), expected);
+}
+
+void TestCountdown::startingSignals()
+{
+    Countdown countdown;
+    QSignalSpy started(&countdown, &Countdown::started);
+    countdown.startSeconds(60);
+    QCOMPARE(started.count(), 1);
+    countdown.startSeconds(0);   // inválido: não começa
+    QCOMPARE(started.count(), 1);
+    countdown.cancel();
 }
 
 QTEST_MAIN(TestCountdown)

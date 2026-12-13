@@ -277,6 +277,14 @@ Window {
     // Mesma mensagem chegando por dois caminhos (celular e navegador) vira uma só.
     function sameText(a, b) { return a.title === b.title && a.body === b.body }
 
+    // Uma fase do foco virou: um cartão curto, que não vai para o histórico.
+    Connections {
+        target: focusSession
+        function onPhaseChanged(notice) {
+            flow.offer({ app: "Foco", icon: "", title: notice, body: "", reply: null, phoneId: "", time: Date.now() })
+        }
+    }
+
     // Quando o aviso abre a ilha (Não Perturbe, VIP) está em src/core/notificationgate.h.
     NotificationGate { id: gate }
 
@@ -298,7 +306,7 @@ Window {
         }
         if (outcome !== History.Added)
             return
-        if (initial || reply.active || !gate.opensIsland(n.kind || "", silent, config.isVip(n.title, n.body), false))
+        if (initial || reply.active || !gate.opensIsland(n.kind || "", silent, config.isVip(n.title, n.body), focusSession.silencing))
             return
         flow.offer(n)   // as que ficarem de fora continuam no histórico
     }

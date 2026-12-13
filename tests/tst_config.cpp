@@ -21,6 +21,7 @@ private slots:
     void homeTriggerRejectsUnknown();
     void quickRepliesDefaultThenCustom();
     void vipNamesPersist();
+    void timerAndFocusMemory();
     void vipMatchesConfiguredNames();
 };
 
@@ -133,6 +134,28 @@ void TestConfig::vipMatchesConfiguredNames()
     config.setVipNames({QStringLiteral("Ana")});
     QVERIFY(config.isVip(QStringLiteral("Ana Souza"), QString()));
     QVERIFY(!config.isVip(QStringLiteral("Mariana"), QString()));
+}
+
+void TestConfig::timerAndFocusMemory()
+{
+    Config config;
+    {
+        QSettings file(config.filePath(), QSettings::IniFormat);
+        file.remove(QStringLiteral("Focus"));
+        file.remove(QStringLiteral("Timer"));
+    }
+    config.reload();
+    QCOMPARE(config.longBreakMinutes(), 15);
+    QCOMPARE(config.lastFocusPreset(), QStringLiteral("25+5"));
+    QCOMPARE(config.lastTimerSeconds(), 1500);
+    config.setLongBreakMinutes(30);
+    config.setLongBreakMinutes(7);   // não é uma das opções: ignorado
+    config.setLastFocusPreset(QStringLiteral("50+10"));
+    config.setLastTimerSeconds(300);
+    Config other;
+    QCOMPARE(other.longBreakMinutes(), 30);
+    QCOMPARE(other.lastFocusPreset(), QStringLiteral("50+10"));
+    QCOMPARE(other.lastTimerSeconds(), 300);
 }
 
 QTEST_MAIN(TestConfig)

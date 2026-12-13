@@ -47,6 +47,7 @@ public:
 signals:
     void changed();
     void tick();
+    void started();       // um timer novo começou (o foco, se havia, sai da frente)
     void finishedNow();   // acabou agora (não emitido ao carregar um timer já terminado)
 
 private:

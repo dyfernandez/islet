@@ -56,6 +56,45 @@ void Config::setIgnoredApps(const QStringList &apps) { writeList(kApps, apps); }
 QStringList Config::ignoredTitles() { return readList(kTitles); }
 void Config::setIgnoredTitles(const QStringList &titles) { writeList(kTitles, titles); }
 
+int Config::longBreakMinutes()
+{
+    const int v = m_settings.value(QStringLiteral("Focus/LongBreak"), 15).toInt();
+    return v == 10 || v == 30 ? v : 15;
+}
+
+void Config::setLongBreakMinutes(int minutes)
+{
+    if (minutes != 10 && minutes != 15 && minutes != 30)
+        return;
+    m_settings.setValue(QStringLiteral("Focus/LongBreak"), minutes);
+    m_settings.sync();
+    emit changed();
+}
+
+QString Config::lastFocusPreset()
+{
+    return m_settings.value(QStringLiteral("Focus/Last"), QStringLiteral("25+5")).toString();
+}
+
+void Config::setLastFocusPreset(const QString &preset)
+{
+    m_settings.setValue(QStringLiteral("Focus/Last"), preset);
+    m_settings.sync();
+    emit changed();
+}
+
+int Config::lastTimerSeconds()
+{
+    return m_settings.value(QStringLiteral("Timer/LastSeconds"), 1500).toInt();
+}
+
+void Config::setLastTimerSeconds(int seconds)
+{
+    m_settings.setValue(QStringLiteral("Timer/LastSeconds"), seconds);
+    m_settings.sync();
+    emit changed();
+}
+
 QStringList Config::vipNames() { return readList(kVip); }
 void Config::setVipNames(const QStringList &names) { writeList(kVip, names); }
 

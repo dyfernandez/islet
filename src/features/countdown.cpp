@@ -2,12 +2,13 @@
 
 #include "features/countdown.h"
 
+#include "ui/alarmsound.h"
+
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QProcess>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QStandardPaths>
@@ -18,17 +19,6 @@ constexpr int kMaxSeconds = 24 * 3600;
 constexpr qint64 kStaleMs = 10 * 60 * 1000;
 
 qint64 nowMs() { return QDateTime::currentMSecsSinceEpoch(); }
-
-void playAlarm()
-{
-    // O som do tema de sons do KDE; se o canberra não existir, o arquivo do freedesktop.
-    if (QProcess::startDetached(QStringLiteral("canberra-gtk-play"),
-                                {QStringLiteral("-i"), QStringLiteral("alarm-clock-elapsed"),
-                                 QStringLiteral("-d"), QStringLiteral("Islet timer")}))
-        return;
-    QProcess::startDetached(QStringLiteral("paplay"),
-                            {QStringLiteral("/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga")});
-}
 } // namespace
 
 Countdown::Countdown(QObject *parent)
@@ -111,6 +101,7 @@ void Countdown::startSeconds(int seconds, const QString &label)
     m_durationMs = qint64(seconds) * 1000;
     m_label = label.trimmed();
     m_endMs = nowMs() + m_durationMs;
+    emit started();
     setState(Running);
 }
 
@@ -164,7 +155,7 @@ void Countdown::finish(bool playSound)
 {
     setState(Finished);
     if (playSound) {
-        playAlarm();
+        islet::playAlarm();
         emit finishedNow();
     }
 }

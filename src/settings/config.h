@@ -25,6 +25,10 @@ class Config : public QObject
     Q_PROPERTY(QStringList quickReplies READ quickReplies WRITE setQuickReplies NOTIFY changed)
     // Pessoas importantes ([VIP] Names): abrem a ilha mesmo em Não Perturbe ou foco.
     Q_PROPERTY(QStringList vipNames READ vipNames WRITE setVipNames NOTIFY changed)
+    // Modo foco: a pausa longa (10, 15 ou 30 min) e o que foi usado por último no Início.
+    Q_PROPERTY(int longBreakMinutes READ longBreakMinutes WRITE setLongBreakMinutes NOTIFY changed)
+    Q_PROPERTY(QString lastFocusPreset READ lastFocusPreset WRITE setLastFocusPreset NOTIFY changed)
+    Q_PROPERTY(int lastTimerSeconds READ lastTimerSeconds WRITE setLastTimerSeconds NOTIFY changed)
     Q_PROPERTY(QString filePath READ filePath CONSTANT)
     // Como abrir o início: "edge" (borda ativa), "rest" (pílula de repouso) ou "command" (islet --toggle).
     Q_PROPERTY(QString homeTrigger READ homeTrigger WRITE setHomeTrigger NOTIFY changed)
@@ -49,6 +53,12 @@ public:
     QStringList quickReplies();
     void setQuickReplies(const QStringList &replies);
     Q_INVOKABLE void resetQuickReplies();
+    int longBreakMinutes();
+    void setLongBreakMinutes(int minutes);
+    QString lastFocusPreset();
+    void setLastFocusPreset(const QString &preset);
+    int lastTimerSeconds();
+    void setLastTimerSeconds(int seconds);
     QStringList vipNames();
     void setVipNames(const QStringList &names);
     QString filePath() const;
