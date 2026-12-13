@@ -12,6 +12,22 @@ Item {
     property bool expanded: false
     required property var player             // o Mpris
     property real discAngle: 0
+    signal coverSampled(var image)            // a capa como está na tela, para tirar a cor
+
+    // Só dá para fotografar o que está visível: espera o player aparecer e a capa carregar.
+    Timer {
+        interval: 400
+        running: view.shown && bigArt.ready
+        onTriggered: bigArt.grabToImage(result => view.coverSampled(result.image))
+    }
+    Connections {
+        target: view.player
+        function onChanged() {
+            if (view.shown && bigArt.ready)
+                bigArt.grabToImage(result => view.coverSampled(result.image))
+        }
+    }
+
     property bool volumeMode: false          // a barra de volume ocupa o lugar dos botões
     required property var recent             // o History (avisos recentes)
     property bool historyOpen: false

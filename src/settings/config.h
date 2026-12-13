@@ -33,6 +33,8 @@ class Config : public QObject
     Q_PROPERTY(bool gestures READ gestures WRITE setGestures NOTIFY changed)
     // Usar a cor de destaque do Plasma nos botões e anéis.
     Q_PROPERTY(bool plasmaAccent READ plasmaAccent WRITE setPlasmaAccent NOTIFY changed)
+    // Contorno do player na cor da capa.
+    Q_PROPERTY(bool coverOutline READ coverOutline WRITE setCoverOutline NOTIFY changed)
     Q_PROPERTY(QString filePath READ filePath CONSTANT)
     // Como abrir o início: "edge" (borda ativa), "rest" (pílula de repouso) ou "command" (islet --toggle).
     Q_PROPERTY(QString homeTrigger READ homeTrigger WRITE setHomeTrigger NOTIFY changed)
@@ -67,6 +69,8 @@ public:
     void setGestures(bool on) { writeBool(QStringLiteral("Gestures/Enabled"), on); }
     bool plasmaAccent() { return readBool(QStringLiteral("Display/PlasmaAccent"), true); }
     void setPlasmaAccent(bool on) { writeBool(QStringLiteral("Display/PlasmaAccent"), on); }
+    bool coverOutline() { return readBool(QStringLiteral("Display/CoverOutline"), true); }
+    void setCoverOutline(bool on) { writeBool(QStringLiteral("Display/CoverOutline"), on); }
     QStringList vipNames();
     void setVipNames(const QStringList &names);
     QString filePath() const;

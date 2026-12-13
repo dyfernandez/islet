@@ -163,3 +163,9 @@ add_executable(tst_accentcolor tst_accentcolor.cpp ${CMAKE_SOURCE_DIR}/src/setti
 target_include_directories(tst_accentcolor PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_accentcolor PRIVATE Qt6::Test Qt6::Gui)
 add_test(NAME accentcolor COMMAND tst_accentcolor)
+
+add_executable(tst_coversampler tst_coversampler.cpp ${CMAKE_SOURCE_DIR}/src/ui/coversampler.cpp)
+target_include_directories(tst_coversampler PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_coversampler PRIVATE Qt6::Test Qt6::Quick)
+add_test(NAME coversampler COMMAND tst_coversampler)
+set_tests_properties(coversampler PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

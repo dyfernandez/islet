@@ -162,6 +162,7 @@ Window {
                 SettingsToggle { label: "Mostrar sobre vídeos e jogos em tela cheia"; on: config.overFullscreen; onFlipped: v => config.overFullscreen = v }
                 SettingsToggle { label: "Gestos (rolar, clique do meio, arrastar)"; on: config.gestures; onFlipped: v => config.gestures = v }
                 SettingsToggle { label: "Cor de destaque do Plasma"; on: config.plasmaAccent; onFlipped: v => config.plasmaAccent = v }
+                SettingsToggle { label: "Contorno na cor da capa"; on: config.coverOutline; onFlipped: v => config.coverOutline = v }
                 SettingsToggle { label: "Reduzir movimento"; on: config.reduceMotionSetting; onFlipped: v => config.reduceMotionSetting = v; last: true }
             }
 

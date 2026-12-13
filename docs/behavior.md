@@ -23,6 +23,12 @@ The very first time Islet starts, it shows one notification, "Islet está rodand
 topo da tela para abrir o início", because the pill is hidden when nothing is playing. It is
 shown once and never again (`Welcome/Shown=true` in `islet.conf`); it also goes to the recent list.
 
+## Cover color outline
+
+The expanded player gets a thin outline in the main color of the album cover (taken from what is
+already on screen; nothing is downloaded again). Grey or very dark covers, or no cover, give no
+outline, and the timer and focus ring take its place. Setting: "Contorno na cor da capa".
+
 ## Gestures
 
 Over the compact island or the player (not over notifications, replies, the recent list or the

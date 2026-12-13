@@ -130,6 +130,7 @@ Window {
 
 
     VolumeScroll { id: volumeScroll }
+    CoverSampler { id: coverSampler }
     Timer { id: volumeFlash; interval: 1000 }   // a porcentagem fica 1 s na compacta
 
     Mpris {
@@ -372,6 +373,17 @@ Window {
             }
         }
 
+        // ---- Contorno na cor da capa (o anel do timer e do foco têm prioridade) ------
+        Rectangle {
+            anchors.fill: parent
+            z: 9
+            radius: pill.radius
+            color: "transparent"
+            border.width: 2
+            border.color: coverSampler.hasColor ? coverSampler.color : "transparent"
+            visible: config.coverOutline && playerView.shown && coverSampler.hasColor && !root.counting
+        }
+
         // ---- Anel do timer ------------------------------------------------
         // Contorno laranja que se esgota; ao terminar, fica inteiro. Pausado, esmaece.
         Ring {
@@ -486,6 +498,7 @@ Window {
             discAngle: root.discAngle
             volumeMode: root.volumeMode
             onVolumeModeToggled: island.toggleVolumeMode()
+            onCoverSampled: image => coverSampler.sample(image)
             recent: history
             historyOpen: root.historyOpen
             replyActive: reply.active

@@ -9,6 +9,7 @@ Item {
     id: root
 
     property alias source: image.source
+    readonly property bool ready: image.status === Image.Ready
     property real radius: 6
     // Disco: um furinho no centro, como um vinil.
     property bool disc: false
