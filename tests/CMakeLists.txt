@@ -148,3 +148,8 @@ add_executable(tst_donotdisturb tst_donotdisturb.cpp ${CMAKE_SOURCE_DIR}/src/ui/
 target_include_directories(tst_donotdisturb PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_donotdisturb PRIVATE Qt6::Test Qt6::DBus)
 add_test(NAME donotdisturb COMMAND tst_donotdisturb)
+
+add_executable(tst_focussession tst_focussession.cpp ${CMAKE_SOURCE_DIR}/src/core/focussession.cpp)
+target_include_directories(tst_focussession PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_focussession PRIVATE Qt6::Test Qt6::Qml)
+add_test(NAME focussession COMMAND tst_focussession)
